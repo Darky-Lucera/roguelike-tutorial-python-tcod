@@ -92,6 +92,10 @@ Lines starting with `-` are removed. Lines starting with `+` are added.
 
 - [Part 10b: Save and Load](part-10b.md): Save the game with pickle, continue it from the menu, and delete the save on death.
 
+- [Part 10c: Controls](part-10c.md): Turn every key into a command with a description, and open a help screen with `F1`.
+
+- [Part 10d: Custom Keys](part-10d.md): Let the player change any key from a small TOML file, and warn about mistakes in it.
+
 - [Part 11a: Dungeon Levels](part-11a.md): Add stairs, new dungeon floors, and floors that stay as you left them.
 
 - [Part 11b: Experience](part-11b.md): Earn XP from kills, level up with a stat choice, and show an XP bar.
