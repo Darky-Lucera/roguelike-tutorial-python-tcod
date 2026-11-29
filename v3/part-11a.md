@@ -473,8 +473,8 @@ Part 10a already set `config.BAR_WIDTH` to 24 (wider than the old 20). The wider
 `_print_bar_text` draws a string one character at a time. For each character it checks whether that column is inside the filled part of the bar, picks the matching fill or empty color, and then chooses a light or dark text color by contrast. The text stays readable wherever the edge of the bar is:
 
 ```diff
--from game.data import colors
-+from game.data import colors, config
+-from game.data import colors, keys
++from game.data import colors, config, keys
 +from game.data.colors import Color
 ```
 

@@ -353,7 +353,7 @@ Remove the vi keys block from `MOVE_KEYS` in `game/data/keys.py`:
     `tcod.event.KeySym.KP_1`–`KP_9` are different key codes from `tcod.event.KeySym.N1`–`N9`. Numpad keys still work for movement. Regular number keys (`1`–`9`, `0`) remain free for future use, such as equipment slots in Part 13.
 
 !!! warning "No numpad, no default diagonals"
-    Some laptop keyboards have no numpad. On those keyboards, removing the vi keys leaves no diagonal movement: the arrow keys only cover the four cardinal directions. This tutorial does not add a replacement binding for that case; add your own keys to `MOVE_KEYS` in `game/data/keys.py` if you need diagonals without a numpad.
+    Some laptop keyboards have no numpad. On those keyboards, removing the vi keys leaves no diagonal movement: the arrow keys only cover the four cardinal directions. This tutorial does not add a replacement binding for that case. Part 10d lets every player choose their own keys from a file; until then, add your own keys to `MOVE_KEYS` in `game/data/keys.py` if you need diagonals without a numpad.
 
 ---
 
