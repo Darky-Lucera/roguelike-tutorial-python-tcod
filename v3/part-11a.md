@@ -439,16 +439,33 @@ class TakeStairsAction(Action):
 
 The check `current_floor > 1` is what keeps the player from going above floor 1.
 
-Add `KEY_STAIRS` to `game/data/keys.py`. Enter (or numpad Enter) takes both up and down stairs, because the action decides from the stairs under the player:
+Add a `STAIRS` command to `game/data/keys.py`, next to the other in-game commands. Enter (or numpad Enter) takes both up and down stairs, because the action decides from the stairs under the player:
 
-```python
-KEY_STAIRS = {tcod.event.KeySym.RETURN, tcod.event.KeySym.KP_ENTER}
+```diff
+ DROP      = Command([tcod.event.KeySym.D],      "Drop an item")
++STAIRS    = Command([tcod.event.KeySym.RETURN, tcod.event.KeySym.KP_ENTER], "Take the stairs")
+ HELP      = Command([tcod.event.KeySym.F1],     "Show this help")
 ```
+
+Add it to the help screen, and give it a name for the key file:
+
+```diff
+-    "Actions":     [PICKUP, INVENTORY, DROP, HELP, MAIN_MENU],
++    "Actions":     [PICKUP, INVENTORY, DROP, STAIRS, HELP, MAIN_MENU],
+```
+
+```diff
+     "drop":            DROP,
++    "stairs":          STAIRS,
+     "help":            HELP,
+```
+
+Enter is also the key of `SELECT` on the targeting screen. That is not a conflict: the two commands never work on the same screen, which is why `SELECT` is not in `HELP_SECTIONS`.
 
 Add `TakeStairsAction` to the imports in `game/game_states.py` and wire it up in `MainGameState`:
 
 ```python
-        if key in keys.KEY_STAIRS:
+        if key in keys.STAIRS:
             return TakeStairsAction()
 ```
 

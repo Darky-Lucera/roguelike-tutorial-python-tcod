@@ -202,7 +202,7 @@ Selection now has two namespaces, so `InventoryState.event_keydown` checks numbe
 
             return self.on_item_selected(selected_item)
 
-        if key == keys.KEY_EXIT:
+        if key in keys.EXIT:
             return MainGameState(self.engine)
 
         return super().event_keydown(event)
@@ -273,7 +273,7 @@ The two key ranges never overlap, so a number always means "equip or unequip" an
     `event_keydown` keeps your persistent loop (it already matches `stack[0].key`); the only change is widening the invalid-entry guard to reject stray digits too:
 
     ```diff
-             if key == keys.KEY_EXIT:
+             if key in keys.EXIT:
                  return MainGameState(self.engine)
 
              # Part-8. Exercise 3: Persistent item keys
@@ -409,7 +409,7 @@ Try each one on your own first. If one is too hard for now, do not let it stop y
         It needs `EquipmentType` at run time, so import it at the top of the file:
 
         ```diff
-         from game.data.keys import key_label
+         from game.data.colors import Color
         +from game.entities.equipment_type import EquipmentType
          from game.exceptions import Impossible
         ```
