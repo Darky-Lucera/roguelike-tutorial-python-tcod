@@ -7,6 +7,8 @@ This appendix explains the most common effects, what they represent, how they ar
 !!! info "Before reading"
     These effects extend `Fighter.melee_attack()` in `game/entities/components/fighter.py`. [Appendix 1](append-1.md) already mentions critical hits and hit chance separation (dodge, parry, block) briefly in its "Other Adjustments" section. This appendix develops those ideas in full.
 
+    Only melee attacks go through `melee_attack()`. The lightning scroll ([Part 9a](part-9a.md)) and the fireball scroll ([Part 9b](part-9b.md)) call `take_damage()` directly, so none of these effects apply to them. If you want a fire resistance to protect against the fireball, apply it in that consumable too, or move the shared steps into one function that every damage source calls.
+
 !!! note "The snippets below are design sketches"
     Most attribute names used here, such as `accuracy`, `evasion`, `block_chance`, or `status_resistance`, are illustrative. They do not exist on the tutorial's `Fighter` yet; add the ones you need to your own components before using the code. The parry and counterattack section is the exception: it integrates concretely with the tutorial's API.
 
@@ -14,7 +16,7 @@ There is a lot of material in this appendix. You can read it in three passes:
 
 - [**Individual effects**](#individual-effects): Critical hits, misses, dodge, parry, block, armor penetration, resistances, and status effects.
 - [**Combining effects**](#combining-effects): Resolution order, independent rolls, and multiple attackers.
-- [**Balance guidance**](#balance-guidance): Terminology, common problems, and where to start.
+- [**Balance guidance**](#balance-guidance): Terminology, comparing effects, bad luck and player frustration, common problems, and where to start.
 
 ---
 
@@ -38,25 +40,25 @@ A typical setup might be `critical_chance = 0.1` (10%) and `critical_multiplier 
 
 #### Variants
 
-- **Attribute-dependent**: critical chance scales with dexterity, luck, or weapon skill. A specialized fighter crits more often than a generalist.
+- **Attribute-dependent**: critical chance scales with dexterity, luck, or weapon skill. A specialized fighter lands critical hits more often than a generalist.
 - **Guaranteed criticals**: some situations skip the probability check entirely. Common examples are attacking from behind (backstab), hitting a stunned enemy, or triggering a specific ability.
-- **Criticals as effect triggers**: a critical hit can fire a secondary effect tied to a specific weapon or ability. A mace might have a small chance to stun on a critical; a poisoned blade might apply its venom with greater probability. This is a natural fit for weapon identity. One thing to watch: stacking extra damage and turn control into the same trigger tends to break balance faster than either effect alone.
+- **Criticals as effect triggers**: a critical hit can fire a secondary effect tied to a specific weapon or ability. A mace might have a small chance to stun on a critical; a poisoned blade might apply its venom with greater probability. This helps give each weapon its own character. One thing to watch: stacking extra damage and turn control into the same trigger tends to break balance faster than either effect alone.
 
 #### Design note
 
-Keep both values in check. A `critical_chance` above 0.25 or a `critical_multiplier` above 3.0 makes individual fights feel like coin flips. One unlucky string of enemy criticals can kill a player who believed they were safe.
+Keep both values in check. A `critical_chance` above 0.25 or a `critical_multiplier` above 3.0 makes individual fights depend too much on luck. One unlucky string of enemy criticals can kill a player who believed they were safe.
 
-The other side of this is that criticals are exciting precisely because they are **rare**. If every hit crits, nothing feels special.
+The other side of this is that critical hits are exciting because they are **rare**. If every hit is critical, nothing feels special.
 
 ---
 
 ### 2. Miss and accuracy / evasion
 
-An attack can fail not because the defender did anything, but because the attacker simply missed. The sword swung wide, the arrow clipped the wall.
+An attack can fail not because the defender did anything, but because the attacker missed. The sword swung wide, or the arrow hit the wall.
 
 ```python
 if random() < attacker.miss_chance:
-    damage = 0  # miss
+    damage = 0.0  # miss
 else:
     damage = base_damage
 ```
@@ -76,7 +78,7 @@ hit_chance = attacker.accuracy / total if total > 0 else 1.0
 hit_chance = clamp(hit_chance, min_hit_chance, max_hit_chance)
 
 if random() > hit_chance:
-    damage = 0  # miss
+    damage = 0.0  # miss
 else:
     damage = base_damage
 ```
@@ -87,35 +89,35 @@ else:
 
 Dodging means the defender actively avoids the attack. They step aside, duck, or move out of the path of the blow.
 
-The difference from miss matters mostly in context. When an attacker misses, something went wrong on their end. When a defender dodges, they did something right. Players notice this; it feels different to read "you dodge!" versus "the goblin misses you".
+The difference from miss matters mostly in context. When an attacker misses, something went wrong on their end. When a defender dodges, they did something right. Players notice this; it feels different to read "You dodge the blow!" versus "The orc misses!".
 
 Dodge is usually calculated on the defender's side:
 
 ```python
 if random() < defender.dodge_chance:
-    damage = 0  # dodged
+    damage = 0.0  # dodged
 else:
     damage = base_damage
 ```
 
-The attacker's accuracy appears here too, now as a penalty to the dodge chance rather than as part of a hit probability.
+The attacker's accuracy appears here too, now as a penalty to the dodge chance rather than as part of a hit probability. In this version `evasion` and `accuracy` are probabilities (for example `0.2` and `0.05`), not the stat values of the previous section, where only their ratio mattered.
 
 ```python
 dodge_chance = defender.evasion - attacker.accuracy
 dodge_chance = clamp(dodge_chance, min_dodge_chance, max_dodge_chance)
 
 if random() < dodge_chance:
-    damage = 0  # dodged
+    damage = 0.0  # dodged
 else:
     damage = base_damage
 ```
 
 The defender's evasion sets the base chance, and the attacker's accuracy can reduce it. Clamping keeps the probability in a reasonable range.
 
-Evasion commonly scales with dexterity, agility or speed (even with luck if your game uses it). It can also depend on encumbrance: a character in heavy armor has a lower dodge chance than one in light armor. Small enemies may simply be harder to hit by virtue of their size.
+Evasion commonly scales with dexterity, agility or speed (even with luck if your game uses it). It can also depend on encumbrance: a character in heavy armor has a lower dodge chance than one in light armor. Small enemies may be harder to hit just because of their size.
 
 !!! warning "Cap it"
-    A dodge chance above 50% starts producing characters who are frustrating to fight. Something in the 5% to 30% range is enough to feel meaningful without breaking combat flow.
+    A dodge chance above 50% starts producing characters who are frustrating to fight. Something in the 5% to 30% range is enough to feel meaningful without making fights drag on.
 
 #### Miss vs dodge
 
@@ -132,16 +134,16 @@ A parry is an active defensive technique: the defender uses their weapon, shield
 Unlike dodge, parry usually means interfering with the attack directly. That is why parry works better against melee attacks than ranged ones, and why it often requires holding a big weapon or shield.
 
 ```python
-def melee_attack(self, target, is_counterattack: bool = False):
+def melee_attack(self, target: Actor, is_counterattack: bool = False) -> None:
     ...
     if not is_counterattack and random() < target.fighter.parry_chance:
-        damage = 0
-        target.fighter.can_counter_attack = True
+        damage = 0.0
+        target.fighter.can_counterattack = True
     else:
         damage = base_damage
 ```
 
-The `is_counterattack` parameter tells `melee_attack` whether this strike is itself a counterattack. If it is, the parry check is skipped entirely, breaking the recursion chain. The `can_counter_attack` flag is then free to mean exactly one thing: the defender has earned the right to strike back.
+The `is_counterattack` parameter tells `melee_attack` whether this strike is itself a counterattack. If it is, the parry check is skipped entirely, breaking the recursion chain. The `can_counterattack` flag is then free to mean exactly one thing: the defender has earned the right to strike back.
 
 #### Design note: counterattack
 
@@ -152,14 +154,28 @@ In the tutorial's architecture, the natural place to resolve the counterattack i
 ```python
 entity.fighter.melee_attack(target)
 
-if target.fighter.can_counter_attack:
-    target.fighter.can_counter_attack = False
+if target.fighter.can_counterattack:
+    target.fighter.can_counterattack = False
     target.fighter.melee_attack(entity, is_counterattack=True)
 ```
 
 The flag is cleared before executing the counterattack. Passing `is_counterattack=True` ensures the counterattack cannot itself trigger a parry and another counterattack.
 
-If you want the counterattack to have a higher critical chance, raise `critical_chance` temporarily before the call and restore it after.
+If you want the counterattack to have a higher critical chance, pass the bonus as an argument:
+
+```python
+def melee_attack(
+        self,
+        target: Actor,
+        is_counterattack: bool = False,
+        critical_bonus: float = 0.0,
+) -> None:
+    ...
+    if random() < self.critical_chance + critical_bonus:
+        ...
+```
+
+Then call `target.fighter.melee_attack(entity, is_counterattack=True, critical_bonus=0.2)`. You could also raise `critical_chance` on the component and restore it after the call, but it is easy to forget the restore, for example when you later add an early `return`. The argument changes nothing outside this one attack.
 
 Limit parry if it grants counterattacks. Reasonable restrictions: one parry per turn, only against frontal melee attacks, only when holding a weapon, or a stamina cost per use.
 
@@ -183,7 +199,7 @@ Unlike parry, block does not need to represent a precise, skillful response. Tha
 - **Fixed block value** (always active, no probability check):
 
     ```python
-    damage = max(0, base_damage - defender.block_value)
+    damage = max(0.0, base_damage - defender.block_value)
     ```
 
     Every hit that lands loses a fixed amount. Simple and predictable.
@@ -192,7 +208,7 @@ Unlike parry, block does not need to represent a precise, skillful response. Tha
 
     ```python
     if random() < defender.block_chance:
-        damage = max(0, base_damage - defender.block_value)
+        damage = max(0.0, base_damage - defender.block_value)
         damage = damage * (1.0 - defender.block_reduction)
     else:
         damage = base_damage
@@ -208,7 +224,7 @@ All three prevent or reduce damage, but through different mechanisms:
 - **Parry**: the defender redirects the attack. Contact happens, but it is neutralized.
 - **Block**: the defender absorbs the impact. Contact happens and damage is reduced, not zeroed.
 
-The practical difference shows up in design constraints: dodge works at any range and from any direction, parry typically requires a weapon and a frontal stance, and block usually depends on equipment. Each occupies a different design space.
+The practical difference shows up in design constraints: dodge works at any range and from any direction, parry typically requires a weapon and a frontal stance, and block usually depends on equipment. So each one fits different characters and equipment.
 
 ---
 
@@ -219,7 +235,7 @@ Armor penetration reduces how much of the defender's defense actually applies. A
 - **Flat penetration** subtracts a fixed amount from defense before calculating damage:
 
     ```python
-    effective_defense = max(0, defender.defense - attacker.armor_penetration)
+    effective_defense = max(0.0, defender.defense - attacker.armor_penetration)
     ```
 
 - **Percentage penetration** reduces defense by a ratio:
@@ -232,12 +248,12 @@ Armor penetration reduces how much of the defender's defense actually applies. A
 
     ```python
     effective_defense = defender.defense * (1.0 - attacker.armor_penetration_ratio)
-    effective_defense = max(0, effective_defense - attacker.armor_penetration)
+    effective_defense = max(0.0, effective_defense - attacker.armor_penetration)
     ```
 
 In all cases, `effective_defense` replaces `defender.defense` in the damage formula. The substitution works the same regardless of which formula you use, the tutorial's attacker-scaled default or the linear/fixed-`K` alternatives from Appendix 1.
 
-Armor penetration lets you create meaningful differences between weapons, abilities, and classes. A mage's spell might ignore physical armor entirely. A rogue's dagger might have high penetration while a war hammer has none.
+Armor penetration lets you create meaningful differences between weapons, abilities, and classes. A mage's spell might ignore physical armor entirely; the tutorial's scrolls already do, because they call `take_damage()` directly. A rogue's dagger might have high penetration while a war hammer has none.
 
 ---
 
@@ -256,15 +272,15 @@ fire_resistance = -0.25
 final_damage = base_damage * (1.0 - fire_resistance)  # 25% more damage taken
 ```
 
-Resistance applies after the base damage formula. The order matters: applying resistance before a critical multiplier means the critical amplifies already-reduced damage. Applying it after means resistances can reduce even amplified crits. Neither order is wrong, but pick one and be consistent.
+Resistance applies after the base damage formula. Against a critical multiplier, the order does not change the result: both are multiplications, so `damage * 2.0 * 0.5` equals `damage * 0.5 * 2.0`. The order starts to matter when you mix resistance with a flat reduction, such as the fixed block value in the previous section, or with a cap. See [Attack resolution order](#9-attack-resolution-order).
 
-Damage types create tactical variety. A fire-resistant troll does not simply have more HP; it requires a different approach. Keep resistance values finite and legible. Full immunities are fine when they are rare and clearly communicated.
+Damage types create tactical variety. A fire-resistant troll does not simply have more HP; it requires a different approach. Keep resistance values limited and easy to understand. Full immunities are fine when they are rare and clearly communicated.
 
 ---
 
 ### 8. Status effects
 
-Some attacks do not just deal damage. They also inflict a condition: poison that drains HP over several turns, a stun that skips the target's next action, a slow that reduces movement range, a burn that ticks fire damage each round.
+Some attacks do not just deal damage. They also inflict a condition: poison that drains HP over several turns, a stun that skips the target's next action, a slow that makes the target act less often, a burn that ticks fire damage each round.
 
 These are status effects, and they follow a common pattern:
 
@@ -282,10 +298,12 @@ Most status effects share four properties:
 
 - **Application probability**: how likely the effect is to apply when the attack hits.
 - **Duration**: how many turns the effect lasts.
-- **Intensity**: how strong the effect is (how much damage per turn, how far movement is reduced).
-- **Stack behavior**: does the same effect stack if applied twice? Does it reset the duration, or refresh it?
+- **Intensity**: how strong the effect is (how much damage per turn, how much slower the target acts).
+- **Stack behavior**: what happens when the same effect is applied twice? It can restart the duration, add to the duration, add to the intensity, or do nothing.
 
-Implementing status effects well requires a component that ticks each turn, communicates its state to the UI, and expires cleanly. That is beyond the scope of this appendix. The pattern above is a reasonable starting point if you want to experiment.
+You already built one status effect: the confusion of [Part 9a](part-9a.md). `ConfusedEnemy` replaces the target's AI, counts `turns_remaining` down each turn, and gives back `previous_ai` when the count reaches zero. That is duration and clean expiry, two of the four properties above.
+
+A general system needs more: a component that holds several effects at once, ticks each of them every turn, and shows them in the UI. That is beyond the scope of this appendix, but confusion is a good model to start from.
 
 ---
 
@@ -299,9 +317,28 @@ Whatever order you choose, keep it consistent. If the order differs between play
 
 #### Order changes the result
 
-Applying the critical multiplier before defense means crits amplify raw attack before defense reduces it. That feels stronger and more impactful. Applying it after defense means crits amplify only the damage that survived the defense calculation. That feels more controlled.
+Take the critical multiplier as an example. Applied before defense, it multiplies the attacker's `attack`, and then defense reduces the result. Applied after defense, it multiplies only the damage that is left after the defense calculation.
 
-Both approaches are valid.
+With the tutorial's formula, the first order deals more damage. With the linear formula from Appendix 1 it does too: applied after defense, the multiplier also doubles the part that defense removed. With the fixed-`K` formula, both orders give exactly the same number: the multiplier only scales `attack`, and that formula is proportional to `attack`.
+
+The general rule: steps that only multiply damage can go in any order. Order matters as soon as a step subtracts, clamps, or squares something.
+
+Both orders are valid. A stronger critical hit feels more exciting; a weaker one is easier to control.
+
+#### A suggested order
+
+If you have no reason to prefer another order, this one is easy to reason about:
+
+1. **Does the attack land?** Resolve miss, dodge, parry, and block with one roll (see the next section). A miss, dodge, or parry ends the attack here with no damage; a parry may also grant a counterattack.
+2. **Armor penetration**: compute `effective_defense`.
+3. **Base formula**, using `effective_defense`.
+4. **Critical hit**: multiply the result. This is where Part 6 Exercise 2 already applies it.
+5. **Block**: if the roll in step 1 was a block, apply the block reduction. A fixed block value, which applies to every hit, also goes here.
+6. **Resistance**: reduce what is left according to the damage type.
+7. **Minimum damage and caps** from Appendix 1, if you use them.
+8. **Status effects**: roll for them only if the attack landed.
+
+Each step works on the result of the previous one. Block comes before resistance because the shield stops part of the blow first, and the body resists only what gets through. Floors and caps come last so that no later step can push damage outside the range they guarantee.
 
 ---
 
@@ -325,7 +362,7 @@ else:
     result = "hit"
 ```
 
-Easy to read and easy to write, but the probabilities are not what they appear. Each check only activates if all previous checks failed. The effective dodge chance is correct, but the effective parry chance is `parry_chance * (1 - dodge_chance)`, not `parry_chance`. The numbers on paper do not match what happens in play.
+Easy to read and easy to write, but the real probabilities are not the ones you wrote. Each check only activates if all previous checks failed. The effective dodge chance is correct, but the effective parry chance is `parry_chance * (1 - dodge_chance)`, not `parry_chance`. The numbers on paper do not match what happens in play.
 
 **Single table roll**:
 
@@ -386,7 +423,7 @@ if defender.blocks_this_turn < defender.max_blocks_per_turn:
 dodge_chance = base_dodge_chance - attacks_received_this_turn * dodge_penalty_per_attack
 ...
 
-block_reduction = max(0, base_block_reduction - blocks_this_turn * block_penalty_per_block)
+block_reduction = max(0.0, base_block_reduction - blocks_this_turn * block_penalty_per_block)
 ...
 ```
 
@@ -433,25 +470,110 @@ These concepts are often confused, especially across different games and forums.
 
 ---
 
-### 13. Common balance problems
+### 13. Comparing effects: average and spread
 
-**Avoidance too high**: Dodge, parry, or block probabilities above 40-50% start producing characters who feel unkillable. Always clamp probabilities and test against multiple attackers, not just one.
+Each effect in this appendix changes damage in its own way, so it is hard to tell which one is stronger. A simple way to compare them is the **average damage per attack**. Each effect becomes one multiplier:
+
+| Effect | Multiplier on average damage | Example |
+| --- | --- | --- |
+| Critical hit | `1 + critical_chance * (critical_multiplier - 1)` | `0.1` and `2.0`: `x1.1` |
+| Miss, dodge, or parry | `1 - chance` | `0.2`: `x0.8` |
+| Block (percentage) | `1 - block_chance * block_reduction` | `0.3` and `0.5`: `x0.85` |
+| Resistance | `1 - resistance` | `0.5`: `x0.5` |
+
+A 10% critical hit with a `2.0` multiplier adds 10% to the average damage. A 20% dodge chance removes 20% of the damage the enemy deals. Now the two can be compared on the same scale.
+
+The average is only half of the story. Take the player (`attack = 5.0`) against an Orc (`defense = 1.0`, `hp = 18.0`). Each hit deals `25 / 6`, about `4.17` damage, so the Orc always dies on the fifth hit. Now compare two upgrades with the same average:
+
+- **A weapon that adds 10% to every hit** (about `4.58` per hit): the Orc always dies on the fourth hit.
+- **A 10% critical hit with a `2.0` multiplier**: the Orc dies on the third hit 2.8% of the time, on the fourth 31.6%, and on the fifth 65.6%. That is 4.6 hits on average.
+
+Both upgrades add 10% damage per hit, but the steady one kills faster. A critical hit often lands when the Orc is already almost dead, and the extra damage is wasted. What counts is not damage per hit but **hits to kill**, and that number only changes in whole steps.
+
+The second lesson is about spread. The steady weapon makes every fight the same. Compared with it, the critical hit makes a few fights shorter and most fights longer. On the player's side that feels exciting. On the enemy's side it is the unlucky streak from the [Critical hit](#1-critical-hit) section: most fights go as expected, and once in a while one ends much sooner than the average says.
+
+You do not need to calculate these numbers by hand. A few lines of Python simulate thousands of fights:
+
+```python
+from collections import Counter
+from random import random
+
+
+def hits_to_kill(
+        hp: float,
+        damage: float,
+        critical_chance: float,
+        critical_multiplier: float,
+) -> int:
+    hits = 0
+    while hp > 0.0:
+        hit_damage = damage * critical_multiplier if random() < critical_chance else damage
+        hp -= hit_damage
+        hits += 1
+    return hits
+
+
+results = Counter(hits_to_kill(18.0, 25.0 / 6.0, 0.1, 2.0) for _ in range(100_000))
+for hits, count in sorted(results.items()):
+    print(f"{hits} hits: {count / 100_000:.1%}")
+```
+
+The output changes a little on each run, but it stays close to the numbers above. Change the arguments to test other effects before you add them to the game.
+
+---
+
+### 14. Bad luck and player frustration
+
+Players do not feel probability the way the math describes it. A 90% hit chance that misses twice in a row feels broken, even though it happens once in every hundred pairs of attacks. A player who loses a character to that kind of streak may blame the game and stop playing.
+
+Many games try to prevent this:
+
+- **Bad luck protection**: each failure raises the chance of the next attempt, and a success resets it. Dota 2 does this for critical hits and bashes and calls it *pseudo-random distribution*. The average stays the same, but long streaks become rare.
+
+    ```python
+    chance = base_chance + failures_in_a_row * step
+    if random() < chance:
+        failures_in_a_row = 0
+        # effect triggers
+    else:
+        failures_in_a_row += 1
+    ```
+
+- **Showing one number and rolling another**: several Fire Emblem games average two random numbers before they compare the result with the displayed hit chance. A displayed 80% hits about 92% of the time, and a displayed 20% about 8%. High chances are more reliable than they look, and low chances less so.
+- **Hidden help on easier difficulties**: XCOM 2 players found values in the game's configuration files that quietly raise the chance of a shot after a miss, except on the hardest difficulty.
+
+These techniques work, but they have a cost. Some players find them condescending: the game has decided that they cannot handle real randomness. Other players like hard games because the game is honest with them. When they lose, they want to know that it was their own decision or real bad luck, not a game that changed the rules behind their back. Roguelikes, with permadeath, attract many players of this second kind.
+
+You can reduce frustration without hiding anything:
+
+- Show the real odds, for example the hit chance before an attack.
+- Reduce the spread instead of manipulating it: smaller multipliers, or frequent small effects instead of rare big ones (see the previous section).
+- Make bad luck survivable: escape items, or a warning at low HP, so a streak hurts but does not end the run without warning.
+- If you use bad luck protection, say so in the help screen, or make it an option.
+
+Whatever you choose, apply the same rules to the player and to the enemies, or say clearly that you do not.
+
+---
+
+### 15. Common balance problems
+
+**Avoidance too high**: Dodge, parry, or block probabilities above 40% to 50% start producing characters who feel unkillable. Always clamp probabilities and test against multiple attackers, not just one.
 
 **Stacking defenses**: A character with high dodge, high parry, and high block may combine them into near-immunity even if each individual value seems reasonable. Check the combined result.
 
-**Explosive criticals**: A `critical_chance` of 0.25 combined with a `critical_multiplier` of 3.0 produces frequent one-shots. Keep the multiplier modest, or keep the chance low. Not both high at once.
+**Explosive criticals**: A `critical_chance` of 0.25 combined with a `critical_multiplier` of 3.0 raises the average damage by 50% (see [Comparing effects](#13-comparing-effects-average-and-spread)), and one hit in four deals triple damage. Fights then depend more on luck than on decisions. Keep the multiplier modest, or keep the chance low. Not both high at once.
 
 **Full-negation block**: A block that reduces damage to zero on every trigger functions as free invincibility if it applies to every hit. Reserve full negation for rare or costly mechanics.
 
-**Status effects that lock out play**: A stun lasting five turns removes the player from the game for five turns. Keep crowd-control durations short, or give the player a way to break out early.
+**Status effects that stop the player from playing**: A stun lasting five turns removes the player from the game for five turns. Keep durations short for effects that stop a character from acting (stun, sleep, paralysis), or give the player a way to end them early.
 
-**Asymmetric frustration**: A mechanic that feels great when the player uses it often feels terrible when enemies use it against the player. Crits, stuns, and high dodge are especially prone to this. Either limit how often enemies access powerful effects, or give the player meaningful counterplay.
+**Asymmetric frustration**: A mechanic that feels great when the player uses it often feels terrible when enemies use it against the player. Critical hits, stuns, and high dodge are especially prone to this. Either limit how often enemies access powerful effects, or give the player a real way to respond to them.
 
 **Missing feedback**: A player who takes damage without knowing why cannot learn or adapt. Always communicate what happened: `miss`, `dodge`, `parry`, `block`, `critical hit`, `resisted`, `immune`. A short message in the log is enough.
 
 ---
 
-### 14. Summary
+### 16. Summary
 
 | Effect | Triggered by | Typical result | Balance risk |
 | --- | --- | --- | --- |
@@ -459,15 +581,15 @@ These concepts are often confused, especially across different games and forums.
 | Miss | Attacker | No damage | Frustrating if too frequent |
 | Dodge | Defender | No damage | Near-immunity if uncapped |
 | Parry | Defender | No damage, counterattack option | Unbeatable if unlimited |
-| Block | Defender | Reduced damage | Free invincibility if full-negate, unlimited |
-| Armor penetration | Attacker | Defense partially ignored | Power creep if unchecked |
-| Resistance | Defender | Damage reduced by type | Immune enemies removing entire damage sources |
-| Status effect | Attacker | Ongoing condition | Play denial if duration too long |
+| Block | Defender | Reduced damage | Free invincibility if it negates all damage and is unlimited |
+| Armor penetration | Attacker | Defense partially ignored | Makes armor useless if unchecked |
+| Resistance | Defender | Damage reduced by type | Immune enemies make whole damage types useless |
+| Status effect | Attacker | Ongoing condition | Player cannot act if duration too long |
 
 #### Where to start
 
-The tutorial's combat is functional with just `damage = (attack * attack) / (attack + target.defense)`. If you want to extend it, a good first step is adding a critical hit: one attribute, one multiplier, one probability check. It adds surprise without touching the defense side of the equation. If you completed [Part 6](part-6.md) Exercise 2, you have already implemented the simplest version of this.
+The tutorial's combat works with just `damage = (attack * attack) / (attack + target.defense)`. The best first extension is a critical hit: one attribute, one multiplier, one probability check. It adds surprise without touching the defense side of the formula. You already built this in [Part 6](part-6.md) Exercise 2.
 
-After that, consider dodge or block before parry. Both are simpler to balance than parry because neither grants offensive options. Save parry for a later addition, once the rest of the system feels stable.
+Next, consider dodge or block before parry. Both are simpler to balance than parry because neither grants offensive options. Save parry for a later addition, once the rest of the system feels stable.
 
-Damage types and status effects compound with everything else. Introduce them last, test them carefully, and expect to rebalance numbers you thought were settled.
+Damage types and status effects interact with everything else. Introduce them last, test them carefully, and expect to rebalance numbers you thought were settled.

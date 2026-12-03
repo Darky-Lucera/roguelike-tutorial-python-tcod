@@ -1,0 +1,89 @@
+@startuml part10c_local_classes
+
+!theme mimeograph
+
+top to bottom direction
+
+hide members
+hide circle
+
+skinparam roundcorner 10
+skinparam classBackgroundColor #ece9e8
+skinparam noteFontSize 10
+skinparam noteBorderThickness 1
+skinparam noteMargin 2
+skinparam notePadding 2
+skinparam nodesep 20
+skinparam ranksep 35
+
+set namespaceSeparator none
+
+'--------------------------------------
+' Classes
+'--------------------------------------
+
+class "Command" as game.data.keys.Command #ccc9e8 {
+}
+
+class "Engine" as game.engine.Engine #cce9c7 {
+}
+
+class "BaseGameState" as game.game_states.BaseGameState {
+}
+
+class "GameState" as game.game_states.GameState #cce9c7 {
+}
+
+class "MainGameState" as game.game_states.MainGameState #cce9c7 {
+}
+
+class "GameOverState" as game.game_states.GameOverState #cce9c7 {
+}
+
+class "ActionModalState" as game.game_states.ActionModalState {
+}
+
+class "InventoryState" as game.game_states.InventoryState #cce9c7 {
+}
+
+class "SelectIndexState" as game.game_states.SelectIndexState #cce9c7 {
+}
+
+class "MainMenuState" as game.game_states.MainMenuState #cce9c7 {
+}
+
+class "PopupMessageState" as game.game_states.PopupMessageState #cce9c7 {
+}
+
+'--------------------------------------
+' Relations
+'--------------------------------------
+
+' Inheritance: base class first, derived class second.
+game.game_states.BaseGameState <|-- game.game_states.GameState
+game.game_states.BaseGameState <|-- game.game_states.MainMenuState
+game.game_states.BaseGameState <|-- game.game_states.PopupMessageState
+game.game_states.GameState <|-- game.game_states.MainGameState
+game.game_states.GameState <|-- game.game_states.GameOverState
+game.game_states.GameState <|-- game.game_states.ActionModalState
+game.game_states.ActionModalState <|-- game.game_states.InventoryState
+game.game_states.ActionModalState <|-- game.game_states.SelectIndexState
+
+' Every state now asks a command whether a key belongs to it.
+game.game_states.BaseGameState ..> game.data.keys.Command : asks keys
+game.game_states.MainGameState --> game.game_states.PopupMessageState : opens help
+game.game_states.GameState -up-> game.engine.Engine : engine
+
+'--------------------------------------
+' Layout hints
+'--------------------------------------
+
+game.data.keys.Command -[hidden]right- game.engine.Engine
+game.game_states.MainMenuState -[hidden]right- game.game_states.PopupMessageState
+game.game_states.InventoryState -[hidden]right- game.game_states.SelectIndexState
+
+legend top right
+<size:11><back:#ece9e8>   </back> Unchanged - <back:#ccc9e8>   </back> New - <back:#cce9c7>   </back> Modified - <back:#ecdac7>   </back> Exercise</size>
+endlegend
+
+@enduml
