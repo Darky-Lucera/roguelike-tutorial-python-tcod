@@ -409,6 +409,11 @@ class LightningDamageConsumable(Consumable):
 
 `LightningDamageConsumable` finds the nearest visible actor within `maximum_range` and damages it directly, with no player input. If nothing is in range, it raises `Impossible` and the scroll is not consumed.
 
+!!! info "Spells ignore defense"
+    The scroll calls `take_damage()` directly and does not go through `melee_attack()`, so the target's defense has no effect: the number on the scroll is the damage the target takes. The fireball scroll in Part 9b works the same way.
+
+    This is a deliberate choice, and a common one: in many games magic goes through armor. If you want spells to be resisted, add a separate stat such as magic resistance instead of reusing `defense`, and apply it with one of the formulas in [Appendix 1](append-1.md).
+
 ### ConfusionConsumable (cursor targeting)
 
 Update the imports at the top of `consumable.py`. The targeting action comes from `actions.py`, and the confusion effect needs `ConfusedEnemy`:
