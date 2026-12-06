@@ -10,7 +10,7 @@ By the end of Part 11b, the player gains experience from defeating enemies. When
 
 In this part we will:
 
-- Rename the stored combat stats to `base_attack` and `base_defense`, keeping `attack` and `defense` as properties
+- Rename the stored combat stats to `base_strength` and `base_defense`, keeping `attack` and `defense` as properties
 - Track experience points and character level on a `Level` component
 - Award XP to the killer when an enemy dies
 - Show a level-up modal when the player gains enough XP
@@ -72,9 +72,9 @@ DEFAULT_LEVEL_UP_BASE   = 200
 DEFAULT_LEVEL_UP_FACTOR = 100
 
 # Stat bonuses on level-up
-LEVEL_STAT_HP      = 20.0
-LEVEL_STAT_ATTACK  = 1.0
-LEVEL_STAT_DEFENSE = 1.0
+LEVEL_STAT_HP       = 20.0
+LEVEL_STAT_STRENGTH = 1.0
+LEVEL_STAT_DEFENSE  = 1.0
 ```
 
 `DEFAULT_LEVEL_UP_BASE` and `DEFAULT_LEVEL_UP_FACTOR` name the numbers that drive the XP curve explained above. `LEVEL_STAT_*` name the bonus for each choice in the level-up modal. The `Level` methods use them as default amounts, and the modal reads them for its labels, so changing a value here changes both the bonus and the text the player sees.
@@ -85,25 +85,31 @@ The exploration-reward constants (`EXPLORATION_MILESTONES`, `EXPLORATION_XP_BASE
 
 ## The Level component
 
-`Level` needs to increase the actor's stored attack and defense values. Before creating
-the component, we rename those values to `base_attack` and `base_defense`, while
-keeping `attack` and `defense` as properties. Level-ups can then modify the base values
+`Level` needs to increase the actor's stored strength and defense values. Before creating
+the component, we rename those values to `base_strength` and `base_defense`, while
+keeping `attack` and `defense` as properties. Level-ups can then modify the stored values
 directly, while the existing combat code continues to use the same public attributes.
 
-!!! info "base_attack and base_defense"
+!!! info "base_strength and base_defense"
     The new names also make room for equipment bonuses in Part 13. Both values are
     stored as `float` so equipment can apply multipliers (for example,
     `base_defense *= 1.1`) without losing precision. Keeping `attack` and `defense` as
     properties means later changes will not require edits at every combat call site.
 
-In `Fighter.__init__` (`game/entities/components/fighter.py`), rename the two stored
-values:
+    Every stored stat that level-ups change is `base_X`. The game reads it through a
+    property that can add bonuses.
+
+In `Fighter.__init__` (`game/entities/components/fighter.py`), rename the `attack`
+parameter to `strength`, and rename the two stored values:
 
 ```diff
+-        attack: float,
++        strength: float,
+ ...
 -        self.defense             = float(defense)
 -        self.attack              = float(attack)
 +        self.base_defense        = float(defense)
-+        self.base_attack         = float(attack)
++        self.base_strength       = float(strength)
 ```
 
 Then add the two properties to the `Fighter` class, next to the `hp` property:
@@ -115,7 +121,7 @@ Then add the two properties to the `Fighter` class, next to the `hp` property:
 
     @property
     def attack(self) -> float:
-        return self.base_attack
+        return self.base_strength
 ```
 
 With those base stats ready, create `game/entities/components/level.py`, starting with the constructor:
@@ -187,8 +193,8 @@ Finally, add the methods that apply a level-up. Each option in the level-up menu
         self.entity.fighter.max_hp += amount
         self.increase_level()
 
-    def increase_attack(self, amount: float = config.LEVEL_STAT_ATTACK) -> None:
-        self.entity.fighter.base_attack += amount
+    def increase_strength(self, amount: float = config.LEVEL_STAT_STRENGTH) -> None:
+        self.entity.fighter.base_strength += amount
         self.increase_level()
 
     def increase_defense(self, amount: float = config.LEVEL_STAT_DEFENSE) -> None:
@@ -202,7 +208,7 @@ Finally, add the methods that apply a level-up. Each option in the level-up menu
 
 ## Wire up the Level component
 
-Update `game/entities/factories.py` imports, then attach `Level` to every actor:
+Update `game/entities/factories.py`: update the imports, pass `strength=` instead of `attack=` to every `Fighter`, and attach `Level` to every actor:
 
 ```diff
 -from game.data import colors, keys, sprites
@@ -215,22 +221,31 @@ Update `game/entities/factories.py` imports, then attach `Level` to every actor:
 
  player = Actor(
      ...
+-    fighter   = Fighter(hp=30.0, defense=2.0, attack=5.0),
++    fighter   = Fighter(hp=30.0, defense=2.0, strength=5.0),
      inventory = Inventory(capacity=10, max_capacity=26),
 +    level     = Level(level_up_base=config.DEFAULT_LEVEL_UP_BASE),
  )
 
  orc = Actor(
      ...
+-    fighter   = Fighter(hp=18.0, defense=1.0, attack=4.0),
++    fighter   = Fighter(hp=18.0, defense=1.0, strength=4.0),
      inventory = Inventory(capacity=0, max_capacity=0),
 +    level     = Level(xp_given=54),
  )
 
  troll = Actor(
      ...
+     # Part-6. Exercise 3: Flee behavior
+-    fighter   = Fighter(hp=12.0, defense=0.0, attack=3.0, flee_threshold=0.3),
++    fighter   = Fighter(hp=12.0, defense=0.0, strength=3.0, flee_threshold=0.3),
      inventory = Inventory(capacity=0, max_capacity=0),
 +    level     = Level(xp_given=36),
  )
 ```
+
+If you skipped Part 6 Exercise 3, your `troll` has no `flee_threshold`; only `attack=3.0` becomes `strength=3.0`.
 
 The player passes `level_up_base=config.DEFAULT_LEVEL_UP_BASE` and leaves `xp_given` at 0 (the player does not award XP to anything). Enemies pass only `xp_given` and use the default thresholds (which never matter, because nothing calls `add_xp` on them). `Level.__init__` already defaults to `config.DEFAULT_LEVEL_UP_BASE`, so passing it for the player is redundant; we keep it so that each entity's settings are visible and easy to search for.
 
@@ -420,14 +435,14 @@ class LevelUpState(GameState):
         console.fg[:] = console.fg // 2
         console.bg[:] = console.bg // 2
 
-        fighter       = self.engine.player.fighter
-        hp_bonus      = f"+{config.LEVEL_STAT_HP:g} HP"
-        attack_bonus  = f"+{config.LEVEL_STAT_ATTACK:g} attack"
-        defense_bonus = f"+{config.LEVEL_STAT_DEFENSE:g} defense"
+        fighter        = self.engine.player.fighter
+        hp_bonus       = f"+{config.LEVEL_STAT_HP:g} HP"
+        strength_bonus = f"+{config.LEVEL_STAT_STRENGTH:g} strength"
+        defense_bonus  = f"+{config.LEVEL_STAT_DEFENSE:g} defense"
         options = [
-            ("a", "Constitution", hp_bonus,      f"from {fighter.max_hp:g}"),
-            ("b", "Strength",     attack_bonus,  f"from {fighter.base_attack:g}"),
-            ("c", "Agility",      defense_bonus, f"from {fighter.base_defense:g}"),
+            ("a", "HP",       hp_bonus,       f"from {fighter.max_hp:g}"),
+            ("b", "Strength", strength_bonus, f"from {fighter.base_strength:g}"),
+            ("c", "Defense",  defense_bonus,  f"from {fighter.base_defense:g}"),
         ]
 ```
 
@@ -551,7 +566,7 @@ The dimming and the drop shadow come straight from Part 7: `// 2` halves every c
             player.level.increase_max_hp()
 
         elif index == 1:
-            player.level.increase_attack()
+            player.level.increase_strength()
 
         elif index == 2:
             player.level.increase_defense()
@@ -671,7 +686,7 @@ If you can level up and see the new values, Part 11b is complete.
 
 The player now grows stronger on the way down. Key additions:
 
-- **`base_attack` / `base_defense`**: stored stats behind the `attack` and `defense` properties
+- **`base_strength` / `base_defense`**: stored stats behind the `attack` and `defense` properties
 - **`Level` component**: XP tracking, level-up threshold, stat-increase methods
 - **XP on kill**: `take_damage()` receives the attacker, and `Fighter.die()` awards XP to it
 - **`LevelUpState`**: centered modal with dimmed background and colored stat rows

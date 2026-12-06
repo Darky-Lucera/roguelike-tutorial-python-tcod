@@ -344,10 +344,11 @@ The classes above are a starting excerpt, enough to see the shape of the pattern
         LEVEL_UP_TITLE               = "Level Up"
         LEVEL_UP_CONGRATS            = "Congratulations! You level up!"
         SELECT_ATTRIBUTE_PROMPT      = "Select an attribute to increase:"
-        ATTRIBUTE_CONSTITUTION       = "Constitution"
+        ATTRIBUTE_HP                 = "HP"
         ATTRIBUTE_STRENGTH           = "Strength"
-        ATTRIBUTE_AGILITY            = "Agility"
+        ATTRIBUTE_DEFENSE            = "Defense"
         BONUS_HP                     = "+{amount:g} HP"
+        BONUS_STRENGTH               = "+{amount:g} strength"
         BONUS_ATTACK                 = "+{amount:g} attack"
         BONUS_DEFENSE                = "+{amount:g} defense"
         FROM_CURRENT_VALUE           = "from {value}"
@@ -483,10 +484,11 @@ The classes above are a starting excerpt, enough to see the shape of the pattern
         LEVEL_UP_TITLE               = "Subida de nivel"
         LEVEL_UP_CONGRATS            = "¡Enhorabuena! ¡Subes de nivel!"
         SELECT_ATTRIBUTE_PROMPT      = "Elige un atributo para mejorar:"
-        ATTRIBUTE_CONSTITUTION       = "Constitución"
+        ATTRIBUTE_HP                 = "Vida"
         ATTRIBUTE_STRENGTH           = "Fuerza"
-        ATTRIBUTE_AGILITY            = "Agilidad"
+        ATTRIBUTE_DEFENSE            = "Defensa"
         BONUS_HP                     = "+{amount:g} HP"
+        BONUS_STRENGTH               = "+{amount:g} fuerza"
         BONUS_ATTACK                 = "+{amount:g} ataque"
         BONUS_DEFENSE                = "+{amount:g} defensa"
         FROM_CURRENT_VALUE           = "desde {value}"
@@ -1111,8 +1113,8 @@ Every remaining place that prints or raises text follows one of the shapes alrea
     | `entities/components/fighter.py` | "You died!" | `PLAYER_DEATH` |
     | `entities/components/fighter.py` | "The {name} is dead!" | `ENEMY_DEATH` |
     | `entities/components/fighter.py` | "You feel your experience grow!" | `XP_GROWTH` |
-    | `game_states.py` (`LevelUpState`) | "Constitution" / "Strength" / "Agility" | `ATTRIBUTE_CONSTITUTION` / `ATTRIBUTE_STRENGTH` / `ATTRIBUTE_AGILITY` |
-    | `game_states.py` (`LevelUpState`) | "+20 HP" / "+1 attack" / "+1 defense" | `BONUS_HP` / `BONUS_ATTACK` / `BONUS_DEFENSE` |
+    | `game_states.py` (`LevelUpState`) | "HP" / "Strength" / "Defense" | `ATTRIBUTE_HP` / `ATTRIBUTE_STRENGTH` / `ATTRIBUTE_DEFENSE` |
+    | `game_states.py` (`LevelUpState`) | "+20 HP" / "+1 strength" / "+1 defense" | `BONUS_HP` / `BONUS_STRENGTH` / `BONUS_DEFENSE` |
     | `game_states.py` (`LevelUpState`) | "from {value}" | `FROM_CURRENT_VALUE` |
     | `game_states.py` (`LevelUpState`) | "Congratulations! You level up!" | `LEVEL_UP_CONGRATS` |
     | `game_states.py` (`LevelUpState`) | "Select an attribute to increase:" | `SELECT_ATTRIBUTE_PROMPT` |
