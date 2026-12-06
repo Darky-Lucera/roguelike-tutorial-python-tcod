@@ -42,7 +42,7 @@ When combat damage is calculated, `Fighter.attack` and `Fighter.defense` include
 
 ```text
 Actor (player)
-  ├── Fighter  (base_attack=5, base_defense=2)
+  ├── Fighter  (base_strength=5, base_defense=2)
   └── Equipment
         ├── weapon  → Item("Sword")
         │               └── Equippable(attack_bonus=4)
@@ -112,7 +112,7 @@ class Equippable(ItemComponent):
         self.defense_bonus  = defense_bonus
 ```
 
-That is the whole file. An `Equippable` is pure data: which slot it occupies and what it adds. The concrete numbers (a dagger gives +2, chain mail gives +3) do not live here; they go in `factories.py` later in this chapter, next to the templates, exactly where `Fighter(hp=30.0, defense=2.0, attack=5.0)` and the Part 12 spawn tables already live. One file tells you everything about an item.
+That is the whole file. An `Equippable` is pure data: which slot it occupies and what it adds. The concrete numbers (a dagger gives +2, chain mail gives +3) do not live here; they go in `factories.py` later in this chapter, next to the templates, exactly where `Fighter(hp=30.0, defense=2.0, strength=5.0)` and the Part 12 spawn tables already live. One file tells you everything about an item.
 
 !!! info "Why not a subclass per item?"
     The older tutorials define `class Dagger(Equippable)` and similar classes, one subclass per item type. It works, but every new weapon then needs edits in two files, and none of those subclasses add behavior; they only store different parameters.
@@ -226,7 +226,7 @@ Finally, the two methods that actually move an item into or out of a slot:
 
 ## Fighter: bonuses through the existing properties
 
-Part 11 renamed the stored stats to `base_attack` and `base_defense` and kept `attack` and `defense` as properties precisely for this moment. Update the two properties in `game/entities/components/fighter.py`:
+Part 11 renamed the stored stats to `base_strength` and `base_defense` and kept `attack` and `defense` as properties precisely for this moment. Update the two properties in `game/entities/components/fighter.py`:
 
 ```diff
      @property
@@ -236,8 +236,8 @@ Part 11 renamed the stored stats to `base_attack` and `base_defense` and kept `a
 
      @property
      def attack(self) -> float:
--        return self.base_attack
-+        return self.base_attack + self.entity.equipment.attack_bonus
+-        return self.base_strength
++        return self.base_strength + self.entity.equipment.attack_bonus
 ```
 
 That is all combat needs. Every read of `fighter.attack` and `fighter.defense`, starting with `melee_attack`, now includes equipment bonuses with no changes at the call sites. This is why we went through properties: the stored data has changed twice (the rename in Part 11, the bonuses now), and the rest of the game did not have to change.

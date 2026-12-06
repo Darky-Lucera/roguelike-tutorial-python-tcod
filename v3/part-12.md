@@ -136,7 +136,7 @@ ogre = Actor(
     color     = colors.OGRE,
     name      = "Ogre",
     ai        = HostileEnemy(),
-    fighter   = Fighter(hp=30.0, defense=1.0, attack=6.0),
+    fighter   = Fighter(hp=30.0, defense=1.0, strength=6.0),
     # Part-8. Exercise 2: Backpack growing scroll
     inventory = Inventory(capacity=0, max_capacity=0),
     level     = Level(xp_given=100),
@@ -685,7 +685,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
             color     = colors.GHOUL,
             name      = "Ghoul",
             ai        = HostileEnemy(),
-            fighter   = Fighter(hp=14.0, defense=0.0, attack=5.0, lifesteal=0.75),
+            fighter   = Fighter(hp=14.0, defense=0.0, strength=5.0, lifesteal=0.75),
             inventory = Inventory(capacity=0, max_capacity=0),
             level     = Level(xp_given=75),
         )
@@ -707,7 +707,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
 
         ![Monster Chances](images/monster_chances_ex.png)
 
-        Low HP and zero defense keep it fragile. With `attack=5` and `lifesteal=0.75`, each bite heals it for three quarters of the damage, so a slow fight drags on, while a quick attack kills it before it can recover. The ghoul arrives a floor before the ogre (floor 6 versus floor 7) and rare at first. Its `xp_given` of 75 sits between the orc's and the ogre's, so on floor 6 the ghoul is briefly the floor's strongest, which makes the Exercise 1 guardian a ghoul until the ogre takes over from floor 7.
+        Low HP and zero defense keep it fragile. With `strength=5` and `lifesteal=0.75`, each bite heals it for three quarters of the damage, so a slow fight drags on, while a quick attack kills it before it can recover. The ghoul arrives a floor before the ogre (floor 6 versus floor 7) and rare at first. Its `xp_given` of 75 sits between the orc's and the ogre's, so on floor 6 the ghoul is briefly the floor's strongest, which makes the Exercise 1 guardian a ghoul until the ogre takes over from floor 7.
 
 3. **The regenerating troll**:
 
@@ -736,11 +736,11 @@ The next parts assume you did these exercises. Try each one on your own first. I
 
         ```diff
              # Part-6. Exercise 3: Flee behavior
-        -    fighter   = Fighter(hp=12.0, defense=0.0, attack=3.0, flee_threshold=0.3),
+        -    fighter   = Fighter(hp=12.0, defense=0.0, strength=3.0, flee_threshold=0.3),
         +    fighter   = Fighter(
         +        hp             = 12.0,
         +        defense        = 0.0,
-        +        attack         = 3.0,
+        +        strength       = 3.0,
         +        flee_threshold = 0.3,
         +        regeneration   = 1.0,  # Part-12. Exercise 3: The regenerating troll
         +    ),
