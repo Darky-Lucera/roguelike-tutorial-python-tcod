@@ -80,8 +80,6 @@ target.defense = N * K  ->  damage = attack / (N + 1)
 
 > How much defense should cut incoming damage in half?
 
-If `K = 10`, then `10` defense halves damage. If `K = 50`, then `50` defense halves damage.
-
 `K` must be a positive number. A value at or below zero does not describe a useful defense scale: `K = 0` makes every hit against a positive defense deal nothing and divides by zero when `target.defense = 0`, and a negative `K` produces meaningless results.
 
 Defense always helps, but it has diminishing returns. Going from `0` to `10` defense matters a lot when `K = 10`; going from `100` to `110` matters much less.
@@ -101,7 +99,6 @@ There is another way to read the same curve. The damage reduction has diminishin
 - A poorly chosen `K` can make defense feel either useless or overpowering.
 - Needs rounding if we use integer damage.
 - `K` only fits one range of defense values. If defense grows far beyond `K`, defense becomes too strong; if it stays far below `K`, defense barely matters. Changing the stat scale means choosing `K` again.
-- It divides by `K + target.defense`, which can reach zero if defense can go negative. See [Guarding the Divisor](#guarding-the-divisor).
 
 For example, with `attack = 20`, the same defense value means very different things depending on `K`:
 
@@ -175,7 +172,6 @@ This makes the formula relative. Defense is not judged against a global constant
 - Still needs rounding if we use integer damage.
 - Very high attack values make moderate defense less effective, because the curve scales with attack.
 - Designers lose the simple global tuning knob that `K` provided.
-- It divides by `attack + target.defense`, which is zero when both values are zero. See [Guarding the Divisor](#guarding-the-divisor).
 
 Because the formula is relative to `attack`, the same percentages work at any stat scale:
 
@@ -187,9 +183,7 @@ Because the formula is relative to `attack`, the same percentages work at any st
 | `100%` of attack | `50%` of attack |
 | `200%` of attack | `33%` of attack |
 
-So an enemy with `10` attack deals `5` damage against `10` defense, and an enemy with `100` attack deals `50` damage against `100` defense.
-
-This is useful when enemies across the game have very different attack values. With the tutorial's stats and `5` defense, an ogre (`6` attack) still deals about 55% of its attack, while a troll (`3` attack) deals only about 38%.
+This is useful when enemies across the game have very different attack values. Against a player in Chain Mail, a strong attacker like the ogre still gets most of its damage through, while a weak one like the troll loses more than half.
 
 ---
 
@@ -225,12 +219,7 @@ Treat the minimum as a named constant, not a magic number embedded directly in t
 
 ### Guarding the Divisor
 
-The two smoothed formulas divide by a sum. If that sum is zero, Python raises `ZeroDivisionError` and the game crashes. If the sum is negative, the result makes no sense: a hit that heals, or a huge hit.
-
-- **Attacker-scaled formula**: `attack + target.defense` is zero when both values are zero. In this tutorial every monster has a positive attack, so it never happens. But an actor with `attack = 0` (a harmless creature, or a curse that lowers attack to zero) hitting a target with `defense = 0` would crash the game.
-- **Both smoothed formulas**: if an effect can lower defense below zero (acid, a curse), the divisor can reach zero or become negative.
-
-Guard the values where the damage is computed, instead of trusting that they will always be valid:
+The two smoothed formulas divide by a sum, so they break if that sum reaches zero or goes below it. In practice this only happens if an effect can lower defense below zero (acid, a curse), or if an actor with `0` attack hits a target with `0` defense. Limit the values where the damage is computed:
 
 ```python
 defense = max(0.0, target.defense)
@@ -240,7 +229,7 @@ else:
     damage = (attack * attack) / (attack + defense)
 ```
 
-With defense limited to `0` or more and a positive attack, the divisor is never smaller than `attack`. If you want negative defense as a real mechanic ("this target takes extra damage"), model it separately, for example as a damage multiplier, instead of letting it flow into the formula.
+If you want negative defense as a real mechanic ("this target takes extra damage"), model it separately, for example as a damage multiplier.
 
 ### Rounding
 
@@ -347,6 +336,10 @@ These rules can be combined with any of the formulas discussed here:
 | Fixed-`K` smoothed | Medium | Low | Smooth, tied to one global scale | `K` | Smooth mitigation with one tuning knob |
 | Attacker-scaled | Lowest | Low | Smooth, relative to each attacker | Attack-to-defense ratios | Enemies across a wide power range |
 
+The chart puts the three formulas on the same axes, with the attack fixed at `5`, the player's base attack. The linear formula falls in a straight line and stays at zero once defense reaches the attack. The two smoothed formulas start at the same point, bend, and never reach zero.
+
+![Comparison of the three formulas](images/formulaComparison.png)
+
 ---
 
 ## Choosing a Formula
@@ -391,33 +384,56 @@ The formula is part of the game's progression model. Revisit it whenever you cha
 
 ### What This Tutorial Uses
 
-It helps to see the three formulas side by side with the numbers this tutorial actually uses. These are the base stats of the player and the main-path monsters (Parts 6 and 12):
+It helps to see the three formulas side by side with the numbers this tutorial actually uses. These are the base stats of the player and the main-path monsters (Parts 6 and 12). Level-ups (Part 11b) and equipment (Part 13) change them, and so can you: if you change a stat, the tables below change with it.
+
+**Initial stats**:
 
 | Actor | HP | Attack | Defense |
 | --- | ---: | ---: | ---: |
-| Player | `30` | `5` | `2` |
-| Orc | `18` | `4` | `1` |
-| Troll | `12` | `3` | `0` |
-| Ogre | `30` | `6` | `1` |
+| Player | 30 | 5 | 2 |
+| Troll | 12 | 3 | 0 |
+| Orc | 18 | 4 | 1 |
+| Ogre | 30 | 6 | 1 |
 
-Chain Mail (Part 13) adds `3` defense to the player. Level-ups (Part 11b) and weapons also change these values, and so can you: if you change a stat, the tables below change with it.
+Players do not feel the damage of a single hit; they feel how many hits a fight takes, and how much HP it costs them.
 
-Each cell shows the damage per hit and, in parentheses, the number of hits needed to kill the target. Players do not feel damage per hit directly; they feel how many hits a fight takes. The fixed-`K` column uses `K = 10`.
+**Number of hits needed to kill an enemy**:
 
-| Matchup | Linear | Fixed-`K` (`K = 10`) | Attacker-scaled |
+| Fight | Linear | Fixed-`K` (`K = 10`) | Attacker-scaled |
 | --- | ---: | ---: | ---: |
-| Player vs Orc | `4` (5) | `4.5` (4) | `4.2` (5) |
-| Player vs Troll | `5` (3) | `5` (3) | `5` (3) |
-| Player vs Ogre | `4` (8) | `4.5` (7) | `4.2` (8) |
-| Orc vs Player | `2` (15) | `3.3` (9) | `2.7` (12) |
-| Orc vs Player with Chain Mail | `0` (never) | `2.7` (12) | `1.8` (17) |
-| Troll vs Player | `1` (30) | `2.5` (12) | `1.8` (17) |
-| Troll vs Player with Chain Mail | `0` (never) | `2` (15) | `1.1` (27) |
-| Ogre vs Player | `4` (8) | `5` (6) | `4.5` (7) |
-| Ogre vs Player with Chain Mail | `1` (30) | `4` (8) | `3.3` (10) |
+| Player vs Troll | 3 | 3 | 3 |
+| Player vs Orc | 5 | 4 | 5 |
+| Player vs Ogre | 8 | 7 | 8 |
 
-When the player attacks, the three formulas barely disagree: the hit counts differ by one at most. When monsters attack, the difference already shows at base stats. The player's `2` defense almost cancels a troll's `3` attack under the linear formula, so a troll needs 30 hits instead of 17.
+When the player attacks, the three formulas barely disagree: the hit counts differ by one at most.
 
-But defense does grow in this tutorial: through level-ups (Part 11b) and through `defense_bonus` on armor (Part 13). The rows with Chain Mail show what happens then. With the linear formula, orcs and trolls can never hurt the player again, and an ogre needs 30 hits. The fight did not get harder; the subtraction simply reached zero, or came close to it.
+**HP cost for the player**:
+
+This is the HP the player loses while killing each monster, assuming the player starts with full HP, strikes first, and the monster hits back after every hit it survives. It ignores the special behaviors from the exercises, such as the troll fleeing (Part 6) or regenerating (Part 12):
+
+| Fight | Linear | Fixed-`K` (`K = 10`) | Attacker-scaled |
+| --- | ---: | ---: | ---: |
+| Player vs Troll | 2 | 5 | 3.6 |
+| Player vs Orc | 8 | 10 | 10.7 |
+| Player vs Ogre | 28 | dies | dies |
+
+With base stats, an ogre kills the player under both smoothed formulas. That is intended: ogres only appear from floor 7, when the player has gained levels and found better equipment.
+
+Tables like this one help with balance: add up the HP cost of the monsters on a floor to see whether the player can clear it, or whether it needs more health potions.
+
+**Number of hits needed for an enemy to kill the player**:
+
+Defense grows during the game, through level-ups and armor. Chain Mail (Part 13) adds 3 defense to the player, so this table shows each monster with and without it:
+
+| Fight | Linear | Fixed-`K` (`K = 10`) | Attacker-scaled |
+| --- | ---: | ---: | ---: |
+| Troll vs Player | 30 | 12 | 17 |
+| Troll vs Player with Chain Mail | never | 15 | 27 |
+| Orc vs Player | 15 | 9 | 12 |
+| Orc vs Player with Chain Mail | never | 12 | 17 |
+| Ogre vs Player | 8 | 6 | 7 |
+| Ogre vs Player with Chain Mail | 30 | 8 | 10 |
+
+Here the formulas really differ. Under the linear formula, the player's starting defense almost cancels a troll's attack, and with Chain Mail, orcs and trolls can never hurt the player again. The fight did not get harder; the subtraction simply reached zero.
 
 That is why the tutorial uses the attacker-scaled formula (section 3). It keeps every monster dangerous, and armor still helps: Chain Mail makes an orc need 17 hits instead of 12. The fixed-`K` formula would also avoid the zero, but monsters range from a troll on floor 1 to an ogre deep in the dungeon. The attacker-scaled formula keeps defense meaningful against each of them, without a global `K` to tune.
