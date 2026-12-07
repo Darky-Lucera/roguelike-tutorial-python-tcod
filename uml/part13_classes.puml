@@ -57,10 +57,10 @@ class "GameWorld" as game.game_world.GameWorld {
 class "GameMap" as game.map.game_map.GameMap {
 }
 
-class "BaseGameState" as game.game_states.BaseGameState {
+class "BaseGameState" as game.game_states.BaseGameState #cce9c7 {
 }
 
-class "GameState" as game.game_states.GameState {
+class "GameState" as game.game_states.GameState #cce9c7 {
 }
 
 class "ActionModalState" as game.game_states.ActionModalState {
@@ -111,7 +111,7 @@ class "MainGameState" as game.game_states.MainGameState #cce9c7 {
 class "GameOverState" as game.game_states.GameOverState {
 }
 
-class "LevelUpState" as game.game_states.LevelUpState {
+class "LevelUpState" as game.game_states.LevelUpState #cce9c7 {
 }
 
 class "MainMenuState" as game.game_states.MainMenuState {
@@ -189,7 +189,7 @@ class "Fighter" as game.entities.components.fighter.Fighter #cce9c7 {
 class "Inventory" as game.entities.components.inventory.Inventory {
 }
 
-class "Level" as game.entities.components.level.Level {
+class "Level" as game.entities.components.level.Level #cce9c7 {
 }
 
 class "Equipment" as game.entities.components.equipment.Equipment #ccc9e8 {
@@ -216,16 +216,16 @@ class "Consumable" as game.entities.components.consumable.Consumable {
 class "BackpackConsumable" as game.entities.components.consumable.BackpackConsumable <<Ex. 8.2 >> #ecdac7 {
 }
 
-class "ConfusionConsumable" as game.entities.components.consumable.ConfusionConsumable {
+class "ConfusionConsumable" as game.entities.components.consumable.ConfusionConsumable #cce9c7 {
 }
 
-class "FireballDamageConsumable" as game.entities.components.consumable.FireballDamageConsumable {
+class "FireballDamageConsumable" as game.entities.components.consumable.FireballDamageConsumable #cce9c7 {
 }
 
 class "HealingConsumable" as game.entities.components.consumable.HealingConsumable {
 }
 
-class "LightningDamageConsumable" as game.entities.components.consumable.LightningDamageConsumable {
+class "LightningDamageConsumable" as game.entities.components.consumable.LightningDamageConsumable #cce9c7 {
 }
 
 class "MappingConsumable" as game.entities.components.consumable.MappingConsumable <<Ex. 9.1 >> #ecdac7 {
@@ -241,6 +241,30 @@ class "TreasureConsumable" as game.entities.components.consumable.TreasureConsum
 }
 
 class "Equippable" as game.entities.components.equippable.Equippable #ccc9e8 {
+}
+
+class "AnimationState" as game.game_states.AnimationState #ccc9e8 {
+}
+
+class "Animations" as game.animations.Animations #ccc9e8 {
+}
+
+class "Animation" as game.animations.Animation #ccc9e8 {
+}
+
+class "Projectile" as game.animations.Projectile #ccc9e8 {
+}
+
+class "Flash" as game.animations.Flash #ccc9e8 {
+}
+
+class "Explosion" as game.animations.Explosion #ccc9e8 {
+}
+
+class "FireAction" as game.actions.FireAction #ccc9e8 {
+}
+
+class "ArcherEnemy" as game.entities.components.ai.ArcherEnemy #ccc9e8 {
 }
 
 '--------------------------------------
@@ -303,6 +327,12 @@ game.game_states.InventoryState <|-- game.game_states.InventoryUseState
 game.game_states.InventoryState <|-- game.game_states.InventoryDropState
 game.game_states.SelectIndexState <|-- game.game_states.AreaRangedAttackState
 game.game_states.SelectIndexState <|-- game.game_states.SingleRangedAttackState
+game.game_states.GameState <|-- game.game_states.AnimationState
+game.actions.Action <|-- game.actions.FireAction
+game.entities.components.ai.BaseAI <|-- game.entities.components.ai.ArcherEnemy
+game.animations.Animation <|-- game.animations.Projectile
+game.animations.Animation <|-- game.animations.Flash
+game.animations.Animation <|-- game.animations.Explosion
 
 ' Ownership / references / associations.
 game.engine.Engine *-- game.map.game_map.GameMap : game_map
@@ -328,6 +358,10 @@ game.actions.ItemAction -up-> game.entities.entity.Item : item
 game.actions.SingleRangedTargetingAction -up-> game.entities.entity.Item : item
 game.actions.AreaRangedTargetingAction -up-> game.entities.entity.Item : item
 game.entities.entity.Actor --o game.entities.components.ai.ConfusedEnemy : entity
+
+' Animations live in class state, outside the engine, so saves never hold them.
+game.animations.Animations *-- "*" game.animations.Animation : playing
+game.game_states.AnimationState --> game.animations.Animations : update, render
 
 ' MessageLog contains many Message objects and creates them.
 game.message_log.MessageLog *-- "*" game.message_log.Message : contains
@@ -430,6 +464,17 @@ game.game_states.InventoryState -[hidden]down- game.game_states.InventoryUseStat
 game.game_states.InventoryState -[hidden]down- game.game_states.InventoryDropState
 game.game_states.SelectIndexState -[hidden]down- game.game_states.AreaRangedAttackState
 game.game_states.SelectIndexState -[hidden]down- game.game_states.SingleRangedAttackState
+
+game.game_states.GameState -[hidden]down- game.game_states.AnimationState
+game.actions.Action -[hidden]down- game.actions.FireAction
+game.entities.components.ai.BaseAI -[hidden]down- game.entities.components.ai.ArcherEnemy
+game.animations.Animations -[hidden]down- game.animations.Animation
+game.animations.Animation -[hidden]down- game.animations.Projectile
+game.animations.Animation -[hidden]down- game.animations.Flash
+game.animations.Animation -[hidden]down- game.animations.Explosion
+game.animations.Projectile -[hidden]right- game.animations.Flash
+game.animations.Flash -[hidden]right- game.animations.Explosion
+game.message_log.MessageLog -[hidden]right- game.animations.Animations
 
 ' Keep small support classes in the open space left of the map tree.
 game.entities.render_order.RenderOrder -[hidden]left- game.message_log.MessageLog

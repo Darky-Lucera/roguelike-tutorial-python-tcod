@@ -105,6 +105,9 @@ nav:
   - "Part 12: Procedural Difficulty": part-12.md
   - "Part 13a: Weapons and Armor": part-13a.md
   - "Part 13b: The Inventory Screen": part-13b.md
+  - "Part 13c: Animations": part-13c.md
+  - "Part 13d: Hits You Can See": part-13d.md
+  - "Part 13e: Ranged Combat": part-13e.md
   - Appendices:
     - "Appendix 1: Damage Formulas": append-1.md
     - "Appendix 2: Combat Effects": append-2.md

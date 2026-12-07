@@ -380,13 +380,12 @@ Both go in `game/entities/components/consumable.py`, next to `HealingConsumable`
 ```python
 class LightningDamageConsumable(Consumable):
 
-    def __init__(self, damage: float, maximum_range: int) -> None:
+    def __init__(self, damage: float) -> None:
         self.damage = damage
-        self.maximum_range = maximum_range
 
     def activate(self, _action: ItemAction, engine: Engine, consumer: Actor) -> None:
         target = None
-        closest_distance = float(self.maximum_range)
+        closest_distance = float("inf")
 
         for actor in engine.game_map.actors:
             if actor is not consumer and engine.game_map.visible[actor.x, actor.y]:
@@ -407,7 +406,9 @@ class LightningDamageConsumable(Consumable):
             raise Impossible("No enemy is close enough to strike.")
 ```
 
-`LightningDamageConsumable` finds the nearest visible actor within `maximum_range` and damages it directly, with no player input. If nothing is in range, it raises `Impossible` and the scroll is not consumed.
+`LightningDamageConsumable` finds the nearest visible actor and damages it directly, with no player input. If no enemy is in sight, it raises `Impossible` and the scroll is not consumed.
+
+The search starts with `float("inf")`, a number larger than any distance, so the first visible actor always becomes the first candidate. The scroll has no range of its own: what you can see is already close, because the field of view (Part 4) has a radius of 8 tiles. A range shorter than that would be a hidden rule. The scroll would refuse to strike an orc that is clearly on screen, and the player would have no way to know why.
 
 !!! info "Spells ignore defense"
     The scroll calls `take_damage()` directly and does not go through `melee_attack()`, so the target's defense has no effect: the number on the scroll is the damage the target takes. The fireball scroll in Part 9b works the same way.
@@ -516,13 +517,13 @@ lightning_scroll = Item(
     char       = sprites.LIGHTNING_SCROLL,
     color      = colors.LIGHTNING_SCROLL,
     name       = "Lightning Scroll",
-    consumable = LightningDamageConsumable(damage=20.0, maximum_range=5),
+    consumable = LightningDamageConsumable(damage=20.0),
     # Part-8. Exercise 3: Persistent item keys
     key        = keys.LIGHTNING_SCROLL,      # Part-8. Exercise 4: Item hotkey constants and key_label
 )
 ```
 
-Each scroll pairs a sprite and color constant with its consumable. The parameters set the default difficulty values: confusion lasts 10 turns, lightning deals 20 damage up to range 5.
+Each scroll pairs a sprite and color constant with its consumable. The parameters set the default difficulty values: confusion lasts 10 turns, lightning deals 20 damage.
 
 `item_chances` already exists from Part 8 with `health_potion`, `chest`, and `backpack_scroll`. Extend it with the two new scroll types:
 
@@ -629,7 +630,7 @@ Run the game with `uv run main.py` (or `python main.py`):
 
 - [ ] `~` scrolls appear on the floor in two colors (purple and yellow)
 - [ ] Using a lightning scroll from the inventory (`i`, then its letter) strikes the nearest visible enemy
-- [ ] With no enemy in range, the lightning scroll shows a message and stays in the inventory
+- [ ] With no enemy in sight, the lightning scroll shows a message and stays in the inventory
 - [ ] Using a confusion scroll opens a targeting cursor (white highlight on the player's tile)
 - [ ] The cursor moves one tile per key press, 5 tiles with Shift, and 10 with Ctrl; it also follows the mouse
 - [ ] Moving the cursor to an enemy and pressing Enter (or clicking it) confuses it; it wanders randomly for ~10 turns

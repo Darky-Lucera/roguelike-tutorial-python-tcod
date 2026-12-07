@@ -1,0 +1,95 @@
+@startuml part13e_local_classes
+
+!theme mimeograph
+
+top to bottom direction
+
+hide members
+hide circle
+
+skinparam roundcorner 10
+skinparam classBackgroundColor #ece9e8
+skinparam noteFontSize 10
+skinparam noteBorderThickness 1
+skinparam noteMargin 2
+skinparam notePadding 2
+skinparam nodesep 20
+skinparam ranksep 35
+
+set namespaceSeparator none
+
+'--------------------------------------
+' Classes
+'--------------------------------------
+
+class "Action" as game.actions.Action {
+}
+
+class "FireAction" as game.actions.FireAction #ccc9e8 {
+}
+
+class "Animations" as game.animations.Animations {
+}
+
+class "BaseAI" as game.entities.components.ai.BaseAI {
+}
+
+class "ArcherEnemy" as game.entities.components.ai.ArcherEnemy #ccc9e8 {
+}
+
+class "Fighter" as game.entities.components.fighter.Fighter #cce9c7 {
+}
+
+class "Level" as game.entities.components.level.Level #cce9c7 {
+}
+
+class "Equipment" as game.entities.components.equipment.Equipment #cce9c7 {
+}
+
+class "Equippable" as game.entities.components.equippable.Equippable #cce9c7 {
+}
+
+class "MainGameState" as game.game_states.MainGameState #cce9c7 {
+}
+
+class "SingleRangedAttackState" as game.game_states.SingleRangedAttackState {
+}
+
+class "LevelUpState" as game.game_states.LevelUpState #cce9c7 {
+}
+
+'--------------------------------------
+' Relations
+'--------------------------------------
+
+' Inheritance: base class first, derived class second.
+game.actions.Action <|-- game.actions.FireAction
+game.entities.components.ai.BaseAI <|-- game.entities.components.ai.ArcherEnemy
+
+' The player and the archer shoot through the same action.
+game.game_states.MainGameState ..> game.actions.FireAction : shoot_nearest_enemy
+game.game_states.MainGameState ..> game.game_states.SingleRangedAttackState : aim
+game.game_states.SingleRangedAttackState ..> game.actions.FireAction : callback
+game.entities.components.ai.ArcherEnemy ..> game.actions.FireAction : creates
+game.actions.FireAction --> game.animations.Animations : Projectile, Flash
+game.actions.FireAction --> game.entities.components.fighter.Fighter : ranged_attack
+
+' Dexterity: a stored base value plus the equipment bonus.
+game.entities.components.fighter.Fighter --> game.entities.components.equipment.Equipment : dexterity_bonus
+game.entities.components.equipment.Equipment --> game.entities.components.equippable.Equippable : dexterity_bonus, ranged
+game.game_states.LevelUpState --> game.entities.components.level.Level : increase_dexterity
+game.entities.components.level.Level --> game.entities.components.fighter.Fighter : base_dexterity
+
+'--------------------------------------
+' Layout hints
+'--------------------------------------
+
+game.actions.Action -[hidden]right- game.entities.components.ai.BaseAI
+game.game_states.MainGameState -[hidden]right- game.game_states.SingleRangedAttackState
+game.entities.components.fighter.Fighter -[hidden]right- game.entities.components.level.Level
+
+legend top right
+<size:11><back:#ece9e8>   </back> Unchanged - <back:#ccc9e8>   </back> New - <back:#cce9c7>   </back> Modified - <back:#ecdac7>   </back> Exercise</size>
+endlegend
+
+@enduml

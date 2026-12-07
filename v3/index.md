@@ -20,6 +20,8 @@ A complete, playable roguelike with:
 - Spells and targeting
 - Multiple dungeon levels with XP
 - Equipment
+- Animated spells
+- Ranged combat: a bow, dexterity, and archers
 - Save and load
 
 By the end you will have a working game and, more importantly, an understanding of the architecture behind it.
@@ -105,6 +107,12 @@ Lines starting with `-` are removed. Lines starting with `+` are added.
 - [Part 13a: Weapons and Armor](part-13a.md): Add weapons and armor with attack and defense bonuses, each piece placed once per run.
 
 - [Part 13b: The Inventory Screen](part-13b.md): Group the inventory into equipped gear, spare gear, and items, with number keys for gear.
+
+- [Part 13c: Animations](part-13c.md): Make the lightning bolt fly to its target, and apply its damage only when the animation ends.
+
+- [Part 13d: Hits You Can See](part-13d.md): Flash the target of every hit, and animate the fireball and the confusion scroll.
+
+- [Part 13e: Ranged Combat](part-13e.md): Add dexterity, a bow, and archers that shoot back; arrows hit the first creature on their path.
 
 ---
 

@@ -1,0 +1,82 @@
+@startuml part13d_local_classes
+
+!theme mimeograph
+
+top to bottom direction
+
+hide members
+hide circle
+
+skinparam roundcorner 10
+skinparam classBackgroundColor #ece9e8
+skinparam noteFontSize 10
+skinparam noteBorderThickness 1
+skinparam noteMargin 2
+skinparam notePadding 2
+skinparam nodesep 20
+skinparam ranksep 35
+
+set namespaceSeparator none
+
+'--------------------------------------
+' Classes
+'--------------------------------------
+
+class "Animations" as game.animations.Animations {
+}
+
+class "Animation" as game.animations.Animation {
+}
+
+class "Projectile" as game.animations.Projectile {
+}
+
+class "Flash" as game.animations.Flash #ccc9e8 {
+}
+
+class "Explosion" as game.animations.Explosion #ccc9e8 {
+}
+
+class "LightningDamageConsumable" as game.entities.components.consumable.LightningDamageConsumable #cce9c7 {
+}
+
+class "FireballDamageConsumable" as game.entities.components.consumable.FireballDamageConsumable #cce9c7 {
+}
+
+class "ConfusionConsumable" as game.entities.components.consumable.ConfusionConsumable #cce9c7 {
+}
+
+'--------------------------------------
+' Relations
+'--------------------------------------
+
+' Inheritance: base class first, derived class second.
+game.animations.Animation <|-- game.animations.Projectile
+game.animations.Animation <|-- game.animations.Flash
+game.animations.Animation <|-- game.animations.Explosion
+
+game.animations.Animations o-- "*" game.animations.Animation : playing
+
+' Each spell chains two animations: a projectile, then a hit.
+game.entities.components.consumable.LightningDamageConsumable ..> game.animations.Projectile : creates
+game.entities.components.consumable.LightningDamageConsumable ..> game.animations.Flash : creates
+game.entities.components.consumable.FireballDamageConsumable ..> game.animations.Projectile : creates
+game.entities.components.consumable.FireballDamageConsumable ..> game.animations.Explosion : creates
+game.entities.components.consumable.ConfusionConsumable ..> game.animations.Projectile : creates
+game.entities.components.consumable.ConfusionConsumable ..> game.animations.Flash : creates
+
+'--------------------------------------
+' Layout hints
+'--------------------------------------
+
+game.animations.Animations -[hidden]down- game.animations.Animation
+game.animations.Projectile -[hidden]right- game.animations.Flash
+game.animations.Flash -[hidden]right- game.animations.Explosion
+game.entities.components.consumable.LightningDamageConsumable -[hidden]right- game.entities.components.consumable.FireballDamageConsumable
+game.entities.components.consumable.FireballDamageConsumable -[hidden]right- game.entities.components.consumable.ConfusionConsumable
+
+legend top right
+<size:11><back:#ece9e8>   </back> Unchanged - <back:#ccc9e8>   </back> New - <back:#cce9c7>   </back> Modified - <back:#ecdac7>   </back> Exercise</size>
+endlegend
+
+@enduml
