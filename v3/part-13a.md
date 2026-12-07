@@ -4,7 +4,7 @@
 
 **Part 13a** builds the equipment system and the gear itself: two new components, an action to equip and remove gear, four pieces of equipment, and a guaranteed place in the dungeon for each piece.
 
-**Part 13b** reworks the inventory screen so the player sees at a glance what they are wearing, and closes the main tutorial game.
+**Part 13b** reworks the inventory screen so the player sees at a glance what they are wearing.
 
 ---
 

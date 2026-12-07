@@ -1,10 +1,10 @@
 # Part 13b: The Inventory Screen
 
-In **Part 13a** the player got weapons and armor: a dagger in the first room, and one more piece every couple of floors. This part makes the inventory show what the player is wearing, and closes the main tutorial game.
+In **Part 13a** the player got weapons and armor: a dagger in the first room, and one more piece every couple of floors. This part makes the inventory show what the player is wearing.
 
 ## What You Will Build
 
-By the end of Part 13b, the inventory overlay groups items into three sections, *Equipped*, *Equippable*, and *Items*. Gear is selected with number keys, and everything else keeps its letter. With this in place, the main tutorial game is complete.
+By the end of Part 13b, the inventory overlay groups items into three sections, *Equipped*, *Equippable*, and *Items*. Gear is selected with number keys, and everything else keeps its letter.
 
 ## Learning goals
 
@@ -315,13 +315,13 @@ Run the game with `uv run main.py` (or `python main.py`):
 - [ ] Letters still use potions and scrolls, as before
 - [ ] The drop overlay (`d`) shows the same sections and keys
 
-If all of this works, Part 13b is complete, and so is the main tutorial game.
+If all of this works, Part 13b is complete.
 
 ---
 
 ## Summary
 
-Equipment is complete, and with it the main tutorial game. Key additions in this part:
+Equipment is complete. Key additions in this part:
 
 - **`_grouped_items`**: sorts the inventory into equipped gear, carried gear, and everything else
 - **`_inventory_rows`**: turns the groups into display rows (headers, blank lines, and items with their keys); `on_render` and its height both come from those rows
@@ -330,10 +330,6 @@ Equipment is complete, and with it the main tutorial game. Key additions in this
 **Local Class Diagram**:
 
 ![classes](images/classes/part13b_local_classes.png)
-
-**Full Class Diagram**:
-
-![classes](images/classes/part13_classes.png)
 
 **File structure**:
 
@@ -523,38 +519,10 @@ Armor gets a personality only by becoming partly active (spikes that hurt attack
 !!! tip "Design takeaway"
     For the player's gear, as for the monsters, "stronger" is the boring direction. The question that creates depth is *what new decision does this item create?* Good stats are the minimum for good item design, not the goal.
 
-The weapons with behavior above are not in Part 13, and the reason is the rule the `Equippable` design set at the start: a subclass is worth it when an item needs different *code*, not different *numbers*. A cleave needs targeting, a stun needs a status effect, a bow needs a ranged attack path; none of that fits in a template. A future appendix, *Weapons with behavior*, builds them.
+The weapons with behavior above are not in Parts 13a and 13b, and the reason is the rule the `Equippable` design set at the start: a subclass is worth it when an item needs different *code*, not different *numbers*. A cleave needs targeting, a stun needs a status effect, a bow needs a ranged attack path; none of that fits in a template. The bow arrives in Part 13e, which builds its ranged attack. The axe and the hammer wait for a future appendix, *Weapons with behavior*.
 
 ---
 
 ## What's next
 
-You have built a complete roguelike. Here are directions to take it further:
-
-**Content**:
-
-- More monster types in Part 12's weighted tables (troll variants, vampires, dragons)
-- More spell scrolls: confusion variants, area heals, walls of fire
-- Ranged weapons: a bow as an `Equippable` plus arrows as inventory items
-
-**Depth**:
-
-- A shop between floors: the gold from Part 8's chests needs something to buy
-- Named artifacts: unique items with special effects, spawned through their own `equipment_spawns` bands
-- Status effects: poison, blindness, haste, each as a component with a countdown
-
-**Polish**:
-
-- Graphical tiles: swap the tileset for a 16×16 pixel art set; tcod supports it with no code changes beyond the tileset loader
-- Sound: `pygame.mixer` can play `.wav` files alongside tcod's rendering
-- Fullscreen: extend the `sdl_window_flags` value passed to `tcod.context.new`, for example by adding `tcod.context.SDL_WINDOW_FULLSCREEN`
-
-**Sharing it**:
-
-- Push the game to a public repository with a README, a screenshot, and the run command; a project that starts with `uv run main.py` is easy for anyone to try
-
-The architecture you built (entities and components, actions, game states as a state machine, pickle serialization, data-driven spawn tables) works for a much larger game.
-
-[Yet Another Roguelike Tutorial](https://www.rogueliketutorials.com/), the tutorial this one comes from, is a good comparison: same genre, same library, but different decisions where this tutorial chose another way (game states instead of event handlers, a static message log, the data and factories packages, guaranteed equipment). Reading code that solves the same problems differently is one of the fastest ways to improve.
-
-Good luck with the dungeon.
+Nothing in the dungeon moves yet: a fireball is a line in the message log and some hit point math. [Part 13c](part-13c.md) and Part 13d make the spells move, and Part 13e uses that work to add the bow from the list above, and archers that shoot back.
