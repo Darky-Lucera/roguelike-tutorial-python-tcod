@@ -6,7 +6,7 @@ In **Parts 13c and 13d** the spells learned to fly: a bolt, a fireball, and a do
 
 ## What You Will Build
 
-By the end of Part 13e, the dungeon holds a bow. Equip it and press **Space**: an arrow flies to the nearest enemy, flashes red on impact, and does damage based on a new stat, **dexterity**. To pick another target, press **Tab** and aim; the arrow hits the first creature in its path. From floor 3, archers appear: they never move, but they shoot you every turn they can see you. When you level up, a fourth option raises your dexterity.
+By the end of Part 13e, the dungeon holds a bow. Equip it and press **Space**: an arrow flies to the nearest enemy, flashes on impact, and does damage based on a new stat, **dexterity**. To pick another target, press **Tab** and aim; the arrow hits the first creature in its path. From floor 3, archers appear: they never move, but they shoot you every turn they can see you. When you level up, a fourth option raises your dexterity.
 
 ## Learning goals
 
@@ -20,13 +20,13 @@ In this part we will:
 - Build the simplest ranged AI, a turret, in a few lines
 
 !!! info "Where you stand"
-    This part touches code from several exercises: the persistent item keys (Part 8 Exercises 3 and 4), `max_capacity` (Part 8 Exercise 2), the ghoul (Part 12 Exercise 2), and the inventory bonuses (Part 13 Exercise 1). The listings keep their marked lines; if you skipped one of those exercises, leave its lines out.
+    This part touches code from several exercises: the persistent item keys (Part 8 Exercises 3 and 4), `max_capacity` (Part 8 Exercise 2), the ghoul (Part 12 Exercise 2), and the inventory bonuses (Part 13 Exercise 1). The listings keep their marked lines; if you skipped one of those exercises, omit its lines.
 
 ---
 
 ## Background
 
-This section is for reading; there is nothing to type yet. If you want to start building right away, skip to [Dexterity](#dexterity).
+This section is for reading; there is nothing to type yet. If you want to start building right away, skip to [Dexterity](#dexterity). You can come back here at any time, even after you finish the tutorial, when you know the game from the inside and some of these ideas will mean more.
 
 ### A second attack stat
 
@@ -187,12 +187,11 @@ In `game/data/colors.py`, add a color for each, and two for the arrow at the end
 ```
 
 ```diff
- CONFUSION_FLASH      = Color(223, 127, 255)
+ ENEMY_ATTACK_FLASH   = Color(255,  64,  64)
 +ARROW                = Color(224, 224, 224)
-+ARROW_HIT            = Color(255,  64,  64)
 ```
 
-The arrow has no sprite of its own. Like the lightning bolt, it uses the direction glyphs of Part 13c (`-`, `|`, `/`, `\`), which is how an arrow looks in most roguelikes. Unlike the bolt, it leaves no trail.
+The arrow has no sprite of its own. Like the lightning bolt, it uses the direction glyphs of Part 13c (`-`, `|`, `/`, `\`), so it looks like a short line that points where it flies. Unlike the bolt, it leaves no trail.
 
 In `game/data/config.py`, add the level-up bonus and realign the block:
 
@@ -254,7 +253,7 @@ The numbers explain the choice. Against an orc (defense 1), each weapon does thi
 | Bow | dexterity 3 + 2 | 4.2 |
 | Sword | strength 5 + 4 | 8.1 |
 
-The bow hits weaker than the dagger, but it hits first: an orc that walks four tiles to you takes three or four arrows on the way. With a few levels in dexterity the bow catches up with the sword.
+The bow does less damage than the dagger, but it hits first: an orc that walks four tiles to you takes three or four arrows on the way. With a few levels in dexterity, the bow does as much damage as the sword.
 
 !!! note "If you did the persistent-keys exercise (Part 8 Exercise 3)"
     Weapons use the number keys 1 to 5. The bow takes the next free one, in `game/data/keys.py` if you did Exercise 4 too:
@@ -276,17 +275,25 @@ The bow hits weaker than the dagger, but it hits first: an orc that walks four t
          if equippable.equipment_type == EquipmentType.WEAPON:
     ```
 
+!!! tip "Run it now"
+    If you run the game now, the bow exists, but it only appears on floor 2 or 3. To test it at once, cheat for a moment: in `equipment_spawns`, change the bow's band to `(1, 1)`. Floor 1 places its equipment in the starting room, so the bow (`}`) waits there next to the dagger.
+
+    Pick up the bow and equip it. If you hold the dagger, the bow replaces it. Attack an orc: with no attack bonus, you fight with your bare strength. You cannot shoot yet; the next sections add that.
+
+    When you are done, put the band back to `(2, 3)`.
+
 ---
 
 ## FireAction
 
-The player and the archer shoot with the same action. It lives in `game/actions.py`, which needs the Bresenham line and the animations:
+The player and the archer shoot with the same action. It lives in `game/actions.py`, which now also needs the Bresenham line and `Projectile`:
 
 ```diff
  from typing import TYPE_CHECKING
 
 +import tcod.los
 +
+-from game.animations import Animations, Flash
 +from game.animations import Animations, Flash, Projectile
  from game.data import colors, config
 ```
@@ -341,11 +348,16 @@ class FireAction(Action):
         return None
 
     def flash(self, engine: Engine, shooter: Actor, target: Actor) -> None:
+        if shooter is engine.player:
+            color = colors.PLAYER_ATTACK_FLASH
+        else:
+            color = colors.ENEMY_ATTACK_FLASH
+
         Animations.add(
             Flash(
                 x         = target.x,
                 y         = target.y,
-                color     = colors.ARROW_HIT,
+                color     = color,
                 on_finish = lambda: self.strike(shooter, target),
             ),
             engine.game_map,
@@ -358,7 +370,7 @@ class FireAction(Action):
         shooter.fighter.ranged_attack(target)
 ```
 
-This is the lightning scroll of Part 13d in a new place: **check now, apply on arrival**. `perform()` does every check, and each failure raises `Impossible` before anything changes, so a bad target costs no turn. Then the arrow flies, the target flashes, and `strike()` applies the damage.
+This is the lightning scroll of Part 13d in a new place: **check now, apply on arrival**. `perform()` does every check, and each failure raises `Impossible` before anything changes, so a bad target costs no turn. Then the arrow flies, the target flashes, and `strike()` applies the damage. The flash uses the colors of a melee hit from Part 13d: white when you shoot, red when an arrow hits you.
 
 The checks are in order of what the player can fix. No bow: equip one. Your own tile: move the cursor. A tile out of sight or behind a wall: pick another. `has_line_of_sight()` is the helper from Part 9b; it only looks at walls. Actors in the way are the job of `first_actor_on_line()`, which walks the same line from the tile after the shooter and returns the first actor it finds. The arrow flies to that actor, not to the tile the player picked.
 
@@ -478,7 +490,7 @@ Both check the bow first, so a player with a sword in hand gets the message at o
     The example `keys.toml` of Part 10d gives the space bar to `wait`. With that file, the game warns that `wait` and `fire` share a key, and only one of them will see it. Remove `"SPACE"` from the `wait` line, or give `fire` another key in the file.
 
 !!! tip "Run it now"
-    If you run the game now, press Space with your starting dagger: the log says you have no bow. Then go down to floor 2 or 3 and find the bow (`}`). Equip it and press Space with a monster in sight: a white arrow flies to the nearest one, the tile flashes red, and the log shows the damage. Then press Tab, move the cursor onto a monster further away, and press Enter. If another monster stands on the line, that one takes the arrow.
+    If you run the game now, press Space with your starting dagger: the log says you have no bow. Then go down to floor 2 or 3 and find the bow (`}`). Equip it and press Space with a monster in sight: a white arrow flies to the nearest one, the tile flashes white, and the log shows the damage. Then press Tab, move the cursor onto a monster further away, and press Enter. If another monster stands on the line, that one takes the arrow.
 
 ---
 
@@ -618,7 +630,7 @@ Run the game with `uv run main.py` (or `python main.py`):
 - [ ] With the bow, Space shoots the nearest visible enemy; with no enemy in sight it shows "No enemy in sight." and costs no turn
 - [ ] The bow appears on floor 2 or 3, and equipping it replaces your melee weapon
 - [ ] With the bow, Tab opens the target cursor; Esc cancels it with no turn spent
-- [ ] An arrow flies to the target, the tile flashes red, and the damage message comes after the flash
+- [ ] An arrow flies to the target, the tile flashes (white for your arrows, red for the archer's), and the damage message comes after the flash
 - [ ] Targeting your own tile, a tile out of sight, or an empty tile shows a message and costs no turn
 - [ ] With a monster between you and your target, the first monster takes the arrow
 - [ ] Archers appear from floor 3, never move, and shoot you every turn they can see you
@@ -700,7 +712,7 @@ Try each one on your own first. If one is too hard for now, do not let it stop y
 
 6. **Archers keep their distance**:
 
-    A turret archer is easy prey once you reach it: it keeps shooting at point-blank range, and you cut it down. Make it step back instead. When the player is next to it, the archer moves to a free neighbor tile that is not next to the player, and spends its turn on that. If there is no such tile, it shoots as before.
+    A turret archer is easy prey once you reach it: it keeps shooting at point-blank range, and you kill it. Make it step back instead. When the player is next to it, the archer moves to a free neighbor tile that is not next to the player, and spends its turn on that. If there is no such tile, it shoots as before.
 
     ??? note "Reference implementation"
         In `ArcherEnemy.perform()`, try to step away before shooting:
