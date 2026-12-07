@@ -1,8 +1,8 @@
 # Part 13c: Animations
 
-In **Part 13a** and **Part 13b** the player got weapons, armor, and an inventory that shows them. Nothing on the screen moves, though: a fireball is a line in the message log and some hit point math. This part makes things move, starting with the lightning bolt: it draws a line from the player to its target, and the damage waits until the line arrives.
+In **Part 13a** and **Part 13b** the player got weapons, armor, and an inventory that shows them. Nothing on the screen moves, though: a fireball is a line in the message log and some hit point math. This part makes things move, starting with the lightning bolt.
 
-**Part 13d** builds on this part: it makes every hit visible, with a flash on the target, and animates the fireball and the confusion scroll. **Part 13e** adds ranged combat, and its arrows are one more kind of animation.
+**Part 13d** builds on this part and makes every hit visible. **Part 13e** adds ranged combat, and its arrows are one more kind of animation.
 
 ---
 

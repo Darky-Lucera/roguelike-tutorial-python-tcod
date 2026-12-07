@@ -1,14 +1,14 @@
 # Part 13d: Hits You Can See
 
-In **Part 13c** the lightning bolt learned to fly: a jagged line grows from the player to the target, and the damage waits until it arrives. The hit itself leaves no mark, though. The line disappears, and only the message log says that something happened. The fireball and the confusion scroll still work at once, with no animation at all.
+In **Part 13c** the lightning bolt learned to fly, but its hit leaves no mark: the line disappears, and only the message log says that something happened. The fireball and the confusion scroll still work at once. This part shows the hits.
 
-This part shows the hits. The target of a lightning bolt flashes, a fireball flies across the room and explodes in a disc of light, and a confusion scroll throws a purple dot at its victim. **Part 13e** builds on this part: it adds ranged combat, and its arrows flash on their target in the same way.
+**Part 13e** builds on this part: it adds ranged combat, and its arrows flash on their target in the same way.
 
 ---
 
 ## What You Will Build
 
-By the end of Part 13d, the lightning bolt flashes on its target before it does damage, and the fireball scroll sends a bolt of fire to the target tile, where it explodes in a disc of light. The confusion scroll throws a small dot, and its target flashes before it starts to stumble. As in Part 13c, the damage, the messages, and the enemy turns come after the animations.
+By the end of Part 13d, the lightning bolt flashes on its target before it does damage, and the fireball scroll sends a bolt of fire to the target tile, where it explodes in a disc of light. The confusion scroll throws a small dot, and its target flashes before it starts to stumble. Every melee hit flashes too: white on the monster you hit, red on you when a monster hits you. As in Part 13c, the damage, the messages, and the enemy turns come after the animations.
 
 ## Learning goals
 
@@ -18,6 +18,7 @@ In this part we will:
 - Chain animations: a callback that starts the next animation instead of applying the effect
 - Animate the fireball, and move its "no targets" check before the scroll is used
 - Animate the confusion scroll with the pieces we already have
+- Flash every melee hit, with its own color when the player is the one hit
 
 ---
 
@@ -31,7 +32,7 @@ This is a rule worth keeping in any game: when something is hit, show it. A hit 
 
 We show a hit in two ways:
 
-- A **flash**: the background of one tile takes a color, and the color fades away. The lightning bolt and the confusion scroll use it on their target.
+- A **flash**: the background of one tile takes a color, and the color fades away. The lightning bolt, the confusion scroll, and every melee hit use it on their target.
 - An **explosion**: the same on many tiles at once, stronger where the blast is stronger. The fireball uses it.
 
 Both change the background of the tile, not its glyph, so the monster stays visible under the color.
@@ -71,7 +72,7 @@ The fireball has its own glyph, a `*`, and so does the confusion scroll, a `.`. 
  PROJECTILE_HORIZONTAL = "-"
 ```
 
-In `game/data/colors.py`, the animation colors grow from one to six. Replace the block:
+In `game/data/colors.py`, the animation colors grow from one to eight. Replace the block:
 
 ```python
 # Animation colors
@@ -81,6 +82,8 @@ FIREBALL_PROJECTILE  = Color(255, 160,   0)
 FIREBALL_EXPLOSION   = Color(255,  96,   0)
 CONFUSION_PROJECTILE = Color(207,  63, 255)
 CONFUSION_FLASH      = Color(223, 127, 255)
+PLAYER_ATTACK_FLASH  = Color(224, 224, 224)
+ENEMY_ATTACK_FLASH   = Color(255,  64,  64)
 ```
 
 ---
@@ -370,6 +373,44 @@ The chain is the same as the lightning bolt's: `activate()` checks, consumes, an
 
 ---
 
+## Melee: a flash on every hit
+
+The scrolls now follow the rule "when something is hit, show it", but the most common hit in the game does not: a melee attack still changes only the message log. In `game/actions.py`, import the animations:
+
+```diff
++from game.animations import Animations, Flash
+ from game.data import colors, config
+```
+
+Then add the flash at the end of `MeleeAction.perform()`:
+
+```diff
+         entity.fighter.melee_attack(target)
++
++        if entity is engine.player:
++            color = colors.PLAYER_ATTACK_FLASH
++        else:
++            color = colors.ENEMY_ATTACK_FLASH
++
++        Animations.add(
++            Flash(
++                x     = target.x,
++                y     = target.y,
++                color = color,
++            ),
++            engine.game_map,
++        )
+```
+
+This flash has no callback, and the damage does not wait for it. The scrolls wait because something travels to the target; a sword does not travel, so there is nothing to arrive. The game rules stay exactly as they were, and the flash only shows what already happened.
+
+The two colors carry information. A white flash means that you hit something; a red flash means that something hit you. In a fight with three orcs around you, you see at once how many of them hit you this turn.
+
+!!! tip "Run it now"
+    If you run the game now, attack an orc. Its tile flashes white, and on its turn your tile flashes red when it hits back. The message log shows the attacks at the same moment the flashes start.
+
+---
+
 ## Testing Part 13d
 
 Run the game with `uv run main.py` (or `python main.py`):
@@ -377,6 +418,7 @@ Run the game with `uv run main.py` (or `python main.py`):
 - [ ] A lightning scroll draws a line to the nearest visible enemy and flashes on it, and the message and the damage come after the flash
 - [ ] A fireball flies to the target as an orange `*`, the area flashes, and the damage messages come after the explosion
 - [ ] A confusion scroll throws a purple `.` at its target, the target flashes, and the confusion starts after the flash
+- [ ] A melee hit flashes white on the monster you hit, and red on you when a monster hits you
 - [ ] A fireball with no target in the radius shows "There are no targets in the radius." and the scroll stays in the inventory
 - [ ] With `ANIMATION_DURATION_SCALE = 0.0` in `config.py`, nothing animates, and every spell does the same damage, in the same order, as with animations
 - [ ] A fireball that kills you shows "You died!" only after the explosion
@@ -388,12 +430,13 @@ If all of this works, Part 13d is complete.
 
 ## Summary
 
-Every spell now shows where it hits, and the effect still lands only when the animation ends. Key additions:
+The lightning, fireball, and confusion scrolls now show where they hit, and the effect still lands only when the animation ends. Melee hits flash too, in white or red. Key additions:
 
 - **`Flash` and `Explosion`**: they mix an animation color into the background of the console, through a numpy view, with broadcasting for the explosion
 - **Chained animations**: a callback that adds the next animation (`flash()`, `explode()`), and a last callback that applies the effect (`strike()`, `burn()`, `confuse()`)
 - **Fireball**: the "no targets" check now runs before the scroll is used, and the damage loop moved unchanged into `burn()`
 - **Confusion**: a dot and a flash, built only from pieces that already existed
+- **Melee**: a flash with no callback, because a melee hit has nothing to wait for; its color tells who was hit
 
 **Local Class Diagram**:
 
@@ -405,7 +448,7 @@ Every spell now shows where it hits, and the effect still lands only when the an
 main.py
 game/
 ├── __init__.py
-├── actions.py
+├── actions.py                  ← modified
 ├── animations.py               ← modified
 ├── engine.py
 ├── exceptions.py

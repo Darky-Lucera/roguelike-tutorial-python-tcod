@@ -46,6 +46,9 @@ class "FireballDamageConsumable" as game.entities.components.consumable.Fireball
 class "ConfusionConsumable" as game.entities.components.consumable.ConfusionConsumable #cce9c7 {
 }
 
+class "MeleeAction" as game.actions.MeleeAction #cce9c7 {
+}
+
 '--------------------------------------
 ' Relations
 '--------------------------------------
@@ -64,6 +67,9 @@ game.entities.components.consumable.FireballDamageConsumable ..> game.animations
 game.entities.components.consumable.FireballDamageConsumable ..> game.animations.Explosion : creates
 game.entities.components.consumable.ConfusionConsumable ..> game.animations.Projectile : creates
 game.entities.components.consumable.ConfusionConsumable ..> game.animations.Flash : creates
+
+' A melee hit flashes with no callback: the damage does not wait.
+game.actions.MeleeAction ..> game.animations.Flash : creates
 
 '--------------------------------------
 ' Layout hints
