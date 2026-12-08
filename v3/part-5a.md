@@ -763,7 +763,9 @@ The commented `# seed = 12345` line is a shortcut for testing. In Part 4 we chos
 The player no longer uses `colors.PLAYER` in `main.py` (the template has it now), so the `colors` import added earlier in this part goes away again. Everything else, `Engine(...)`, the SDL metadata calls, and the `tcod.context.new` block, stays exactly as it was.
 
 !!! note "Part 4 exercise carry-overs"
-    If you completed the variable torch radius or fading memory exercises in Part 4, `Engine(...)` already takes `fov_radius`, `fading_memory`, and `memory_duration` there; this diff does not touch that call, so keep those arguments exactly as you have them. If you did not do those exercises, `Engine(game_map=game_map, player=player)` does not change either.
+    If you completed the variable torch radius or fading memory exercises in Part 4, `Engine(...)` already takes `fov_radius`, `fading_memory`, and `memory_duration` there; this diff does not touch that call, so keep those arguments. If you did not do those exercises, `Engine(game_map=game_map, player=player)` does not change either.
+
+    Remember to switch fading memory off now: set `fading_memory = False`. In most roguelikes, the map you have explored stays known, so a game without fading memory is closer to the genre. Keep the code: you can turn it on again whenever you want.
 
 ---
 

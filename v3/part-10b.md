@@ -782,7 +782,14 @@ The next parts assume you did these exercises. Try each one on your own first. I
     Show the tally on the game-over screen, then on death append one record to a `graveyard.json`. Use JSON, not pickle: it is a small, stable record that should stay readable even if the game's classes change later.
 
     ??? note "Reference implementation"
-        Add `kill_count` as `int = 0` to `Fighter.__init__` (`game/entities/components/fighter.py`). `turn_count` already exists on `Engine` if you did the Part 1 turn counter (see above if you did not).
+        Add a `kill_count` attribute at the end of `Fighter.__init__` (`game/entities/components/fighter.py`):
+
+        ```python
+        # Part-10. Exercise 2: Record a graveyard file
+        self.kill_count: int = 0
+        ```
+
+        `turn_count` already exists on `Engine` if you did the Part 1 turn counter (see above if you did not).
 
         Attribute the kill in `Fighter.take_damage` (`game/entities/components/fighter.py`); the `attacker` is threaded in from `melee_attack` and the damaging consumables:
 
@@ -796,7 +803,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
         +        attacker.fighter.kill_count += 1
         ```
 
-        This changes `take_damage`'s signature, so every call site must pass `attacker`: `melee_attack` in `fighter.py`, plus the lightning, fireball, and drain consumables in `consumable.py`. That threading is exactly the change Part 11b makes in its "Award XP on kill" section, which then notes it is already in place if you did this exercise.
+        This changes `take_damage`'s signature, so every call site must pass `attacker`: `melee_attack` in `fighter.py`, plus the lightning, fireball, and drain consumables in `consumable.py`. `FireballDamageConsumable.activate` now uses its consumer as the attacker, so rename its `_consumer` parameter to `consumer`. That threading is exactly the change Part 11b makes in its "Award XP on kill" section, which then notes it is already in place if you did this exercise.
 
         Show the tally. Add the row color in `game/data/colors.py`:
 

@@ -54,7 +54,6 @@ The first version of the fireball works, but it is crude: a square preview, and 
 In Part 9a, `SingleRangedTargetingAction` carried a prompt and a callback. An area spell must also tell the targeting state how big the area is and what color to paint it. The new action stores a color, so import `Color` at the top of `game/actions.py`:
 
 ```diff
- from game.data import colors
 +from game.data.colors import Color
  from game.entities.entity import Actor, Item
 ```

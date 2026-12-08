@@ -130,7 +130,14 @@ GAME_OVER_DIM       = Color(216, 144, 144)
 We put the new constants in separate sections (`Generic colors`, `Combat message colors`, `UI colors`, ...) so the file stays easy to scan as it grows. Notice that we name the death colors `PLAYER_DEATH` and `ENEMY_DEATH`, not `PLAYER_DIE`: the color belongs to an event, so we use the noun.
 
 !!! note "If you kept earlier exercises"
-    Extra exercise messages can get their own colors here as well. For example, the reference implementation uses `ENEMY_FLEE` and `BLOCKED` for Part 5/6 exercise feedback. They are useful, but not required for the base tutorial path.
+    The blocker message from Part 6 Exercise 1 and the flee message from Part 6 Exercise 3 get their own colors. Add them to the combat message section:
+
+    ```python
+    BLOCKED             = Color(160, 168, 184)
+    ENEMY_FLEE          = Color(192, 224, 112)
+    ```
+
+    Bumping into a chest is minor news, so `BLOCKED` is a dim stone gray. A fleeing monster is good news, but not final, so `ENEMY_FLEE` is a light green, apart from the orange of `ENEMY_DEATH`.
 
 !!! question "Why this lives in `data/`, not in `engine.py`"
     `game/data/colors.py` is imported by `hud`, `message_log`, `fighter`, and later by every UI component. If the colors lived in `game/engine.py`, those modules would need to import `engine` just to get a color. But `engine` already imports them, so we would get circular imports.
@@ -262,6 +269,7 @@ from game.data import colors
 
 if TYPE_CHECKING:
     from tcod.console import Console
+
     from game.map.game_map import GameMap
 
 
@@ -806,7 +814,7 @@ Update `Fighter.die()` in `game/entities/components/fighter.py` to write to the 
 ```
 
 !!! note "If you kept Part 5/6 exercise code"
-    Change those messages to `MessageLog.add_message(...)` too. For example, the non-combat blocker message in `actions.py`, the flee message in `ai.py`, and the critical-hit message in `fighter.py` should keep the same behavior but send their text to the message log.
+    Change those messages to `MessageLog.add_message(...)` too. For example, the non-combat blocker message in `actions.py`, the flee message in `ai.py`, and the critical-hit message in `fighter.py` should keep the same behavior but send their text to the message log. Use `colors.BLOCKED` for the blocker and `colors.ENEMY_FLEE` for the flee message; `actions.py` and `ai.py` need `from game.data import colors` for that.
 
 !!! tip "Run it now"
     With the message log connected, running the game now shows the full picture:
@@ -955,6 +963,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
         Add the keys at the end of `game/data/keys.py`:
 
         ```python
+        # Part-7. Exercise 2: Scroll the message panel
         LOG_SCROLL_UP   = tcod.event.KeySym.PAGEUP
         LOG_SCROLL_DOWN = tcod.event.KeySym.PAGEDOWN
         ```

@@ -82,7 +82,7 @@ MAX_ITEMS_PER_ROOM    = 2
 FOV_RADIUS = 8
 
 # Part-4. Exercise 4: Fading memory
-FADING_MEMORY   = True
+FADING_MEMORY   = False
 MEMORY_DURATION = 10
 
 # Combat
@@ -332,7 +332,7 @@ class GameState(BaseGameState):
         self.engine.render(console)
 ```
 
-The lines marked `# Part-1. Exercise 3`, `# Part-4. Exercise 4`, and `# Part-7. Exercise 2` are the exercise code that Part 8b moved into this method. They stay in the same places; only the early exits change from `return` to `return self`, because the method now returns the next state. If you skipped one of those exercises, omit its lines.
+The lines marked `# Part-1. Exercise 3` and `# Part-4. Exercise 4` are the exercise code that Part 8b moved into this method. They stay in the same places; only the early exits change from `return` to `return self`, because the method now returns the next state. If you skipped one of those exercises, omit its lines.
 
 The death check comes after `update_fov()`. If the player died on the tile they just moved to, the game-over screen then shows the view from that tile, not from the one before.
 

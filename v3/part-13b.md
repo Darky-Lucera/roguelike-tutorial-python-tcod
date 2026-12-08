@@ -298,7 +298,7 @@ So we accept the length, and say so in the file itself. Add this line at the ver
  from __future__ import annotations
 ```
 
-The comment tells pylint, and any reader of the file, that the length is a decision and not an accident. If your file is still under the limit, the line does no harm. In a larger game, the usual next step is a `game/states/` package with one module per group of screens.
+The comment tells pylint, and any reader of the file, that the length is a decision and not an accident. If your file is still under the limit, the line does no harm. If you added it in Part 11b, you already have it. In a larger game, the usual next step is a `game/states/` package with one module per group of screens.
 
 ---
 

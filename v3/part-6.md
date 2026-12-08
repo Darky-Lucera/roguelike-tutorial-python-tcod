@@ -498,7 +498,7 @@ These starting numbers are simple on purpose, so we can check that the combat sy
         (troll, 75),
     ]
 
-    # Part-5. Exercise 3: Passive blocking entity
+    # Part-5. Exercise 3: Passive blocking entities
     chest = Entity(
         char            = sprites.CHEST,
         color           = colors.CHEST,
