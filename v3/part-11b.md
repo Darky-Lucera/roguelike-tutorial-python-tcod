@@ -762,6 +762,9 @@ game/
 
 The next parts assume you did these exercises. Try each one on your own first. If one is too hard for now, do not let it stop you: where a reference solution is given, read it and type it in, and when a later part builds on an exercise, it points out the code that comes from it.
 
+!!! note "pylint and long files"
+    With these exercises and the earlier ones, `game/game_states.py` passes 1,000 lines, and pylint reports `C0302 too-many-lines`. Add `# pylint: disable=too-many-lines` as the first line of the file. Part 13b explains [why we accept the length](part-13b.md#a-file-past-1000-lines).
+
 1. **XP display**:
 
     The HUD already renders an XP bar via `render_xp_bar` (added in the main tutorial). Extend it with the full color gradient and the level number embedded on the left.
@@ -896,7 +899,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
 
     Aim for exploration being clearly worth more than rushing. With the numbers below, exploration alone gives double the descent reward at every depth, and fully exploring a floor before descending gives triple the XP of descending immediately.
 
-    Be careful with what counts as explored. The map's `explored` array works only while `FADING_MEMORY` is `False`. With the fading memory from Part 4 Exercise 4 turned on, `explored` holds only the tiles the player still remembers, so the explored share goes down again as the memory fades, and the last milestones are almost never reached. Either set `FADING_MEMORY = False`, or keep a separate array of the tiles the player has really seen.
+    Be careful with what counts as explored. The map's `explored` array works because `FADING_MEMORY` is `False`. If you turn fading memory on again, `explored` holds only the tiles the player still remembers, so the explored share goes down as the memory fades, and the last milestones are almost never reached. In that case, keep a separate array of the tiles the player has really seen.
 
     Test it with a new game. A save from before this exercise has no `seen` array and no milestone flags, so loading it would fail.
 

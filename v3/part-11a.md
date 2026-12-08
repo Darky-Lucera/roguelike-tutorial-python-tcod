@@ -406,9 +406,11 @@ DESCEND = Color(0x9F, 0x3F, 0xFF)
 ASCEND  = Color(0x9F, 0x9F, 0xFF)
 ```
 
-In `game/actions.py`, import `StairsDirection`:
+In `game/actions.py`, import `colors` for the new messages, and `StairsDirection`. If you did Part 6 Exercise 1, you already import `colors`:
 
 ```diff
++from game.data import colors
+ from game.data.colors import Color
 -from game.entities.entity import Actor, Item
 +from game.entities.entity import Actor, Item, StairsDirection
 ```
