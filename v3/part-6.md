@@ -183,7 +183,7 @@ Update `game/entities/components/ai.py`:
  import numpy as np
  import tcod
 
- from game.actions import BumpAction
+ from game.actions import BumpAction, MovementAction
 +from game.entities.components.base_component import BaseComponent
 
  if TYPE_CHECKING:
@@ -250,7 +250,7 @@ class RenderOrder(Enum):
     UNKNOWN = auto()
 ```
 
-Higher enum values render last (on top). `ACTOR` > `ITEM` > `CORPSE`, so living entities always appear above items and corpses on the same tile. `UNKNOWN` renders last of all: it is the default for plain entities that have not been assigned a specific category yet, making them visible instead of accidentally hiding them.
+`Enum` gives each category a name, and `auto()` numbers them in the order they are written, starting at 1. Higher enum values render last (on top). `ACTOR` > `ITEM` > `CORPSE`, so living entities always appear above items and corpses on the same tile. `UNKNOWN` renders last of all: it is the default for plain entities that have not been assigned a specific category yet, making them visible instead of accidentally hiding them.
 
 ---
 
@@ -643,7 +643,12 @@ Wire it into `Engine` now, so `handle_enemy_turns` gives each AI an `Actor` (the
 +        for actor in set(self.game_map.actors) - {self.player}:
 +            if actor.ai:
 +                actor.ai.perform(self, actor)
++
++            if not self.player.is_alive:
++                break
 ```
+
+The loop stops as soon as the player dies. The player's corpse does not block movement, so without the `break` the next enemy could step onto it and hide it.
 
 If you completed the variable torch radius or fading memory exercises in Part 4, keep the `fov_radius`, `fading_memory`, and `memory_duration` parameters and their assignments in `Engine.__init__()`. This diff only changes the player type and the enemy turn loop.
 
@@ -719,7 +724,7 @@ Update `game/map/game_map.py`:
                  console.print(entity.x, entity.y, entity.char, fg=entity.color)
 ```
 
-Sorting by `render_order.value` ensures corpses (`CORPSE=1`) render before items (`ITEM=2`), items render before living actors (`ACTOR=3`), and uncategorized entities (`UNKNOWN=4`) render on top of all. If an orc dies on the same tile as another orc, the living orc appears on top; if an entity accidentally keeps the default `UNKNOWN`, it remains visible so the mistake is easy to spot.
+`sorted()` calls the `key` function once per entity and sorts by the number it returns; here the `lambda` returns `render_order.value`. Sorting by `render_order.value` ensures corpses (`CORPSE=1`) render before items (`ITEM=2`), items render before living actors (`ACTOR=3`), and uncategorized entities (`UNKNOWN=4`) render on top of all. If an orc dies on the same tile as another orc, the living orc appears on top; if an entity accidentally keeps the default `UNKNOWN`, it remains visible so the mistake is easy to spot.
 
 !!! info "When a linear scan stops being enough"
     `get_actor_at` and the `actors` property both scan every entity on the floor. A linear scan is fine at this scale (dozens of entities).
@@ -792,7 +797,7 @@ Run the game with `uv run main.py` (or `python main.py`):
 - [ ] If you kept the chest exercise, walking into a chest blocks movement but does not print a combat message
 
 !!! info "Player HP is not displayed yet"
-    There is no health bar. You can track player HP by adding `print(f"HP: {engine.player.fighter.hp}")` temporarily in `handle_events`. Part 7 adds the full UI.
+    There is no health bar. You can track player HP by adding `print(f"HP: {self.player.fighter.hp}")` temporarily in `Engine.handle_events`, after the enemy turns. Part 7 adds the full UI.
 
 ![Screenshot 1](images/part_6_screenshot_1.png)
 
@@ -991,12 +996,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
                 return self.flee_threshold > 0.0 and self.hp / self.max_hp < self.flee_threshold
         ```
 
-        In `game/entities/components/ai.py`, import `MovementAction` and switch to `CowardEnemy` right after the FOV check:
-
-        ```diff
-        -from game.actions import BumpAction
-        +from game.actions import BumpAction, MovementAction
-        ```
+        In `game/entities/components/ai.py`, switch to `CowardEnemy` right after the FOV check:
 
         ```diff
                  if not engine.game_map.visible[entity.x, entity.y]:

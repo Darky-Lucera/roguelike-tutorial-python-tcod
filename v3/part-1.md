@@ -358,6 +358,8 @@ class EventHandler:
 
 `EventHandler.dispatch` receives a raw tcod event and routes it to the right method. `event_keydown` translates key symbols into `Action` objects, and `event_quit` (the OS-level "close window" signal) returns an `EscapeAction`, the same one as pressing the Escape key. The dispatcher itself never decides what to do; it just translates events into intent. Any unrecognized key returns `None`.
 
+The `match` in `event_keydown` works a little differently from the one in `dispatch`. Each `case` compares `key` with one value, like `==` in an `if`. `case _:` matches anything that no `case` above it matched.
+
 !!! tip "Why `_event`?"
     `_event` is still a normal Python parameter. The leading underscore is a convention that tells readers and linters "this value is required by the function signature, but this function does not use it." If you later need the event data, you can rename it back to `event` and use it normally.
 
@@ -404,8 +406,8 @@ new `game_loop()` function owns input, updates, and rendering.
 
 Update `main.py` to use the new modules and this split. Most of the listing below is
 code you already have, just rearranged; the new parts are the two imports, the
-`game_loop` function itself, and the `match action` block that replaces the old inline
-movement:
+`game_loop` function itself, and the `match action` block, which moves the player for the
+first time:
 
 ```python
 from __future__ import annotations
@@ -490,6 +492,8 @@ if __name__ == "__main__":
     main()
 ```
 
+`case MovementAction(dx=dx, dy=dy):` does two things. It matches only a `MovementAction`, and it copies the action's `dx` and `dy` attributes into local variables with the same names, ready to use in the body of the `case`.
+
 Splitting `main` and `game_loop` is the standard pattern: setup goes in one place, the per-frame work goes in another. You will see this in most game code.
 
 !!! abstract "A quick preview of Part 2"
@@ -534,6 +538,10 @@ The only rule is that everything stays on the grid: one tile per cell, all the s
 ![extended tileset](images/dejavu12x12_gs_tc_ex.png)
 
 That is the same DejaVu sheet with a few sprites painted into the lower rows (hero, orc, dagger, and so on), plus five rows of directional art added below the original eight. This part only uses the hero tile; the rest waits for the [graphics appendix](append-7.md).
+
+[Download dejavu12x12_gs_tc_ex.png](images/dejavu12x12_gs_tc_ex.png){ download }
+
+Save it in your `res/` folder as `dejavu12x12_gs_tc_ex.png`, next to the original sheet.
 
 ??? note "Where to find graphics"
     You can find tile and sprite sets in many styles, free or paid, on sites like [itch.io](https://itch.io), [OpenGameArt](https://opengameart.org), or [Kenney](https://kenney.nl) (there are dozens of dedicated websites).
@@ -685,7 +693,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
 
 2. **Build the walls**:
 
-    Right now the player can walk straight out of the window. Give the room its walls: after `console.clear()`, draw a border of `#` around the screen, but leave the top row out of the room: start the border at `y = 1` (exercise 3 will put that free row to use). There are several ways to do it; try one before peeking.
+    Right now the player can walk straight out of the window. Give the room its walls: after `console.clear()`, draw a border of `#` around the screen, but leave the top row out of the room: start the border at `y = 1` (exercise 3 will put that free row to use). You will need `screen_width` and `screen_height` inside `game_loop`, so pass them in from `main` along with the starting coordinates. There are several ways to do it; try one before peeking.
 
     ??? note "Three ways to draw the border"
         Whole rows at a time, plus a loop for the side columns:
@@ -728,7 +736,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
 
     ![Screenshot 3](images/part_1_screenshot_3.png)
 
-    Then stop the player before the wall, by hand: before applying a `MovementAction`, compute the destination position and only update `player_x` and `player_y` if it stays inside `0 < x < screen_width - 1` and `1 < y < screen_height - 1` (the `y` range starts one row lower because the top wall sits at `y = 1`). You will need `screen_width` and `screen_height` inside `game_loop`, so pass them in from `main` along with the starting coordinates. Try holding a movement key at each edge: the `@` should stop right next to the wall.
+    Then stop the player before the wall, by hand: before applying a `MovementAction`, compute the destination position and only update `player_x` and `player_y` if it stays inside `0 < x < screen_width - 1` and `1 < y < screen_height - 1` (the `y` range starts one row lower because the top wall sits at `y = 1`). Try holding a movement key at each edge: the `@` should stop right next to the wall.
 
     !!! note "Why this trick will not survive"
         This check works only because our room is a single rectangle: two comparisons describe every wall in it. A real dungeon has dozens of rooms and corridors, and no `if` condition can describe all of their walls. The right question is not "is the destination inside the rectangle?" but "what is at the destination?", and answering it requires storing the map itself as data. That is exactly what we start building in Part 2.
@@ -737,4 +745,4 @@ The next parts assume you did these exercises. Try each one on your own first. I
 
     In many roguelikes, pressing `.` or `5` (numpad) passes a turn without moving. Create a `WaitAction(Action)` class and handle it in both `game/input_handlers.py` and `main.py`.
 
-    Done? Then you will notice that... nothing happens. The `@` stays put, and there is no way to tell whether the game even heard you. Make the turn visible: keep a `turn_count` counter in `game_loop`, add 1 every time `dispatch` returns an action that is not `None`, and draw it each frame with `console.print(x=1, y=0, text=f"Turns: {turn_count}")`, in the top row that exercise 2 left outside the walls. Now hold `.` down: the `@` stands still while time passes. That is the soul of a roguelike, in one corner of the screen: time only passes when you act.
+    Done? Then you will notice that... nothing happens. The `@` stays put, and there is no way to tell whether the game even heard you. Make the turn visible: keep a `turn_count` counter in `game_loop`, add 1 every time `dispatch` returns an action that is not `None`, and draw it each frame with `console.print(x=1, y=0, text=f"Turns: {turn_count}")`, in the top row that exercise 2 left outside the walls. Now hold `.` down: the `@` stands still while time passes. That is the soul of a roguelike, in one corner of the screen: time only passes when you act. Walking into the wall also adds a turn: the counter goes up when the action arrives, before the game knows whether the move works. This tutorial keeps that rule; [Part 5b](part-5b.md) explains why.

@@ -169,7 +169,11 @@ class SelectIndexState(ActionModalState):
             return None
 
         if key in keys.KEY_SELECT:
-            return self.on_index_selected(*self.engine.mouse_location)
+            x, y = self.engine.mouse_location
+            if self.engine.game_map.in_bounds(x, y):
+                return self.on_index_selected(x, y)
+
+            return None
 
         if key == keys.KEY_EXIT:
             self.engine.game_state = MainGameState(self.engine)
@@ -188,7 +192,7 @@ class SelectIndexState(ActionModalState):
         raise NotImplementedError()
 ```
 
-The cursor starts at the player's position. Each key press moves it one tile; with Shift held it moves 5 tiles, with Ctrl 10, and with both 50, which helps on large maps. Enter or left-click confirms the selection.
+The cursor starts at the player's position. Each key press moves it one tile; with Shift held it moves 5 tiles, with Ctrl 10, and with both 50, which helps on large maps. Enter or left-click confirms the selection. Both check `in_bounds` first: the mouse can rest on the panel below the map, and `mouse_location` follows it there, so Enter could otherwise confirm a tile that does not exist.
 
 Escape cancels targeting and returns to normal gameplay.
 
@@ -320,13 +324,18 @@ Its parameters are unused, but they keep the names `engine` and `entity`, as in 
 
 ## ConfusedEnemy AI
 
-`ConfusedEnemy` picks a random direction, so `game/entities/components/ai.py` needs `random`. It already imports `MessageLog`, which the new class also uses:
+`ConfusedEnemy` picks a random direction, so `game/entities/components/ai.py` needs `random`. It also writes to the message log, so it needs `MessageLog`, below the other `game` imports (if Part 7's flee exercise already added it, keep a single copy):
 
 ```diff
  from __future__ import annotations
 
 +import random
  from typing import TYPE_CHECKING
+```
+
+```diff
+ from game.entities.components.base_component import ActorComponent
++from game.message_log import MessageLog
 ```
 
 Then add the class:
@@ -403,7 +412,7 @@ class LightningDamageConsumable(Consumable):
             self.consume()
 
         else:
-            raise Impossible("No enemy is close enough to strike.")
+            raise Impossible("No enemy in sight to strike.")
 ```
 
 `LightningDamageConsumable` finds the nearest visible actor and damages it directly, with no player input. If no enemy is in sight, it raises `Impossible` and the scroll is not consumed.
@@ -470,13 +479,18 @@ class ConfusionConsumable(Consumable):
             f"The eyes of the {target.name} look vacant, as it starts to stumble around!",
             colors.STATUS_EFFECT_APPLIED,
         )
-        target.ai = ConfusedEnemy(
-            entity          = target,
-            previous_ai     = target.ai,
-            turns_remaining = self.number_of_turns,
-        )
+        if isinstance(target.ai, ConfusedEnemy):
+            target.ai.turns_remaining = self.number_of_turns
+        else:
+            target.ai = ConfusedEnemy(
+                entity          = target,
+                previous_ai     = target.ai,
+                turns_remaining = self.number_of_turns,
+            )
         self.consume()
 ```
+
+If the target is already confused, a second scroll only restarts its count. Wrapping a `ConfusedEnemy` in another one would make the outer one announce "no longer confused" and then hand the orc back to the inner one, which keeps it stumbling.
 
 `get_action()` now returns a value. Unlike the naive version, it never touches `engine`, so the parameter keeps its underscore. `GameState.handle_events()` reads the returned `SingleRangedTargetingAction`, installs the state, and shows the prompt; the consumable does none of that work.
 

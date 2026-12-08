@@ -420,9 +420,9 @@ Every entity tracks its owner. The class-level annotation covers all values the 
 The constructor parameter is `GameMap | None`: entities start on the map or unowned. Item *templates* (defined in `game/entities/factories.py`) are created with no owner. When `spawn()` places a clone on the floor, the clone gets `owner = dungeon`. When the player picks it up in Part 8b, `Inventory.add_item()` changes `item.owner` to the inventory. The class-level annotation covers all three runtime states.
 
 !!! info "The three ownership states"
-    - **Template**: `entity.owner = None`
+    - **Unowned**: `entity.owner = None`
 
-        `None` means the entity currently has no owner. At construction time, this is how factory templates are represented.
+        `None` means the entity currently has no owner. Factory templates start like this, and a consumed item ends like this: `consume()` sets `owner` back to `None`.
 
     - **On the map**: `entity.owner = GameMap`
 
@@ -666,10 +666,26 @@ This does not create a circular import: `entity.py`'s only references to `GameMa
 In Part 5, `place_entities` accepted a single monster limit. Part 8 adds **item** spawning, so the function receives both monster and item limits.
 
 !!! tip "If you completed Exercise 1 from Part 5"
-    That exercise added `min_monsters` to `place_entities`. The diffs below assume it is already there. If you skipped it, add `min_monsters: int` alongside `max_monsters` and replace `max_monsters` with `rng.randint(min_monsters, max_monsters)` while you are here.
+    That exercise added `min_monsters` to `place_entities`. The diffs below assume it is already there. If you skipped it, add it now, all the way from `main.py`:
+
+    - In `place_entities`, add `min_monsters: int` next to `max_monsters`, and replace `max_monsters` with `rng.randint(min_monsters, max_monsters)`.
+    - In `generate_dungeon`, add a `min_monsters_per_room: int` parameter and pass it to `place_entities`.
+    - In `main.py`, add `min_monsters_per_room = 0` next to `max_monsters_per_room`, and pass it to `generate_dungeon`.
 
 !!! tip "If you skipped Exercise 2 from Part 5"
     If your code still has a hardcoded orc/troll `if/else`, replace it with the weighted version below: `factories.monster_chances` split into `monster_templates` and `monster_weights`, then selected with `rng.choices`. It is the version future spawn tables build on.
+
+    First declare the table in `game/entities/factories.py`, after the troll template:
+
+    ```python
+    # Part-5. Exercise 2: Weighted monster table
+    monster_chances = [
+        (orc,   25),
+        (troll, 75),
+    ]
+    ```
+
+    Then use it in `place_entities`:
 
     ```python
     # Part-5. Exercise 2: Weighted monster table
@@ -813,7 +829,6 @@ Using an item is an action, like moving or attacking. Add `ItemAction` to the en
 ```diff
 -from game.entities.entity import Actor
 +from game.entities.entity import Actor, Item
- from game.message_log import MessageLog
 ```
 
 ```python

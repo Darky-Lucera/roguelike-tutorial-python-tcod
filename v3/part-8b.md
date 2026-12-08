@@ -44,12 +44,12 @@ Any state can open any other state. The current state is simply `self.engine.gam
 
 ## Update `game/actions.py`
 
-Add two new action classes, and import `Impossible` at the top of the file:
+Add two new action classes, and import `Impossible` and `MessageLog` at the top of the file. If a Part 7 exercise already added the `MessageLog` import, keep a single copy:
 
 ```diff
  from game.entities.entity import Actor, Item
 +from game.exceptions import Impossible
- from game.message_log import MessageLog
++from game.message_log import MessageLog
 ```
 
 ```python
@@ -178,11 +178,11 @@ Also add `INVALID` to `game/data/colors.py`, since the rewritten `handle_events`
 
 `INVALID` is yellow: it is used for every rejection the player should read, from a full inventory to an already-healed condition.
 
-Now rewrite `GameState.handle_events()` in `game/game_states.py` to own the full execution cycle. `from game.data import colors` was already imported in Part 7; only `Impossible` is new:
+Now rewrite `GameState.handle_events()` in `game/game_states.py` to own the full execution cycle. `from game.data import colors` was already imported in Part 7. `Impossible` and `MessageLog` are new (if Part 7's log scrolling exercise already added `MessageLog`, keep a single copy):
 
 ```diff
 +from game.exceptions import Impossible
- from game.message_log import MessageLog
++from game.message_log import MessageLog
 ```
 
 The rewritten method checks `isinstance(self.engine.game_state, (InventoryUseState, InventoryDropState))`, but neither class exists yet. Add these placeholder classes at the bottom of the file, so the names exist from the start. The base class logs a message and returns to `MainGameState` on any key. That way, pressing `I` or `D` before the real overlay exists gives feedback instead of leaving the game stuck. The "Inventory states" section below replaces all three classes:
@@ -321,11 +321,6 @@ Key differences from the old engine code:
             self.engine.update_fov()
     ```
 
-!!! note "If you kept the Part 7 Page Up/Down scroll exercise"
-    Your `keys.LOG_SCROLL_UP` / `keys.LOG_SCROLL_DOWN` check already lives in this method, at the start of the `case tcod.event.KeyDown():` branch. Keep it there when you rewrite the method, before `action = self.event_keydown(event)`.
-
-    Its two `return None` lines become a plain `return`, because the method no longer returns an action. They still exit before any action runs, the same way the `except Impossible` branch returns early: scrolling never reaches `event_keydown` and never costs a turn.
-
 ---
 
 ## Trim movement keys
@@ -451,16 +446,6 @@ One more binding before the states themselves: the overlay closes with `Escape`,
 
 Now the three state classes, replacing the `InventoryUseState`/`InventoryDropState` stubs from earlier.
 
-`InventoryState.on_render()` is the longest method in this chapter; it draws the overlay in five steps, in order:
-
-- Dim the map behind it.
-- Size the panel to fit the content.
-- Draw the frame with its title and prompt.
-- List the items (or an empty message).
-- Print the slot counter along the bottom.
-
-The prose after the listing walks through each step.
-
 Add `Item` to the imports at the top of `game_states.py` so that `on_item_selected` can use it as a type annotation:
 
 ```diff
@@ -468,6 +453,8 @@ Add `Item` to the imports at the top of `game_states.py` so that `on_item_select
      from game.engine import Engine
 +    from game.entities.entity import Item
 ```
+
+`InventoryState` is the base class. Start with its class variables:
 
 ```python
 class InventoryState(GameState):
@@ -480,14 +467,28 @@ class InventoryState(GameState):
     BG_COLOR     = colors.BLACK
     ACCENT_COLOR = colors.WHITE
     ROW_BG_COLOR = colors.BLACK
+```
 
+`TITLE`, `PROMPT`, and the four color class variables follow the same class-variable pattern introduced in Part 7 for `GameOverState`. The next two classes each override them: green tones for activation, purple tones for dropping, so the player always knows which overlay is open at a glance.
+
+`on_render()` is the longest method in this chapter. It draws the overlay in five steps, in order, and each step adds its code to the end of the method.
+
+**1. Dim the map behind it.**
+
+```python
     def on_render(self, console: tcod.console.Console) -> None:
         super().on_render(console)  # draws the map behind the overlay
 
         # Dim the map background to highlight the inventory
         console.fg[:] = console.fg // 2
         console.bg[:] = console.bg // 2
+```
 
+`on_render()` renders the map first via `super()`, and dims it with the same `// 2` trick introduced in Part 7 for the game-over screen.
+
+**2. Size the panel to fit the content.**
+
+```python
         inventory = self.engine.player.inventory
         number_of_items_in_inventory = len(inventory.items)
 
@@ -510,7 +511,13 @@ class InventoryState(GameState):
 
         x = (console.width  - width)  // 2
         y = (console.height - height) // 2
+```
 
+`width` adapts to the longest content line (title, prompt, counter, or item name plus its prefixes) with a floor of 46 cells, and is clamped to `console.width - 4` so the panel always leaves a margin. `height` follows the item count, with `visible_rows` recomputed from the clamped height so the loop never draws past the bottom border.
+
+**3. Draw the frame with its title and prompt.**
+
+```python
         # Draw the inventory box
         _draw_panel(console, x, y, width, height, self.FG_COLOR, self.BG_COLOR)
 
@@ -532,7 +539,13 @@ class InventoryState(GameState):
             fg        = colors.INVENTORY_MENU_TEXT,
             alignment = tcod.constants.CENTER,
         )
+```
 
+`_draw_panel()` draws the box (shadow, fill, frame). Nothing new there: the overlay reuses the same code as the game-over panel. The panel layout is fixed at the top and grows downward with the item list. Row `y` carries the frame and the centered title; `y+2` prints the `PROMPT` help text; item rows start at `y+4`.
+
+**4. List the items (or an empty message).**
+
+```python
         row_x = x + 3
         row_width = width - 6
         if visible_rows > 0:
@@ -600,7 +613,13 @@ class InventoryState(GameState):
                 bg        = self.ROW_BG_COLOR,
                 alignment = tcod.constants.CENTER,
             )
+```
 
+Each item row is drawn in four pieces: a one-row `draw_rect` with `ROW_BG_COLOR` that makes the row read as a single unit, the selection key as a badge (`[ a ]`, dark text over `ACCENT_COLOR`), the item sprite in its own color at `row_x + 8`, and the name at `row_x + 10`, passed through `_trim_text()` so a long name cannot break the layout. The badge-over-accent style makes the keys the player can press stand out from the text around them. When the inventory is empty, a single dim row prints `EMPTY_TEXT` instead of the item list.
+
+**5. Print the slot counter along the bottom.**
+
+```python
         # Draw the used-slots counter after the item list
         console.print(
             x         = console.width // 2,
@@ -610,7 +629,13 @@ class InventoryState(GameState):
             bg        = self.BG_COLOR,
             alignment = tcod.constants.CENTER,
         )
+```
 
+The used-slots counter (`(3 / 10 slots)`) sits on the row above the bottom border, like a status line, and doubles as capacity feedback now that the inventory can fill up.
+
+Last, the keys. Add these two methods after `on_render()`:
+
+```python
     def event_keydown(self, event: tcod.event.KeyDown) -> Action | None:
         player = self.engine.player
         key = event.sym
@@ -635,17 +660,7 @@ class InventoryState(GameState):
         raise NotImplementedError()
 ```
 
-`on_render()` renders the map first via `super()`, dims it with the same `// 2` trick introduced in Part 7 for the game-over screen, and then draws the box with `_draw_panel()` (shadow, fill, frame). Nothing new there: the overlay reuses the same code as the game-over panel.
-
-The panel layout is fixed at the top and grows downward with the item list. Row `y` carries the frame and the centered title; `y+2` prints the `PROMPT` help text; item rows start at `y+4`. The used-slots counter (`(3 / 10 slots)`) sits on the row above the bottom border, like a status line, and doubles as capacity feedback now that the inventory can fill up.
-
-Each item row is drawn in four pieces: a one-row `draw_rect` with `ROW_BG_COLOR` that makes the row read as a single unit, the selection key as a badge (`[ a ]`, dark text over `ACCENT_COLOR`), the item sprite in its own color at `row_x + 8`, and the name at `row_x + 10`, passed through `_trim_text()` so a long name cannot break the layout. The badge-over-accent style makes the keys the player can press stand out from the text around them.
-
-`width` adapts to the longest content line (title, prompt, counter, or item name plus its prefixes) with a floor of 46 cells, and is clamped to `console.width - 4` so the panel always leaves a margin. `height` follows the item count, with `visible_rows` recomputed from the clamped height so the loop never draws past the bottom border. When the inventory is empty, a single dim row prints `EMPTY_TEXT` instead of the item list.
-
-`TITLE`, `PROMPT`, and the four color class variables follow the same class-variable pattern introduced in Part 7 for `GameOverState`. The next two classes each override them: green tones for activation, purple tones for dropping, so the player always knows which overlay is open at a glance.
-
-Finally, `event_keydown()` converts the pressed key to an index: `a → 0`, `b → 1`, and so on. The range `0 <= index <= 25` covers exactly the 26 letters `a`-`z`. If the index falls outside the item list, it logs "Invalid entry." and returns `None`. Otherwise it calls `on_item_selected()`, which the two subclasses implement differently. `Escape` closes the overlay immediately by switching back to `MainGameState` without returning an action (so enemies do not take a turn).
+`event_keydown()` converts the pressed key to an index: `a → 0`, `b → 1`, and so on. The range `0 <= index <= 25` covers exactly the 26 letters `a`-`z`. If the index falls outside the item list, it logs "Invalid entry." and returns `None`. Otherwise it calls `on_item_selected()`, which the two subclasses implement differently. `Escape` closes the overlay immediately by switching back to `MainGameState` without returning an action (so enemies do not take a turn).
 
 ```python
 class InventoryUseState(InventoryState):
@@ -693,7 +708,7 @@ class InventoryDropState(InventoryState):
 You will notice that `InventoryUseState` and `InventoryDropState` are referenced in `GameState.handle_events()`, which is defined earlier in the same file. This is fine in Python: method bodies are only executed when called, at which point all classes in the module are already defined.
 
 !!! tip "Run it now"
-    If you run the game now, `I` opens the "Use Item" overlay for real: the map dims, the framed panel appears, and a health potion shows up as a row with its `[ a ]` key badge. Selecting it while injured heals you and closes the overlay; at full health it logs the familiar "already full" rejection instead, and the overlay stays open. `D` opens the purple "Drop Item" overlay the same way; dropping an item always succeeds and closes it. Walking onto a chest still does nothing (that is the next section), but the pickup-use-drop loop for potions is complete, and confirming it now is easier than debugging it together with the chest logic later.
+    If you run the game now, `I` opens the "Use Item" overlay for real: the map dims, the framed panel appears, and a health potion shows up as a row with its `[ a ]` key badge. Selecting it while injured heals you and closes the overlay; at full health it logs the familiar "already full" rejection instead, and the overlay stays open. `D` opens the purple "Drop Item" overlay the same way; dropping an item always succeeds and closes it. Walking onto a chest still gives you its gold, as in Part 8a, so the new states did not break it. The pickup-use-drop loop for potions is complete, and confirming it now is easier than debugging it together with the exercises later.
 
 ---
 
@@ -796,7 +811,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
     ??? note "Reference implementation"
         Add two static helpers to `InventoryState`. `stack_items(items) -> list[list[Item]]` groups items by name (`dict.setdefault`); each stack is a `list[Item]` whose first element is used for display and selection (after Exercise 3, also sort the stacks here: `stacks.sort(key=lambda s: s[0].key or 0)`). `stack_name(stack) -> str` returns `"Health Potion (x3)"` when `len(stack) > 1`, else just the name.
 
-        Then `on_render()` calls `stack_items()` and iterates over stacks, computing the panel width from `stack_name()` so the frame fits the longest entry. `event_keydown()` must use the stacks too: build them with `stack_items()` and select `stacks[index][0]`. If it still indexes `inventory.items`, the letter on a grouped row points to the wrong item. Exercise 3 later replaces this letter-to-index selection with fixed keys. (`Inventory.drop_item()` already removes the first matching item, so dropping needs no extra logic.)
+        Then `on_render()` calls `stack_items()` and iterates over stacks, computing the panel width from `stack_name()` so the frame fits the longest entry. Size the panel by stacks too (`number_of_items_in_inventory = len(item_stacks)`), because each stack is one row. Keep `len(inventory.items)` in `slot_count`: capacity counts items, not rows. `event_keydown()` must use the stacks too: build them with `stack_items()` and select `stacks[index][0]`. If it still indexes `inventory.items`, the letter on a grouped row points to the wrong item. Exercise 3 later replaces this letter-to-index selection with fixed keys. (`Inventory.drop_item()` already removes the first matching item, so dropping needs no extra logic.)
 
 2. **Backpack growing scroll**:
 
@@ -829,7 +844,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
     ??? note "Reference implementation"
         `Item.__init__` (`entity.py`): add `key: tcod.event.KeySym | None` as a required parameter, alongside `consumable`. The `| None` supports auto-collected items (the chest) that need no shortcut. Import `tcod.event` under `TYPE_CHECKING` (the annotation is a string at runtime thanks to `from __future__ import annotations`).
 
-        `factories.py`: assign a mnemonic key per keyboard-interactive item, `None` for auto-collected ones. After Exercise 4 these raw values become `keys.*` constants:
+        `factories.py`: add `import tcod.event` at the top (here it is needed at runtime, because the templates use `KeySym` values). Then assign a mnemonic key per keyboard-interactive item, `None` for auto-collected ones. After Exercise 4 these raw values become `keys.*` constants:
 
         ```python
         health_potion   = Item(..., key=tcod.event.KeySym.H)   # becomes keys.HEALTH_POTION after Ex 4
@@ -843,7 +858,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
 
         `MainGameState.event_keydown()`: add a fallback at the end that scans the inventory for an item whose `key` matches `event.sym` and calls `item.consumable.get_action()`. Same effect as opening the inventory and selecting it; if it needs targeting (Part 9), the targeting UI opens just the same.
 
-        `PickupAction`: after the `"You picked up the ..."` message, if `item.key is not None`, log a second line. Import `from game.data.keys import key_label` and write `MessageLog.add_message(f"Press {key_label(item.key)} to use it.")` (`key_label` makes a badge like `[ H ]`; you add it in Exercise 4).
+        `PickupAction`: after the `"You picked up the ..."` message, if `item.key is not None`, log a second line: `MessageLog.add_message(f"Press {chr(item.key).upper()} to use it.")`. Exercise 4 turns the key into a proper badge.
 
         With vi keys removed, `a`–`z` minus `g`, `i`, `d` gives 23 conflict-free hotkey slots.
 
@@ -894,3 +909,5 @@ The next parts assume you did these exercises. Try each one on your own first. I
         -    key        = tcod.event.KeySym.B,
         +    key        = keys.BACKPACK_SCROLL,
         ```
+
+        In `PickupAction` (`game/actions.py`), import `from game.data.keys import key_label` and use it for the hint: `MessageLog.add_message(f"Press {key_label(item.key)} to use it.")`.

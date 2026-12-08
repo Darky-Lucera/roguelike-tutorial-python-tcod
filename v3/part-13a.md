@@ -322,7 +322,7 @@ Making `consumable` optional also changes the base `ItemAction`. Its default imp
 !!! warning "Old saves break this time"
     Part 12 ended with good news: removing reads does not hurt old save files. This chapter is the other half of that rule: **adding required state breaks them**. A player loaded from an old save has no `equipment` attribute. The first code that reads it (the `Fighter` properties, on every attack) stops with `AttributeError`.
 
-    Delete your old save files after this change, just as you did when `Level` arrived in Part 11. If you would rather migrate them, the `__getattr__` trick from Part 10b Exercise 3 can return a default `Equipment()` on first access; deleting the save is simpler.
+    Delete your old save files after this change and start a new game, just as you did when `Level` arrived in Part 11. A migration would have to add `equipment` to every actor and `equippable` to every item, including the ones on floors already generated; it is not worth it here.
 
 ---
 
@@ -688,7 +688,7 @@ And place each piece after the stairs, just before the return:
 
 The floor 1 special case is deliberate level design. Your starting room spawns no monsters (it never has, since Part 5), so the dagger sits in a safe spot. There you can practice the whole sequence with no enemy nearby: walk over it, pick it up with `g`, open the inventory, and equip it. The game teaches its own mechanic before the first fight. On deeper floors the rule changes. The arrival room holds the up stairs, and gear there would be loot without exploration, so the piece goes to a random room. That random room can still be the arrival room; Exercise 3 of Part 13b closes that gap.
 
-The `if free:` guard mirrors the stairs code above it: a room with no free tile is almost impossible, but the check makes sure generation never crashes on one.
+The `if free:` guard mirrors the stairs code above it: a room with no free tile is almost impossible, but the check makes sure generation never crashes on one. The price is that the piece is lost on that floor, so the guarantee of one piece per floor holds only with the room sizes and item limits of this tutorial.
 
 !!! tip "Run it now"
     If you run the game now and start a new game, a light blue `/` lies in your starting room: the Dagger. Walk over it, press `g`, open the inventory with `i`, and press the Dagger's key to equip it: the letter next to it in the list, or `1` if you did Part 8 Exercise 3. Select it again to remove it, and equip it once more. Then go down the stairs and look for the Leather Armor (`[`), which waits on floor 2 or 3. Equipping and removing gear a few times is the quickest way to check the messages.
@@ -701,12 +701,13 @@ Run the game with `uv run main.py` (or `python main.py`):
 
 - [ ] A Dagger lies somewhere in your starting room. Pick it up with `g` and equip it from the inventory: `"You equip the Dagger."`
 - [ ] Selecting the equipped Dagger again unequips it: `"You remove the Dagger."`
+- [ ] With the Dagger equipped, your attack is 5 + 2 = 7 (if you never raised attack at a level-up): a normal hit on an orc does 6.1 damage instead of 4.2. Remove it, and the hits go back to 4.2
 - [ ] Walking over equipment on the floor does not crash the game (the contact guard at work)
 - [ ] Leather Armor appears once on floor 2 or 3, the Sword once on floor 4 or 5, Chain Mail once on floor 6 or 7; never a duplicate, never an upgrade before the piece it replaces
 - [ ] Equipping the Sword while the Dagger is equipped logs `"You remove the Dagger."` and then `"You equip the Sword."`
 - [ ] With the Sword equipped, your attack is your base attack plus 4 (5 + 4 = 9 if you never raised attack at a level-up), and the damage numbers in the message log grow to match
 - [ ] Dropping an equipped item unequips it first, and its bonus disappears
-- [ ] Two runs with the same `GAME_SEED` environment variable (Part 3 Exercise 1) place every piece on the same floors and tiles
+- [ ] Two runs with the same `GAME_SEED` environment variable (Part 4) place every piece on the same floors and tiles
 
 If all of this works, Part 13a is complete. One thing is still missing: the inventory list does not show which items you are wearing, so only the message log tells you. Part 13b fixes that.
 

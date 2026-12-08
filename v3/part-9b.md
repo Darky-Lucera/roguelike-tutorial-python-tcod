@@ -121,6 +121,10 @@ def on_render(self, console: tcod.console.Console) -> None:
     super().on_render(console)
 
     x, y = self.engine.mouse_location
+    game_map = self.engine.game_map
+    if not game_map.in_bounds(x, y) or not game_map.visible[x, y]:
+        return
+
     diameter = self.radius * 2 + 1
     console.draw_frame(
         x      = x - self.radius,
@@ -134,6 +138,8 @@ def on_render(self, console: tcod.console.Console) -> None:
 ```
 
 `draw_frame` draws a rectangle outline. `clear=False` leaves the tiles inside untouched.
+
+The check before it is the same one that `activate()` makes below: the scroll refuses a center outside the map or out of sight, so the preview shows nothing there. Highlighting a blast that the scroll will refuse would make the preview lie.
 
 ### FireballDamageConsumable
 
@@ -416,6 +422,8 @@ def get_aoe_tiles_in_radius(self, center_x: int, center_y: int, radius: float) -
 
 The circle test compares squared distances, which is mathematically equivalent to comparing distances but avoids `math.sqrt` entirely. The line-of-sight check then cuts out tiles that an opaque wall would shield.
 
+The center itself must be a tile you can walk on. A blast cannot start inside a wall, and the same rule keeps it out of tiles like the water of Part 2's exercise, even though water does not block sight. With a blocked center the area is empty, so the scroll finds no targets and stays in the inventory.
+
 The threshold is `r² + r`, not `r²`. The plain `dx² + dy² <= r²` test is correct, but on a grid it looks lumpy: with `r = 3`, each side of the circle ends in a single tile that sticks out. The extra `+ r` fixes that. The Background section [Circles on a grid](#circles-on-a-grid) explains why.
 
 Only this yes/no helper uses `r² + r`. The weighted version in Step 3 already fades its edge smoothly, so it keeps the plain radius.
@@ -428,6 +436,9 @@ def on_render(self, console: tcod.console.Console) -> None:
 
     x, y = self.engine.mouse_location
     game_map = self.engine.game_map
+    if not game_map.in_bounds(x, y) or not game_map.visible[x, y]:
+        return
+
     aoe = game_map.get_aoe_tiles_in_radius(x, y, self.radius)
     console.bg[0 : game_map.width, 0 : game_map.height][aoe] = self.color
 ```
@@ -530,10 +541,13 @@ def on_render(self, console: tcod.console.Console) -> None:
     super().on_render(console)
 
     x, y = self.engine.mouse_location
+    game_map = self.engine.game_map
+    if not game_map.in_bounds(x, y) or not game_map.visible[x, y]:
+        return
 
-    weights = self.engine.game_map.get_aoe_weights_in_radius(x, y, self.radius)
-    width  = self.engine.game_map.width
-    height = self.engine.game_map.height
+    weights = game_map.get_aoe_weights_in_radius(x, y, self.radius)
+    width  = game_map.width
+    height = game_map.height
     min_x = max(0,      math.floor(x - self.radius - 1.0))
     max_x = min(width,  math.ceil( x + self.radius + 1.0) + 1)
     min_y = max(0,      math.floor(y - self.radius - 1.0))
@@ -671,6 +685,8 @@ The next parts assume you did these exercises. Try each one on your own first. I
 Each exercise adds a new scroll. Register it the same way Parts 9a and 9b registered the spell scrolls: a sprite, a color, a template in `factories.py`, and an entry in `item_chances`. If you did Part 8 Exercises 3 and 4, give it a hotkey too. Name the templates `mapping_scroll`, `drain_scroll`, and `teleport_scroll`: Part 12 refers to them by those names when it rebuilds the item table.
 
 ??? note "Reference: registering the three scrolls"
+    The listings register all three scrolls at once. Register each one after you write its class, so `factories.py` never imports a class that does not exist yet. Without Part 8 Exercise 3, leave out the `key` lines. With Exercise 3 but not Exercise 4, write the raw key instead of the constant, for example `key = tcod.event.KeySym.M`.
+
     `game/data/sprites.py`:
 
     ```diff
@@ -837,7 +853,7 @@ Each exercise adds a new scroll. Register it the same way Parts 9a and 9b regist
         raise Impossible("You must select an enemy to target.")
     ```
 
-    Enforce range explicitly after the visibility check: `consumer.distance(target.x, target.y) > self.maximum_range`. This mirrors how `LightningDamageConsumable` uses its own `maximum_range`.
+    Enforce range explicitly after the visibility check: `consumer.distance(target.x, target.y) > self.maximum_range`. `LightningDamageConsumable` has no range of its own, because it strikes anything in sight; this scroll reaches less far than you can see, so it needs the check and a clear rejection message.
 
     ??? note "Reference implementation"
         In `game/entities/components/consumable.py`:

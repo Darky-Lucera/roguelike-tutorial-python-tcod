@@ -250,7 +250,7 @@ In `main.py`, import the new data module and replace the player's inline color:
 If you completed the Part 4 marker exercises (2 and 3), remove the two marker entities now: delete the whole `if len(rooms) == 1:` block from `generate_dungeon` in `game/map/map_generator.py`. The markers were useful to test FOV, but this part places real enemies in rooms, and the markers would only get in the way. The rest of those exercises stays: the `stays_visible` check in `GameMap.render()` and the normal `Entity` import, which `generate_dungeon` still uses as a type hint.
 
 !!! tip "Run it now"
-    If you run the game at this point, you can check that nothing has changed: same dungeon, same colors as at the end of Part 4 (only the markers are gone, if you had them). That is exactly what success looks like here. This section was a *refactor*: it changed how the code is organized, not what it does.
+    If you run the game at this point with the seed that Part 4 printed (set `GAME_SEED` to it), you can check that nothing has changed: same dungeon, same colors as at the end of Part 4 (only the markers are gone, if you had them). That is exactly what success looks like here. This section was a *refactor*: it changed how the code is organized, not what it does.
 
     Running the game after each self-contained change like this is a good habit: it confirms that everything up to this point works, while the last change is still fresh in your mind.
 
@@ -262,7 +262,7 @@ So far we create entities inline, like `Entity(0, 0, "@", (255, 255, 255))`. We 
 
 The `name` field is not new: it was Exercise 1 in Part 2. If you skipped that exercise, the listing below adds the field for you. From this part on it belongs to the main code, because entity templates and the combat messages of the coming parts depend on it. The next section uses `name`, `blocks_movement`, and `spawn()` to define our monster prototypes.
 
-If you completed the `stays_visible` exercise in Part 4, keep that field; it remains useful for entities that should stay visible after being discovered.
+The `stays_visible` field was Exercise 3 in Part 4. Like `name`, the listing below adds it for you if you skipped that exercise: Part 6 uses it on the main path, when it draws the entities.
 
 Update `game/entity.py`:
 
@@ -321,7 +321,7 @@ class Entity:
 Position defaults to `(0, 0)` so templates can be defined without coordinates.
 
 !!! tip "`copy.deepcopy`: shallow vs deep copies"
-    A *shallow* copy (`copy.copy`) duplicates the outer object but shares its inner attributes with the original. A *deep* copy (`copy.deepcopy`) walks the object recursively and duplicates everything, so the clone shares nothing with the template. We want deep copies here: each spawned enemy must be fully independent, so updating one orc never affects the template or any other orc.
+    A *shallow* copy (`copy.copy`) duplicates the outer object but shares its inner attributes with the original. A *deep* copy (`copy.deepcopy`) walks the object recursively and duplicates every mutable object inside it, so the clone shares no mutable state with the template. Immutable values, such as the name string, can be shared safely. We want deep copies here: each spawned enemy must be fully independent, so updating one orc never affects the template or any other orc.
 
 ---
 
@@ -566,7 +566,7 @@ KEY_QUIT_GAME = tcod.event.KeySym.ESCAPE
 +from game.data import keys
 ```
 
-Then replace the whole body of `event_keydown` with:
+Then replace the whole `event_keydown` method with:
 
 ```python
     def event_keydown(self, event: tcod.event.KeyDown) -> Action | None:
@@ -625,6 +625,8 @@ def place_entities(
 
 `place_entities` takes the same `rng` instance `generate_dungeon` already owns, instead of calling the shared `random` module. This keeps monster placement reproducible from the same dungeon seed, without reseeding anything global.
 
+The monster rolls take numbers from the same `rng` that picks the rooms, so from here on a seed builds a different dungeon than it did in Part 4. That is expected: the same seed still rebuilds the same dungeon, monsters included, as long as the code does not change.
+
 Also notice the `if not any(...)` check: when the chosen tile is already occupied, that monster is simply not placed. So `max_monsters` is an upper limit, not a guaranteed count. If you count the monsters in a room, finding fewer than the roll asked for is normal.
 
 Update `generate_dungeon` to call `place_entities` and accept the new parameter:
@@ -641,7 +643,6 @@ Update `generate_dungeon` to call `place_entities` and accept the new parameter:
      seed: int,
  ) -> GameMap:
      """Generate a new dungeon map and place the player."""
-     # Part-3. Exercise 1: Reproducible dungeons
      rng = random.Random(seed)
 
      dungeon = GameMap(map_width, map_height, entities=[player])
@@ -753,7 +754,7 @@ Update `main.py`:
 +        map_height            = map_height,
 +        max_monsters_per_room = max_monsters_per_room,
 +        player                = player,
-+        seed                  = seed,    # Part-3. Exercise 1: Reproducible dungeons
++        seed                  = seed,
      )
 ```
 
@@ -773,7 +774,7 @@ Run the game with `uv run main.py` (or `python main.py`):
 - [ ] Orcs (`o`, green) and Trolls (`T`, dark green) appear in rooms, but never in the room where you start
 - [ ] Enemies appear only when they are inside your FOV
 - [ ] You cannot walk through an enemy
-- [ ] Bumping into an enemy prints `"Player attacks Orc!"` in the terminal
+- [ ] Bumping into an enemy prints `"Player attacks Orc!"` (or `Troll`) in the terminal
 - [ ] Enemies stay where they are, even when you stand next to them
 - [ ] Diagonal movement works (numpad or vi keys)
 

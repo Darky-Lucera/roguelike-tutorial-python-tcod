@@ -61,7 +61,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from game.actions import BumpAction
+from game.actions import BumpAction, MovementAction
 
 if TYPE_CHECKING:
     from game.engine import Engine
@@ -84,10 +84,15 @@ class HostileEnemy(BaseAI):
         target = engine.player
         dx = target.x - entity.x
         dy = target.y - entity.y
+        distance = max(abs(dx), abs(dy))
+
+        if distance <= 1:
+            BumpAction(dx, dy).perform(engine, entity)
+            return
 
         # Step one tile toward the player along each axis
         # Clamp dx/dy to -1, 0, or 1 to get a unit direction
-        BumpAction(
+        MovementAction(
             dx = max(-1, min(1, dx)),
             dy = max(-1, min(1, dy)),
         ).perform(engine, entity)
@@ -96,14 +101,16 @@ class HostileEnemy(BaseAI):
 !!! info "`BaseAI` uses an informal contract, not `ABC`"
     `Action` used `ABC` and `@abstractmethod` because it is a public contract: the engine creates many action types through it, so enforcing the contract at construction time is worth it. `BaseAI` instead starts with an informal contract: `perform` just raises `NotImplementedError`, which documents that subclasses must override it without the extra machinery. In Part 6, `BaseAI` joins the component pattern (it inherits from `BaseComponent`), but it keeps this informal `NotImplementedError` style rather than becoming an `ABC`.
 
-!!! question "Why reuse `BumpAction`?"
-    The enemy faces the same problem the player does: at the destination tile there might be a wall, an empty floor, or another entity. `BumpAction` already resolves all three cases (no-op, move, attack). Reusing it here means enemies cannot walk through walls or through each other, and the same placeholder `MeleeAction` (for now it only prints a message) runs when they hit the player.
+!!! question "Why two different actions?"
+    `max(abs(dx), abs(dy))` is the number of moves between the enemy and the player when diagonal steps are allowed. When it is `1`, the player is on one of the eight neighbor tiles, and the enemy attacks with `BumpAction`, the same action the player uses. The same placeholder `MeleeAction` (for now it only prints a message) runs when they hit the player.
+
+    Any other step is only a move, so it uses `MovementAction`. If a wall or another monster is in the way, `MovementAction` does nothing and the enemy waits. With `BumpAction`, an orc stuck behind a troll in a corridor would attack the troll.
 
 !!! question "Why `visible[entity.x, entity.y]`?"
     We check the *player's* FOV array, not a separate "can the enemy see" computation: if the player can see the enemy, the enemy can see the player. "Who sees whom?" in [How turns work in a roguelike](#how-turns-work-in-a-roguelike) explains this simplification.
 
 !!! warning "No pathfinding yet"
-    The current AI takes one step straight toward the player, without looking ahead. It cannot navigate around walls: facing a corner, it tries to move into it, `BumpAction` rejects the move, and the enemy stays put. We replace it with proper A* pathfinding at the end of this part, once the turn system lets you see the problem in the game.
+    The current AI takes one step straight toward the player, without looking ahead. It cannot navigate around walls: facing a corner, it tries to move into it, `MovementAction` rejects the move, and the enemy stays put. We replace it with proper A* pathfinding at the end of this part, once the turn system lets you see the problem in the game.
 
 ---
 
@@ -201,7 +208,7 @@ If your `handle_events` also has the turn counter from Part 1 or the fading memo
 Two things happen in `set(self.game_map.entities) - {self.player}`. First, `set(...)` takes a snapshot of the entities so we can iterate safely: from Part 6 on, enemies can die and be removed from the set during their turn, and Python raises a `RuntimeError` if a set changes size while you iterate over it. Second, `- {self.player}` removes the player from that snapshot, so the loop steps through enemies only.
 
 !!! info "What costs a turn, and why this order"
-    `MovementAction.perform()` returns without doing anything when the destination is a wall, but `handle_events` still runs `handle_enemy_turns()` afterwards: bumping into a wall costs a turn. And `handle_enemy_turns()` runs before `update_fov()`, so enemies react to where you were at the start of the turn.
+    `MovementAction.perform()` returns without doing anything when the destination is a wall, but `handle_events` still runs `handle_enemy_turns()` afterwards: bumping into a wall costs a turn. And `handle_enemy_turns()` runs before `update_fov()`, so each enemy decides whether it sees you with the field of view from the start of the turn, and then moves toward where you are now. An enemy can still take one step in the turn you leave its sight.
 
     Both are deliberate choices. [How turns work in a roguelike](#how-turns-work-in-a-roguelike) in the Background section explains them and the alternatives.
 
@@ -236,7 +243,7 @@ First add two imports at the top of `game/components/ai.py`:
 +import numpy as np
 +import tcod
 +
- from game.actions import BumpAction
+ from game.actions import BumpAction, MovementAction
 ```
 
 Then add a `get_path_to` method to `BaseAI`, so every AI can ask for a path:
@@ -307,13 +314,13 @@ class HostileEnemy(BaseAI):
         path = self.get_path_to(engine, entity, target.x, target.y)
         if path:
             dest_x, dest_y = path[0]
-            BumpAction(
+            MovementAction(
                 dx = dest_x - entity.x,
                 dy = dest_y - entity.y,
             ).perform(engine, entity)
 ```
 
-`max(abs(dx), abs(dy))` is the number of moves between the enemy and the player when diagonal steps are allowed. When it is `1`, the player is on one of the eight neighbor tiles, and the enemy attacks with a plain bump. Otherwise it takes the first step of the path. That step still goes through `BumpAction`, so the rules for walls and blocking entities stay in one place.
+As before, when the player is next to the enemy, it attacks with a plain bump. Otherwise it takes the first step of the path with `MovementAction`. The extra cost usually sends the path around other monsters. When there is no other way, the path goes through a monster's tile, `MovementAction` refuses the step, and the enemy waits.
 
 !!! note "Enemies forget you the instant you leave their sight"
     The opening `if not engine.game_map.visible[entity.x, entity.y]: return` means a monster stops the moment it loses sight of you, even if it was chasing you a tile ago. This keeps the AI as simple as possible while you learn the pattern, but it is not very convincing: a monster that just saw you turn a corner should at least walk to where you were.
@@ -396,7 +403,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
 
 1. **Minimum monsters per room**:
 
-    Add a `min_monsters` parameter to `place_entities` and use `rng.randint(min_monsters, max_monsters)`. Thread it all the way up: add `min_monsters_per_room` to `generate_dungeon`'s signature and to its `place_entities` call, then add a `min_monsters_per_room` variable in `main.py`, next to `max_monsters_per_room`, and pass it through. Keep it at `0`, then try `1` and observe how much more crowded and dangerous the dungeon feels.
+    Add a `min_monsters` parameter to `place_entities` and use `rng.randint(min_monsters, max_monsters)`. Thread it all the way up: add `min_monsters_per_room` to `generate_dungeon`'s signature and to its `place_entities` call, then add a `min_monsters_per_room` variable in `main.py`, next to `max_monsters_per_room`, and pass it through. Keep it at `0`, then try `1` and observe how much more crowded and dangerous the dungeon feels. The minimum counts attempts, not monsters: `place_entities` still skips occupied tiles, and the starting room still gets none, so a room can end with fewer.
 
 2. **Weighted monster table**:
 
@@ -404,4 +411,4 @@ The next parts assume you did these exercises. Try each one on your own first. I
 
 3. **Passive blocking entities**:
 
-    Add a `chest` entity that has `blocks_movement=True` but no AI. Verify that `BumpAction` prints an attack message when you walk into it (because it is blocking). In Part 8, items like chests will have a different interaction.
+    Add a `chest` entity that has `blocks_movement=True` but no AI, and place one during generation with `chest.spawn(...)` on a free floor tile (the center of a room works). Verify that `BumpAction` prints an attack message when you walk into it (because it is blocking). In Part 8, items like chests will have a different interaction.

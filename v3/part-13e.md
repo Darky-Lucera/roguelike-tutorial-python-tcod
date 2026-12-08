@@ -209,6 +209,15 @@ In `game/data/config.py`, add the level-up bonus and realign the block:
 
 ## The bow template
 
+!!! note "If you did the persistent-keys exercise (Part 8 Exercise 3)"
+    Weapons use the number keys 1 to 5. The bow takes the next free one. If you did Exercise 4 too, add it to `game/data/keys.py` before you write the template:
+
+    ```python
+    BOW           = tcod.event.KeySym.N3
+    ```
+
+    Without Exercise 4, write the raw key in the template instead: `key = tcod.event.KeySym.N3`.
+
 In `game/entities/factories.py`, add the bow after the sword:
 
 ```python
@@ -255,13 +264,6 @@ The numbers explain the choice. Against an orc (defense 1), each weapon does thi
 
 The bow does less damage than the dagger, but it hits first: an orc that walks four tiles to you takes three or four arrows on the way. With a few levels in dexterity, the bow does as much damage as the sword.
 
-!!! note "If you did the persistent-keys exercise (Part 8 Exercise 3)"
-    Weapons use the number keys 1 to 5. The bow takes the next free one, in `game/data/keys.py` if you did Exercise 4 too:
-
-    ```python
-    BOW           = tcod.event.KeySym.N3
-    ```
-
 !!! note "If you did Part 13 Exercise 1"
     `_item_display_name()` shows a weapon's attack bonus, so the bow would show up as "Bow (+0 attack)". Check the flag first:
 
@@ -275,6 +277,9 @@ The bow does less damage than the dagger, but it hits first: an orc that walks f
          if equippable.equipment_type == EquipmentType.WEAPON:
     ```
 
+!!! warning "Old saves break again"
+    `Fighter` has a new attribute, `base_dexterity`, and `Equippable` has two. A player from an old save has no `base_dexterity`, and the first time an arrow or the level-up menu reads it, the game stops with `AttributeError`. Delete your old save files and start a new game before you test, as in Part 13a.
+
 !!! tip "Run it now"
     If you run the game now, the bow exists, but it only appears on floor 2 or 3. To test it at once, cheat for a moment: in `equipment_spawns`, change the bow's band to `(1, 1)`. Floor 1 places its equipment in the starting room, so the bow (`}`) waits there next to the dagger.
 
@@ -285,6 +290,124 @@ The bow does less damage than the dagger, but it hits first: an orc that walks f
 ---
 
 ## FireAction
+
+An arrow flies along the line from the shooter to the tile you aim at, and it stops at the first actor on that line. But *when* do we look for that actor?
+
+In an enemy turn, an archer shoots, and then the other monsters move, all before any animation plays (Part 13c). An orc on the line can step aside, and another monster can step in. When the arrow starts to fly, the screen already shows them where they ended. So the arrow looks for its actor at that moment, not when the archer shoots. Then what you see is what happens: the orc that stepped aside lets the arrow pass, and the monster that stepped in takes it.
+
+### Prepare an animation before it plays
+
+Give `Animation` a method that runs once, just before its first update, in `game/animations.py`:
+
+```diff
+         self.elapsed   = 0.0
+         self.visible   = True
++        self.prepared  = False
+```
+
+```diff
++    def prepare(self, game_map: GameMap) -> None:
++        """Called once, before the first update, when every actor has made its move."""
++
+     def is_visible(self, game_map: GameMap) -> bool:
+```
+
+Most animations need nothing here, so the method does nothing by default. `Animations.update()` calls it, so it now needs the map:
+
+```diff
+     @classmethod
+-    def update(cls, delta_time: float) -> None:
++    def update(cls, delta_time: float, game_map: GameMap) -> None:
+         if config.ANIMATION_DURATION_SCALE <= 0.0:
+             time_budget = math.inf
+         else:
+             time_budget = delta_time / config.ANIMATION_DURATION_SCALE
+
+         while cls.playing:
++            for animation in cls.playing:
++                if not animation.prepared:
++                    animation.prepare(game_map)
++                    animation.prepared = True
++
+             # min() returns the first of equal values, so ties end in the order they were added
+```
+
+```diff
+     @classmethod
+-    def finish_all(cls) -> None:
+-        cls.update(math.inf)
++    def finish_all(cls, game_map: GameMap) -> None:
++        cls.update(math.inf, game_map)
+```
+
+The check runs on every pass of the loop, not only the first one, because a callback can add an animation in the middle of `update()`, like the flashes of Part 13d. Nobody moves while animations play, so every animation of a turn sees the same positions: the ones where the turn ended.
+
+In `game/game_states.py`, the three calls pass the map. The first is in `GameState.play_animations()`:
+
+```diff
+         # End now what needs no real time, so a key pressed right after the action is not lost
+-        Animations.update(0.0)
++        Animations.update(0.0, self.engine.game_map)
+```
+
+The other two are in `AnimationState`:
+
+```diff
+     def update(self, delta_time: float) -> BaseGameState:
+-        Animations.update(delta_time)
++        Animations.update(delta_time, self.engine.game_map)
+```
+
+```diff
+         while isinstance(state, AnimationState):
+-            Animations.finish_all()
++            Animations.finish_all(self.engine.game_map)
+             state = state.on_done()
+```
+
+Now `Projectile` can stop at the first actor on its line. Back in `game/animations.py`:
+
+```diff
+         trail: bool = False,
+         on_finish: Callable[[], None] | None = None,
++        stop_at_actor: bool = False,
+     ) -> None:
+         self.path: list[list[int]] = tcod.los.bresenham(start, end).tolist()
+-        distance = len(self.path) - 1
+         super().__init__(
+-            duration  = min(distance / config.PROJECTILE_SPEED, config.PROJECTILE_MAX_DURATION),
++            duration  = self.flight_time(),
+             on_finish = on_finish,
+         )
+-        self.color = color
+-        self.char  = char
+-        self.trail = trail
++        self.color         = color
++        self.char          = char
++        self.trail         = trail
++        self.stop_at_actor = stop_at_actor
++
++    def flight_time(self) -> float:
++        distance = len(self.path) - 1
++        return min(distance / config.PROJECTILE_SPEED, config.PROJECTILE_MAX_DURATION)
++
++    def prepare(self, game_map: GameMap) -> None:
++        if not self.stop_at_actor:
++            return
++
++        for i in range(1, len(self.path)):
++            x, y = self.path[i]
++            if game_map.get_actor_at(x, y) is not None:
++                self.path = self.path[: i + 1]
++                break
++
++        self.duration = self.flight_time()
++        self.visible  = self.is_visible(game_map)
+```
+
+`prepare()` cuts the path at the first actor, starting after the shooter's own tile. A shorter path means a shorter flight, so the duration changes too, and so can the visibility that `Animations.add()` computed for the full line. The spells keep `stop_at_actor` off: they already know their target, and their flight does not change.
+
+### The action
 
 The player and the archer shoot with the same action. It lives in `game/actions.py`, which now also needs the Bresenham line and `Projectile`:
 
@@ -324,19 +447,17 @@ class FireAction(Action):
         if not game_map.has_line_of_sight(entity.x, entity.y, self.x, self.y):
             raise Impossible("You have no clear shot.")
 
-        target = self.first_actor_on_line(engine, entity)
-        if target is None:
+        if self.first_actor_on_line(engine, entity) is None:
             raise Impossible("There is nothing to shoot at.")
 
-        Animations.add(
-            Projectile(
-                start     = (entity.x, entity.y),
-                end       = (target.x, target.y),
-                color     = colors.ARROW,
-                on_finish = lambda: self.flash(engine, entity, target),
-            ),
-            game_map,
+        arrow = Projectile(
+            start         = (entity.x, entity.y),
+            end           = (self.x, self.y),
+            color         = colors.ARROW,
+            stop_at_actor = True,
         )
+        arrow.on_finish = lambda: self.flash(engine, entity, arrow.path[-1])
+        Animations.add(arrow, game_map)
 
     def first_actor_on_line(self, engine: Engine, shooter: Actor) -> Actor | None:
         path = tcod.los.bresenham((shooter.x, shooter.y), (self.x, self.y)).tolist()
@@ -347,7 +468,11 @@ class FireAction(Action):
 
         return None
 
-    def flash(self, engine: Engine, shooter: Actor, target: Actor) -> None:
+    def flash(self, engine: Engine, shooter: Actor, tile: list[int]) -> None:
+        target = engine.game_map.get_actor_at(*tile)
+        if target is None:
+            return
+
         if shooter is engine.player:
             color = colors.PLAYER_ATTACK_FLASH
         else:
@@ -372,9 +497,21 @@ class FireAction(Action):
 
 This is the lightning scroll of Part 13d in a new place: **check now, apply on arrival**. `perform()` does every check, and each failure raises `Impossible` before anything changes, so a bad target costs no turn. Then the arrow flies, the target flashes, and `strike()` applies the damage. The flash uses the colors of a melee hit from Part 13d: white when you shoot, red when an arrow hits you.
 
-The checks are in order of what the player can fix. No bow: equip one. Your own tile: move the cursor. A tile out of sight or behind a wall: pick another. `has_line_of_sight()` is the helper from Part 9b; it only looks at walls. Actors in the way are the job of `first_actor_on_line()`, which walks the same line from the tile after the shooter and returns the first actor it finds. The arrow flies to that actor, not to the tile the player picked.
+The checks are in order of what the player can fix. No bow: equip one. Your own tile: move the cursor. A tile out of sight or behind a wall: pick another. `has_line_of_sight()` is the helper from Part 9b; it only looks at walls. Actors in the way are the job of `first_actor_on_line()`, which walks the same line from the tile after the shooter and returns the first actor it finds. If there is none, there is nothing to shoot at.
 
-`get_actor_at()` only returns living actors, so an arrow flies over the remains of an orc. The `is_alive` guard in `strike()` covers the other case from Part 13c: two archers that shoot the same target in one turn, where the first arrow kills it.
+The arrow walks the same line again in `prepare()`, so it ends at the first actor on the line when it starts to fly, not at the tile the player picked. When it lands, `flash()` looks at the last tile of its path to find who it hit. For your own arrows, both walks find the same actor, because nothing moves between your shot and the flight. They can only differ in an enemy turn.
+
+`get_actor_at()` only returns living actors. So an arrow flies over the remains of an orc, and `flash()` finds no one if its actor died before the arrow landed: two archers shoot the same target in one turn, and the first arrow kills it. The `is_alive` guard in `strike()` covers the same case when the target dies during the flash.
+
+An arrow can also land after its archer died, killed by another archer's arrow in the same turn. The arrow still hits. But a dead monster has no `ai` either, so the player test in `Fighter.die()` (Part 11b) would give the dead archer the XP for its kill. Check that the attacker is alive too, in `game/entities/components/fighter.py`:
+
+```diff
+-            if attacker is not None and attacker.ai is None:
++            if attacker is not None and attacker.ai is None and attacker.is_alive:
+                 leveled_up = attacker.level.add_xp(self.entity.level.xp_given)
+```
+
+One odd case is left. In an enemy turn, a monster that takes a deadly arrow has already had its own turn when the arrow lands, so it can still hit you before it falls. It is rare, and Exercise 7 removes it.
 
 `FireAction` does not raise `Impossible` from inside the callbacks. By the time the arrow lands, the turn is spent; there is no one to tell "no".
 
@@ -558,6 +695,8 @@ monster_chances = {
 }
 ```
 
+If you skipped Part 8 Exercise 2, `Inventory` has no `max_capacity`. Do not delete the marked line, because `Actor` needs an inventory: write `inventory = Inventory(capacity=0),` instead.
+
 `Equipment(weapon=bow)` puts the template bow in the archer's hand. `spawn()` makes a deep copy of the archer, and the bow inside it is copied too, so every archer carries its own bow. This is the "equipment for monsters" idea from the Part 13 Exercise 4 challenge, in its smallest form.
 
 The stats make the archer fragile and annoying. With dexterity 2 and the bow's +2, it does 16 / (4 + defense) per arrow: 2.7 against your starting defense, 2.3 with leather armor. It has 10 HP and no defense, so two sword hits or two arrows kill it. It gives 60 XP, a little more than an orc, because reaching it costs hit points.
@@ -616,9 +755,6 @@ The rest of `on_render()` already loops over `options`, so the new row draws its
          else:
 ```
 
-!!! warning "Old saves break again"
-    `Fighter` has a new attribute, `base_dexterity`, and `Equippable` has two. A player from an old save has no `base_dexterity`, and the first time an arrow or the level-up menu reads it, the game stops with `AttributeError`. Delete your old save files, as in Part 13a, or use the `__getattr__` fallback from Part 10b Exercise 3 to return `0.0` and `False` for the missing fields.
-
 ---
 
 ## Testing Part 13e
@@ -631,10 +767,10 @@ Run the game with `uv run main.py` (or `python main.py`):
 - [ ] The bow appears on floor 2 or 3, and equipping it replaces your melee weapon
 - [ ] With the bow, Tab opens the target cursor; Esc cancels it with no turn spent
 - [ ] An arrow flies to the target, the tile flashes (white for your arrows, red for the archer's), and the damage message comes after the flash
-- [ ] Targeting your own tile, a tile out of sight, or an empty tile shows a message and costs no turn
-- [ ] With a monster between you and your target, the first monster takes the arrow
+- [ ] Targeting your own tile, a tile out of sight, or an empty tile with no actor anywhere on the line shows a message and costs no turn
+- [ ] With a wall between you and your target, the game says "You have no clear shot."; with a monster between you and your target, the first monster takes the arrow
 - [ ] Archers appear from floor 3, never move, and shoot you every turn they can see you
-- [ ] An archer stops shooting when you step out of its sight
+- [ ] An archer stops shooting once you are out of its sight. On the turn you step out, it can still shoot once: enemies see with the field of view from the start of the turn (Part 5b)
 - [ ] The level-up menu shows four options, and `d` raises your dexterity
 - [ ] A new game saves and loads with an archer on the map
 
@@ -649,6 +785,7 @@ The player can now fight from a distance, and so can the monsters. Key additions
 - **`dexterity`**: a second attack stat in `Fighter`, with the melee formula, raised by the bow and by a new level-up option
 - **A ranged weapon**: `Equippable` has `dexterity_bonus` and a `ranged` flag; the bow takes the weapon slot, so it competes with the sword
 - **`FireAction`**: one action for the player and the monsters; it checks at once, hits the first actor on the line, and applies the damage when the arrow lands
+- **`prepare()`**: an animation hook that runs once before the first update; the arrow uses it to find its actor where the turn left everyone
 - **Two keys**: Space shoots the nearest visible enemy, Tab reuses the targeting state of Part 9a to aim
 - **`ArcherEnemy`**: a turret AI that lets `FireAction` decide when it can shoot
 
@@ -667,7 +804,7 @@ main.py
 game/
 ├── __init__.py
 ├── actions.py                  ← modified
-├── animations.py
+├── animations.py               ← modified
 ├── engine.py
 ├── exceptions.py
 ├── game_world.py
@@ -755,3 +892,70 @@ Try each one on your own first. If one is too hard for now, do not let it stop y
         ```
 
         The distance is the Chebyshev distance, the same "king's move" measure that `HostileEnemy` uses to decide when to attack. A tile at distance 2 from the player is out of melee reach, so the player must spend a turn to follow. In a corridor, the archer backs away one tile per turn; in a dead end it has nowhere to go and fights.
+
+7. **One enemy at a time**:
+
+    In an enemy turn, every monster acts before any animation plays. So a monster that an archer's arrow will kill can still attack you first. Add an option that plays the animations of each monster before the next one acts. It has a price: the turn gets slower, because two orcs that hit you now flash one after the other, with no overlap. So keep it off by default, and let the player choose.
+
+    ??? note "Reference implementation"
+        The option goes in `game/data/config.py`, after the other animation settings:
+
+        ```diff
+         ANIMATION_DURATION_SCALE = 1.0     # 0.0 resolves every animation at once
+        +
+        +# Part-13. Exercise 7: One enemy at a time
+        +ONE_ENEMY_AT_A_TIME      = False   # True plays each monster's animations before the next one acts
+        ```
+
+        `handle_enemy_turns()` (`game/engine.py`) takes the list of monsters that have not acted yet. With the option on, it stops as soon as one of them starts an animation. Import `Animations` at the top of the file:
+
+        ```python
+        from game.animations import Animations
+        ```
+
+        Then change the start of the method. The rest of it stays the same:
+
+        ```diff
+        -    def handle_enemy_turns(self) -> None:
+        -        for actor in set(self.game_map.actors) - {self.player}:
+        +    # Part-13. Exercise 7: One enemy at a time
+        +    def handle_enemy_turns(self, waiting: list[Actor]) -> None:
+        +        while waiting:
+        +            if config.ONE_ENEMY_AT_A_TIME and Animations.playing:
+        +                return
+        +
+        +            actor = waiting.pop()
+                     if actor.ai:
+        ```
+
+        In `game/game_states.py`, `run_enemy_turns()` builds the list, and calls itself again after each pause. It needs `Actor` for the type hint:
+
+        ```diff
+         if TYPE_CHECKING:
+             from game.engine import Engine
+        -    from game.entities.entity import Item
+        +    from game.entities.entity import Actor, Item
+        ```
+
+        ```diff
+        -    def run_enemy_turns(self) -> BaseGameState:
+        -        if self.engine.player.is_alive:
+        -            self.engine.handle_enemy_turns()
+        +    # Part-13. Exercise 7: One enemy at a time
+        +    def run_enemy_turns(self, waiting: list[Actor] | None = None) -> BaseGameState:
+        +        player = self.engine.player
+        +        if waiting is None:
+        +            waiting = [actor for actor in self.engine.game_map.actors if actor is not player]
+        +
+        +        if player.is_alive:
+        +            self.engine.handle_enemy_turns(waiting)
+        +
+        +        if waiting and player.is_alive:
+        +            return self.play_animations(then=lambda: self.run_enemy_turns(waiting))
+
+                 return self.play_animations(then=self.finish_turn)
+        ```
+
+        `play_animations()` calls `then()` with no arguments, so the `lambda` carries the list into the next call. A monster that dies while it waits for its turn has no `ai` any more (Part 6), and `if actor.ai:` skips it.
+
+        With the option off, the loop runs every monster, the list ends empty, and the turn is the same as before. To see the difference, set it to `True` and let an archer shoot a weak monster that stands next to you: the arrow kills it before it can hit you.

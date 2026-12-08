@@ -62,7 +62,7 @@ tcod ships several FOV algorithms: `FOV_BASIC`, `FOV_DIAMOND`, `FOV_SHADOW`, `FO
 | `FOV_SHADOW` | Recursive shadowcasting; good general-purpose choice |
 | `FOV_RESTRICTIVE` | Restrictive Precise Angle Shadowcasting (MRPAS); the default when you do not pass `algorithm` |
 | `FOV_PERMISSIVE_0` to `FOV_PERMISSIVE_8` | Permissive FOV (PFOV) family, levels `0`-`8`; `FOV_PERMISSIVE_8` is the most permissive |
-| `FOV_SYMMETRIC_SHADOWCAST` | Guarantees symmetric results: if A sees B, B sees A |
+| `FOV_SYMMETRIC_SHADOWCAST` | Guarantees symmetric results between floor tiles: if A sees B, B sees A |
 
 Our game uses `FOV_SHADOW` (recursive shadowcasting) because it produces clean sight lines with few artifacts and is the traditional roguelike choice. It is not fully symmetric; `FOV_SYMMETRIC_SHADOWCAST` exists to fix that, for games where mutual sight matters. Once your game runs, change the `algorithm` argument in `update_fov()` and see how each one changes the look of corridors and walls.
 
@@ -432,7 +432,7 @@ if __name__ == "__main__":
 If you did Part 3's Exercise 1, your `generate_dungeon` already requires a `seed`, so keep passing the seed you used there. The next section replaces that code.
 
 !!! tip "Run it now"
-    Run the game with `uv run main.py` (or `python main.py`). The starting room is bright, the tiles behind you turn dim as you move away, and anything you have not explored yet is solid black. Walk through a few rooms and corridors and watch the lit area follow you. Run it a few times: each run builds a different dungeon.
+    Run the game with `uv run main.py` (or `python main.py`). The starting room is bright, the tiles behind you turn dim as you move away, and anything you have not explored yet is solid black. Walk through a few rooms and corridors and watch the lit area follow you. Run it a few times: each run builds a different dungeon (unless your `main.py` passes a fixed seed from Part 3's exercise).
 
     ![Screenshot 1](images/part_4_screenshot_1.png)
 
@@ -444,7 +444,7 @@ Each run now builds a different dungeon. That is what we want when we play, but 
 
 This was Part 3's first exercise, with one difference: instead of reseeding Python's shared `random` module, we create a `random.Random` instance that belongs to the generator. Reseeding the shared module would also repeat every other `random` call in the game (combat rolls, AI decisions, item drops), not just dungeon generation. A local instance limits the seed to the dungeon.
 
-If you completed Part 3's exercise with `random.seed(seed)`, replace it now (from this point it is required, not optional):
+If you completed Part 3's exercise with `random.seed(seed)`, replace it now (from this point it is required, not optional). Keep the `seed` parameter you already have, and delete the `random.seed(seed)` line: `rng` takes its place.
 
 ```diff
  def generate_dungeon(
@@ -457,7 +457,6 @@ If you completed Part 3's exercise with `random.seed(seed)`, replace it now (fro
 +    seed: int,
  ) -> GameMap:
      """Generate a new dungeon map and place the player."""
-+    # Part-3. Exercise 1: Reproducible dungeons
 +    rng = random.Random(seed)
 +
      dungeon = GameMap(map_width, map_height, entities=[player])
@@ -505,6 +504,8 @@ And its call site, inside `generate_dungeon`:
 +            for x, y in tunnel_between(rng, rooms[-1].center, new_room.center):
                  dungeon.tiles[x, y] = tile_types.floor
 ```
+
+If you did Part 3's nearest-room exercise, your line connects to `nearest_room` instead. Add `rng` in the same way: `tunnel_between(rng, nearest_room.center, new_room.center)`.
 
 `rng` now replaces every bare `random.*` call the generator makes. Nothing outside `generate_dungeon` and the functions it calls is affected: combat rolls, AI decisions, and anything else that calls `random` directly keeps using Python's ordinary, unseeded generator, exactly as before.
 
@@ -555,7 +556,6 @@ Now `main.py` can choose the seed. Add the two imports at the top of the file, a
 
 ```diff
  def main() -> None:
-+    # Part-3. Exercise 1: Reproducible dungeons
 +    seed = int(os.environ.get("GAME_SEED", random.getrandbits(64)))
 +    print(f"Game seed: {seed}")
 +
@@ -814,7 +814,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
 
     If you make the duration configurable in `Engine`, name that setting `memory_duration` so it is not confused with the `game_map.memory` array.
 
-    Walk through a corridor, wait or move away, and watch the remembered area fade back into darkness.
+    To test it, look into a side corridor, then take one step so you no longer see it. With `memory_duration=10`, and counting that step, the corridor goes dark on the tenth turn. With `fading_memory=False`, it stays.
 
     !!! tip "Keep it, or turn it off?"
         Decide whether you want fading memory for the rest of the tutorial. The following parts assume permanent memory, the default before this exercise. If you prefer that, make fading memory easy to switch off. The reference implementation uses a `fading_memory` flag on `Engine` for this; with `fading_memory=False`, the game behaves as before.
@@ -870,7 +870,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
         +        self.game_map.memory[self.game_map.memory > 0] -= 1
         ```
 
-        In `handle_events()`, call it before the FOV update:
+        In `handle_events()`, call it before the FOV update. Then the tiles you still see go back to `memory_duration` in the same turn, so they never fade:
 
         ```diff
                      action.perform(self, self.player)

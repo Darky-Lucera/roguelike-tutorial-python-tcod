@@ -127,8 +127,10 @@ powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | ie
 ```bash
 mkdir roguelike-tutorial
 cd roguelike-tutorial
-uv init --no-readme .
+uv init --no-package --no-readme .
 ```
+
+`--no-package` keeps `main.py` at the top of the project folder. Without it, uv 0.12 and newer create an installable package inside a `src/` folder, which this tutorial does not use.
 
 This creates:
 
@@ -147,7 +149,7 @@ roguelike-tutorial/
 uv add "tcod>=21.2,<22" "numpy>=2.4,<3"
 ```
 
-This command installs both libraries. It also creates the virtual environment in a `.venv/` folder and writes a `uv.lock` file with the exact versions it installed. Your `pyproject.toml` will now look something like this:
+This command installs both libraries. tcod ships ready-made packages for the common systems; if the install tries to compile tcod instead, see the [tcod installation guide](https://python-tcod.readthedocs.io/en/latest/installation.html). It also creates the virtual environment in a `.venv/` folder and writes a `uv.lock` file with the exact versions it installed. Your `pyproject.toml` will now look something like this:
 
 ```toml
 [project]
@@ -213,7 +215,7 @@ The `requires-python` line shows the Python version that uv found on your system
 
 ### Running your program
 
-uv runs your program inside the project's environment, with no extra step:
+uv runs your program inside the project's environment, with no extra step. Do not run it yet: `main.py` still holds the sample that uv wrote, and you replace it in the next section. The command is:
 
 ```bash
 uv run main.py
@@ -223,7 +225,7 @@ From now on, the tutorial shows the command in both forms: `uv run main.py` (or 
 
 ### Verifying the installation
 
-Replace the contents of `main.py` with:
+Replace the contents of `main.py` with the code below. If you installed the libraries with pip, `main.py` does not exist yet: create it in the project folder.
 
 ```python
 from __future__ import annotations
