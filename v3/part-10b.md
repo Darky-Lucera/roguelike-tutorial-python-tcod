@@ -134,12 +134,19 @@ Loading is the inverse:
     def load(filename: str | Path) -> BaseGameState:
         save_data = Path(filename).read_bytes()
         data = pickle.loads(lzma.decompress(save_data))
-        MessageLog.messages = data["message_log"]
+        state = data["state"]
+        # Every GameState keeps its engine. engine.py cannot import game_states.py
+        # (import cycle), so the engine is how a game state is recognized here.
+        if not isinstance(getattr(state, "engine", None), Engine):
+            raise TypeError(f"The save file holds {type(state).__name__}, not a game state.")
 
-        return data["state"]
+        MessageLog.messages = data["message_log"]
+        return state
 ```
 
 `MessageLog.messages` is stored explicitly because it is class-level state, not an instance attribute of `Engine`. Without this extra field, loading would restore the map and entities but lose the visible message history.
+
+`load()` checks the state before it touches the message log. A file can unpickle without errors and still hold something else, for example `None`. Then `load()` raises, the current message log stays as it is, and `load_game()` (next section) moves the file aside like any other broken save. `getattr(state, "engine", None)` reads the attribute if it exists and gives `None` if it does not, so the check never crashes on a strange object.
 
 The active state is now the root of the saved object graph. Any state that inherits from `GameState` stores the engine on `self.engine`, so code that needs the engine can access it through the current state after checking that the state is engine-backed.
 
@@ -408,13 +415,17 @@ Then change `MainGameState.event_keydown`:
 +
 +            except Exception:  # pylint: disable=broad-exception-caught
 +                logger.exception("Could not save the game.")
++                return PopupMessageState(
++                    self,
++                    "Could not save the game.\nSee the terminal for details.",
++                )
 +
 +            return MainMenuState()
 ```
 
 The state passed to `save_as()` is `self`, the `MainGameState`. Continue gets it back from `load_game()` and returns it, so the player is in the same state they left.
 
-Here the `except` catches any `Exception` on purpose. Saving can fail in many ways (a full disk, a folder without write permission, an object that `pickle` cannot store), and none of them should crash the game and lose the session. Catching everything is safe only because nothing is lost: `logger.exception()` prints the message and the full traceback to the terminal, so you can still see what went wrong and where. A broad `except` that only prints `str(ex)`, or does nothing, would hide the bug.
+Here the `except` catches any `Exception` on purpose. Saving can fail in many ways (a full disk, a folder without write permission, an object that `pickle` cannot store), and none of them should crash the game and lose the session. When saving fails, the game does not go to the menu: that would throw away the only copy of the game. It shows a popup over the game instead, and any key returns to play, so the player can keep going or try again. Catching everything is safe only because nothing is lost: `logger.exception()` prints the message and the full traceback to the terminal, so you can still see what went wrong and where. A broad `except` that only prints `str(ex)`, or does nothing, would hide the bug.
 
 !!! info "`except Exception` is not \"catch everything\""
     Python has a wider base class, `BaseException`, and a bare `except:` catches it too. It includes `KeyboardInterrupt` (Ctrl+C) and `SystemExit` (`sys.exit()`, which our own quit uses). Those are not errors: they are requests to stop the program. `except Exception` lets them through, which is what we want.
@@ -439,10 +450,13 @@ Update the imports at the top of `main.py`, and add a logger:
  
  from game.data import config
  from game.game_states import (
++    ActionModalState,
      BaseGameState,
 +    GameOverState,
 +    GameState,
++    MainGameState,
      MainMenuState,
++    PopupMessageState,
  )
 +
 +logger = logging.getLogger(__name__)
@@ -475,6 +489,12 @@ def run(
 
 
 def save_game(state: BaseGameState) -> None:
+    while isinstance(state, PopupMessageState):
+        state = state.parent
+
+    if isinstance(state, ActionModalState):
+        state = MainGameState(state.engine)
+
     if isinstance(state, GameState) and not isinstance(state, GameOverState):
         try:
             state.engine.save_as(config.SAVE_PATH, state)
@@ -496,7 +516,9 @@ The `try/except SystemExit` inside `run()` catches the quit signal raised by any
 
 `save_game()` is the fallback for closing the window with the X button. It does not run after a crash: `run()` only catches `SystemExit`, so any other exception skips it. The normal in-game quit path (Escape) already saves explicitly before transitioning to `MainMenuState`, so `save_game` mainly catches the case where the player is mid-game and closes the window without pressing Escape. If they are at the main menu or game-over screen there is nothing to save.
 
-The `try/except` guards against one edge case: if the player closes the window while a targeting cursor is active (`SingleRangedAttackState`, `AreaRangedAttackState`), the state holds a `callback` lambda. `pickle` cannot serialize lambdas or closures, only named top-level functions and ordinary data. The save is skipped and the error is logged, instead of crashing. This is a general rule worth remembering: `pickle` works well with plain classes and top-level functions; lambdas, open file handles, and GUI contexts will fail.
+The first two checks save the game, not the screen. A popup (an error message, and from Part 10c the help) is saved as the screen behind it. An `ActionModalState` (the inventory or a targeting cursor) is a temporary screen: opening it costs no turn, so it is saved as a plain `MainGameState` with the same engine. Continue then always starts on the map, with nothing half done. If the player closed the window while aiming a scroll, the scroll is still in the inventory and the turn was not used.
+
+This also keeps the cursors out of the save file, and they could not be saved anyway: a cursor holds a `callback` lambda, and `pickle` cannot serialize lambdas or closures, only named top-level functions and ordinary data. This is a general rule worth remembering: `pickle` works well with plain classes and top-level functions; lambdas, open file handles, and GUI contexts will fail. The `try/except` is still there for every other failure, such as a full disk: the save is skipped and the error is logged, instead of crashing.
 
 `SAVE_DIR` and `SAVE_PATH`, staged in `config.py` in Part 10a, are absolute `Path` values like `RES_DIR`. `save_game`, `MainGameState`, the menu, and `load_game` agree on the save file without any path-joining at call sites.
 
@@ -509,7 +531,7 @@ The `try/except` guards against one edge case: if the player closes the window w
 
 ## Delete save on death
 
-If the player dies, the save file is stale (it would reload a dead character). Delete it when the game enters `GameOverState`.
+If the player dies, delete the save file when the game enters `GameOverState`. The file holds the game from before the death, so keeping it would let the player load it and undo the death.
 
 Add an `on_enter()` method to `GameOverState`:
 
@@ -520,8 +542,7 @@ Add an `on_enter()` method to `GameOverState`:
      BG_COLOR = colors.GAME_OVER_PANEL_BG
  
 +    def on_enter(self) -> None:
-+        if config.SAVE_PATH.exists():
-+            config.SAVE_PATH.unlink()
++        config.SAVE_PATH.unlink(missing_ok=True)
 +
      def on_render(self, console: tcod.console.Console) -> None:
 ```
@@ -535,6 +556,8 @@ Then call it from `GameState.handle_events()`, where the player's death is detec
 +                new_state.on_enter()
 +                return new_state
 ```
+
+`missing_ok=True` makes `unlink()` do nothing when there is no save file, for example when the player dies before the first save.
 
 `GameOverState` keeps its own `event_keydown` so Escape still quits from the game-over screen. The save file is deleted when the state is entered, before the player has a chance to quit.
 
@@ -578,9 +601,14 @@ class Engine:
     def load(filename: str | Path) -> BaseGameState:
         save_data = Path(filename).read_bytes()
         data = pickle.loads(lzma.decompress(save_data))
-        MessageLog.messages = data["message_log"]
+        state = data["state"]
+        # Every GameState keeps its engine. engine.py cannot import game_states.py
+        # (import cycle), so the engine is how a game state is recognized here.
+        if not isinstance(getattr(state, "engine", None), Engine):
+            raise TypeError(f"The save file holds {type(state).__name__}, not a game state.")
 
-        return data["state"]
+        MessageLog.messages = data["message_log"]
+        return state
 ```
 
 The other changes:
@@ -749,12 +777,12 @@ The next parts assume you did these exercises. Try each one on your own first. I
     - `turn_count` only after an action that actually consumes a turn: opening the inventory, cancelling targeting, scrolling the message log, and impossible actions do not count. This has been true since Part 8b.
     - `kill_count` on the actor that *caused* a death, threaded through the damage code so melee attacks and damaging scrolls both attribute correctly. Self-inflicted deaths (caught in your own fireball) must not count.
 
-    If you carried the Part 1 turn counter forward, `turn_count` already exists and already counts correctly. Retire the debug `Turn:` print from `Engine.render()`, if you still have it, now that the graveyard shows the tally on the game-over screen. The counter born in Part 1 to prove that time only passes when you act ends its journey here, feeding your run history.
+    If you carried the Part 1 turn counter forward, `turn_count` already exists and already counts correctly. If you skipped it, add `self.turn_count = 0` to `Engine.__init__`, and `self.engine.turn_count += 1` in `GameState.handle_events()`, right before `handle_enemy_turns()`, where Part 10a marks it with `# Part-1. Exercise 3`. Retire the debug `Turn:` print from `Engine.render()`, if you still have it, now that the graveyard shows the tally on the game-over screen. The counter born in Part 1 to prove that time only passes when you act ends its journey here, feeding your run history.
 
     Show the tally on the game-over screen, then on death append one record to a `graveyard.json`. Use JSON, not pickle: it is a small, stable record that should stay readable even if the game's classes change later.
 
     ??? note "Reference implementation"
-        Add `kill_count` as `int = 0` to `Fighter.__init__` (`game/entities/components/fighter.py`). `turn_count` already exists on `Engine` since Part 1.
+        Add `kill_count` as `int = 0` to `Fighter.__init__` (`game/entities/components/fighter.py`). `turn_count` already exists on `Engine` if you did the Part 1 turn counter (see above if you did not).
 
         Attribute the kill in `Fighter.take_damage` (`game/entities/components/fighter.py`); the `attacker` is threaded in from `melee_attack` and the damaging consumables:
 
@@ -776,7 +804,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
         GAME_OVER_ROW_BG = Color( 64,  12,  16)
         ```
 
-        Then in `GameOverState.on_render` (`game/game_states.py`), grow the panel (`height = 10`) and build a centered stats box between the message and the hint, one row per stat over its own `GAME_OVER_ROW_BG` background (the same row pattern as the inventory overlay), including the stat lines in the panel `width` so values never overflow:
+        Then in `GameOverState.on_render` (`game/game_states.py`), build a centered stats box between the message and the hint, one row per stat over its own `GAME_OVER_ROW_BG` background (the same row pattern as the inventory overlay). First the lines, right after `hint`:
 
         ```python
         stats = [
@@ -790,6 +818,47 @@ The next parts assume you did these exercises. Try each one on your own first. I
             f"{label:<{stat_label_width}}{value:>{stat_value_width}}"
             for label, value in stats
         ]
+        ```
+
+        Include the lines in the panel `width`, so values never overflow, and grow the panel to fit three rows:
+
+        ```diff
+        -        width   = max(len(title) + 4, len(message) + 6, len(hint) + 6)
+        -        height  = 6
+        +        width   = max(
+        +            len(title) + 4,
+        +            len(message) + 6,
+        +            len(hint) + 6,
+        +            *(len(line) + 10 for line in stat_lines),
+        +        )
+        +        height  = 10
+        ```
+
+        The `*` unpacks the generator, so `max()` gets one width per stat line next to the other three. A row is its text plus 3 cells of padding on each side; the other 4 cells are the frame and one empty cell on each side.
+
+        Then draw the rows after the message, before the hint:
+
+        ```python
+                # Part-10. Exercise 2: Record a graveyard file
+                stat_width = max(len(line) for line in stat_lines) + 6
+                stat_x     = x + (width - stat_width) // 2
+                for i, line in enumerate(stat_lines):
+                    stat_y = y + 4 + i
+                    console.draw_rect(
+                        x      = stat_x,
+                        y      = stat_y,
+                        width  = stat_width,
+                        height = 1,
+                        ch     = ord(" "),
+                        bg     = colors.GAME_OVER_ROW_BG,
+                    )
+                    console.print(
+                        x    = stat_x + 3,
+                        y    = stat_y,
+                        text = line,
+                        fg   = colors.GAME_OVER_TEXT,
+                        bg   = colors.GAME_OVER_ROW_BG,
+                    )
         ```
 
         ![Game Over](images/window_gameover_stats.png)

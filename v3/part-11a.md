@@ -107,7 +107,7 @@ class GameWorld:
 
 `seed + self.current_floor` keeps the run reproducible while still giving each dungeon floor a different layout. Using the exact same seed for every floor would generate the same dungeon again.
 
-The seed comes from Part 3 Exercise 1 (reproducible dungeons). If you skipped that exercise, your `generate_dungeon` has no `seed` parameter: omit the `seed` parameter and attribute from `GameWorld`, the `seed = ...` argument in `generate_floor`, and the `seed = seed` argument in `new_game` below. Each floor is then fully random.
+The seed is the run's seed, which the game has chosen at the start of every run since [Part 4](part-4.md#reproducible-dungeons-on-the-main-path).
 
 !!! info "Keyword-only arguments"
     In `def __init__(self, *, engine, ...)`, the bare `*` forces every argument after it to be passed by name: `GameWorld(engine=engine, map_width=80, ...)`. A positional call like `GameWorld(engine, 80, 48, ...)` raises a `TypeError` at once.
@@ -158,12 +158,12 @@ Update `game/setup_game.py` to replace the direct `generate_dungeon` call with `
          room_max_size         = config.ROOM_MAX_SIZE,
          map_width             = config.MAP_WIDTH,
          map_height            = config.MAP_HEIGHT,
-         min_monsters_per_room = config.MIN_MONSTERS_PER_ROOM,  # Part-5. Exercise 1: Minimum monsters per room
+         min_monsters_per_room = config.MIN_MONSTERS_PER_ROOM,
          max_monsters_per_room = config.MAX_MONSTERS_PER_ROOM,
          min_items_per_room    = config.MIN_ITEMS_PER_ROOM,
          max_items_per_room    = config.MAX_ITEMS_PER_ROOM,
 -        player                = player,
-         seed                  = seed,    # Part-3. Exercise 1: Reproducible dungeons
+         seed                  = seed,
      )
 -
 -    engine = Engine(
@@ -236,7 +236,7 @@ class Stairs(Entity):
 ```
 
 !!! tip "Keep the stairs on the map (optional)"
-    If you completed Part 4's Exercise 3, stairs are an ideal use of `stays_visible`: pass `stays_visible=True` to the `super().__init__()` call in `Stairs`, and the stairs stay drawn once discovered, even outside your FOV. It is a small change, but it makes the stairs much easier to find again. If you skipped that exercise, this is a good reason to go back and add the flag.
+    Stairs are an ideal use of `stays_visible`: pass `stays_visible=True` to the `super().__init__()` call in `Stairs`, and the stairs stay drawn once discovered, even outside your FOV. It is a small change, but it makes the stairs much easier to find again. The field and the check that draws it are on the main path since Parts 5a and 6, so this works even if you skipped Part 4's Exercise 3.
 
 Add to `game/data/sprites.py`:
 
@@ -470,7 +470,7 @@ Add `TakeStairsAction` to the imports in `game/game_states.py` and wire it up in
 ```
 
 !!! tip "Run it now"
-    If you run the game now, you can try the stairs. Explore until you find the `>`: the generator puts it in the last room it dug, which can be anywhere on the map. Stand on it and press Enter: a new floor appears, and you start on its `<`. Press Enter again and you are back on floor 1, with the same layout and the same enemies you left. Go down and up a few times; each floor keeps its state. The HUD does not show the floor number yet; that comes at the end of this part.
+    If you run the game now, you can try the stairs. Explore until you find the `>`: the generator puts it in the last room it dug, which can be anywhere on the map. Before you go down, leave a mark you can recognize: kill an enemy (its corpse stays) or pick up an item. Stand on the `>` and press Enter: a new floor appears, and you start on its `<` (your `@` hides it). Press Enter again and you are back on floor 1, with the same layout, the corpse still there, and the item still gone. The living enemies may have moved: they get their turn when you arrive. Go down and up a few times; each floor keeps its state. The HUD does not show the floor number yet; that comes at the end of this part.
 
 ---
 
@@ -557,10 +557,10 @@ Replace the final `console.print` in `render_bar`. The HP text is now centered i
 -    console.print(
 -        x    = 1,
 -        y    = y,
--        text = f"HP: {int(current_value)}/{int(maximum_value)}",
+-        text = f"HP: {math.ceil(current_value)}/{math.ceil(maximum_value)}",
 -        fg   = colors.BAR_TEXT,
 -    )
-+    hp_text = f"HP: {int(current_value)}/{int(maximum_value)}"
++    hp_text = f"HP: {math.ceil(current_value)}/{math.ceil(maximum_value)}"
 +    _print_bar_text(
 +        console          = console,
 +        text             = hp_text,

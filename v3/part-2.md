@@ -55,7 +55,7 @@ without affecting the other.
 
 We could store the map as a Python list of tile objects. Instead, we use a numpy structured array: an array where each element is a small record with named fields, like a row in a table.
 
-A structured array stores thousands of tiles in one continuous block of memory. This is faster to access and render than a Python list of objects.
+A structured array stores thousands of tiles in one continuous block of memory. The speed comes from working on many tiles in one operation: reading a single tile is not faster than in a Python list, but numpy can process the whole map without a Python loop.
 
 It also lets us draw the whole map with a single array copy into the console, instead of a Python loop that draws each tile one by one. We write that copy in `GameMap.render`.
 
@@ -206,6 +206,8 @@ class GameMap:
 ```
 
 `np.full((width, height), fill_value=..., order="F")` creates a 2D array filled with the same tile. The `(width, height)` shape is what gives us natural `[x, y]` indexing. `order="F"` decides the memory layout: with `[x, y]` indexing, it stores the cells of one screen row next to each other. The console uses the same order (we also created it with `order="F"`), so copying tiles into the console walks both arrays in the same order.
+
+The test wall is a slice. `half_width-10:half_width+10+1` selects the `x` values from `half_width - 10` to `half_width + 10`, and the single `half_height` fixes `y`. The end of a slice is not included, so the `+1` is what adds the last tile, for a wall of 21 tiles.
 
 `render` is one line, but it does a lot. `console.rgb` is the console's cell grid as a numpy array: one element per screen cell, each holding a codepoint (`ch`) and two colors (`fg`, `bg`). These are the same three fields, in the same order and with the same types, that we gave `graphic_dtype`. That is not a coincidence: numpy copies one structured array into another field by field, so matching fields is what lets it copy tiles into the console directly.
 
@@ -460,6 +462,8 @@ Notice that the map is 44 rows tall while the screen is 50: we reserve the botto
     player), a yellow `N` (an NPC with no AI), and a short test wall drawn as a
     line of `#`. Walking
     into the wall or off the edge of the map is blocked; the NPC stays put.
+    The NPC does not block you yet, so you can walk onto its tile; then only
+    one of the two symbols shows. Blocking entities arrive in Part 5a.
     This is a complete, playable milestone. The rest of the chapter is a refactor
     that improves how actions are structured without changing anything you see on
     screen.
@@ -534,6 +538,8 @@ class MovementAction(Action):
 
 !!! question "What is `TYPE_CHECKING`?"
     A plain `from game.engine import Engine` here would create a circular import: `game/engine.py` imports `game/input_handlers.py`, which imports `game/actions.py`, and `game/actions.py` would import `game/engine.py` again. Python would stop with an `ImportError`. `TYPE_CHECKING` is `False` at runtime, so the import only happens when a type checker (like mypy or Pyright) analyzes the code. This breaks the cycle.
+
+    The type hints can still use the name `Engine` at runtime thanks to `from __future__ import annotations` ([Part 0](part-0.md#verifying-the-installation)): Python stores them as text and does not look the names up when the file loads.
 
     When two modules need to import each other, it usually means their responsibilities are mixed up, and it is worth noticing. We accept this one because `Action` and `Engine` really work together: an action cannot perform itself without the engine's state, and the engine cannot act without a concrete action to call.
 

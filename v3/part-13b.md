@@ -41,7 +41,7 @@ A separate *Equipped* header also makes a per-item marker like `(E)` unnecessary
 `InventoryState` in `game/game_states.py` draws both overlays, so all the changes in this part go there: a helper that sorts the items into groups, a second one that turns the groups into rows, a new drawing loop, and key handling for numbers and letters.
 
 !!! warning "Two paths through this section"
-    The code below builds the overlay on the **base** inventory: positional letters, one flat list. If you did the Part 8 inventory exercises (Exercise 1, item stacking, and Exercise 3, persistent keys), your inventory already stacks and selects by a fixed key, so this base code will not match yours. Read the base code to see how the overlay works, but do not type it. Then go to [If you did the Part 8 inventory exercises](#if-you-did-the-part-8-inventory-exercises) at the end of this section, expand the box there, type that version, and continue with [A file past 1,000 lines](#a-file-past-1000-lines) right after it. Everyone else, read on.
+    The code below builds the overlay on the **base** inventory: positional letters, one flat list. If you did the Part 8 inventory exercises (Exercise 1, item stacking, and Exercise 3, persistent keys), your inventory already stacks and selects by a fixed key, so this base code will not match yours. Read the base code to see how the overlay works, but do not type it. Then go to [If you did the Part 8 inventory exercises](#if-you-did-the-part-8-inventory-exercises) at the end of this section, expand the box there, type that version, and continue with [A file past 1,000 lines](#a-file-past-1000-lines) right after it. If you did only the stacking exercise, use that version too, but give each row its key by position, as the base code does, instead of reading `Item.key`. Everyone else, read on.
 
 First, a helper that sorts the inventory into the three groups, in the order they appear on screen. Add it to `InventoryState` (`game\game_states.py`):
 
@@ -179,6 +179,9 @@ Selection now has two namespaces, so `InventoryState.event_keydown` checks numbe
 ```python
     def event_keydown(self, event: tcod.event.KeyDown) -> Action | BaseGameState | None:
         key = event.sym
+        if key in keys.EXIT:
+            return MainGameState(self.engine)
+
         equipped, equippable, other = self._grouped_items()
 
         # Numbers select equipment, one sequence across both gear sections
@@ -201,9 +204,6 @@ Selection now has two namespaces, so `InventoryState.event_keydown` checks numbe
                 return None
 
             return self.on_item_selected(selected_item)
-
-        if key in keys.EXIT:
-            return MainGameState(self.engine)
 
         return super().event_keydown(event)
 ```
@@ -273,8 +273,7 @@ The two key ranges never overlap, so a number always means "equip or unequip" an
     `event_keydown` keeps your persistent loop (it already matches `stack[0].key`); the only change is widening the invalid-entry guard to reject stray digits too:
 
     ```diff
-             if key in keys.EXIT:
-                 return MainGameState(self.engine)
+                     return self.on_item_selected(stack[0])
 
              # Part-8. Exercise 3: Persistent item keys
     -        if ord("a") <= int(key) <= ord("z"):
@@ -309,7 +308,7 @@ Run the game with `uv run main.py` (or `python main.py`):
 
 - [ ] With an empty pack, the inventory still shows the empty-pack message
 - [ ] Pick up the Dagger and a potion: the overlay shows an *Equippable* section with the Dagger on `1`, and an *Items* section with the potion on a letter
-- [ ] Equipping the Dagger moves it under an *Equipped* header; it keeps the number `1`, and pressing `1` again unequips it: `"You remove the Dagger."`
+- [ ] Equipping the Dagger closes the overlay. Open it again: the Dagger is now under an *Equipped* header and keeps the number `1`. Pressing `1` there unequips it: `"You remove the Dagger."`
 - [ ] With the Dagger equipped and the Leather Armor carried, the two read `1` and `2` (or `1` and `6` with persistent keys)
 - [ ] A number with no gear behind it, such as `5`, shows "Invalid entry." and costs no turn
 - [ ] Letters still use potions and scrolls, as before
@@ -492,7 +491,7 @@ Try each one on your own first. If one is too hard for now, do not let it stop y
 
 4. **Challenge: equipment for monsters**:
 
-    Every actor already carries an `Equipment` component, so the machinery for armed monsters is mostly in place. Give one monster template (say the orc) an equipped weapon in `factories.py` (`equipment = Equipment(weapon=...)`); because `Fighter.attack` reads `entity.equipment`, that orc immediately hits harder, with no other change. Each monster is deep-copied from its template on spawn (Part 5), so every orc gets its own weapon instance.
+    Every actor already carries an `Equipment` component, so the machinery for armed monsters is mostly in place. Give one monster template (say the orc) an equipped weapon in `factories.py` (`equipment = Equipment(weapon=...)`). Python runs `factories.py` from top to bottom, so the weapon template must be defined above the orc, or the name does not exist yet. Because `Fighter.attack` reads `entity.equipment`, that orc immediately hits harder, with no other change. Each monster is deep-copied from its template on spawn (Part 5), so every orc gets its own weapon instance.
 
     Then make the kill rewarding: in the death logic in `Fighter` (the `die` handler that turns an actor into a corpse), check whether the dying actor has anything in a slot and, if so, drop it onto the corpse's tile (set the item's `x`/`y` and add it to the map's entities) so the player can pick it up and equip it. That turns equipment from a player-only system into a general actor feature.
 

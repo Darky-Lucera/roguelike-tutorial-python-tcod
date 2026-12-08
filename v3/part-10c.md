@@ -184,7 +184,7 @@ The names lose their `KEY_` prefix: inside a module called `keys`, `keys.KEY_PIC
 `KEY_QUIT_GAME` did several jobs: quit from the menu and from the game-over screen, and save and leave during play. Now those are two commands, `QUIT` and `MAIN_MENU`, each with its own description. `KEY_EXIT` becomes `EXIT`.
 
 !!! note "If you skipped Part 7 Exercise 2"
-    You have no message log scrolling. Omit the two `LOG_SCROLL_*` commands here, and their lines in the rest of this part.
+    You have no message log scrolling. Omit the two `LOG_SCROLL_*` commands here, and their lines in the rest of this part, including the `"Message log"` group of `HELP_SECTIONS`. Your help screen then shows three groups instead of four.
 
 ---
 
@@ -304,27 +304,22 @@ The body of each branch is the same as before; only the test changed.
 
 ### During play
 
-In `GameState.handle_events`, the message log scrolling:
-
-```diff
-             case tcod.event.KeyDown():
-                 # Part-7. Exercise 2: Scroll the message panel (for all GameStates)
--                if event.sym == keys.LOG_SCROLL_UP:
-+                if event.sym in keys.LOG_SCROLL_UP:
-                     MessageLog.scroll_up()
-                     return self
- 
--                if event.sym == keys.LOG_SCROLL_DOWN:
-+                if event.sym in keys.LOG_SCROLL_DOWN:
-                     MessageLog.scroll_down()
-                     return self
-```
-
 In `MainGameState.event_keydown`, movement asks `move_direction()`, and the other keys ask their command:
 
 ```diff
      def event_keydown(self, event: tcod.event.KeyDown) -> Action | BaseGameState | None:
          key = event.sym
+ 
+         # Part-7. Exercise 2: Scroll the message panel
+-        if key == keys.LOG_SCROLL_UP:
++        if key in keys.LOG_SCROLL_UP:
+             MessageLog.scroll_up()
+             return None
+ 
+-        if key == keys.LOG_SCROLL_DOWN:
++        if key in keys.LOG_SCROLL_DOWN:
+             MessageLog.scroll_down()
+             return None
  
 -        if key in keys.MOVE_KEYS:
 -            dx, dy = keys.MOVE_KEYS[key]
@@ -364,17 +359,34 @@ If you did Part 8 Exercise 3, the loop over the item keys at the end of this met
 +        if event.sym in keys.QUIT:
 ```
 
+`GameOverState.on_render`, so the hint names the key that really quits:
+
+```diff
+-        hint    = "Press ESC to quit"
++        hint    = f"Press {keys.QUIT.label} to quit"
+```
+
 !!! note "If you completed Part 10 Exercise 1"
-    Your `GameOverState.on_render` builds its hint with `key_label(keys.KEY_QUIT_GAME)`. Use the command's label instead, `hint_key = keys.QUIT.label`, now that `key_label` is no longer imported here.
+    Your `GameOverState.on_render` builds its hint with `key_label(keys.KEY_QUIT_GAME)` instead of the line above. Use the command's label, `hint_key = keys.QUIT.label`, now that `key_label` is no longer imported here.
 
 ### Inventory and targeting
 
-`InventoryState.event_keydown`:
+`InventoryState.event_keydown` checks `EXIT` first, right after `key = event.sym`, and drops the old check further down:
+
+```diff
+         key = event.sym
++        if key in keys.EXIT:
++            return MainGameState(self.engine)
++
+```
 
 ```diff
 -        if key == keys.KEY_EXIT:
-+        if key in keys.EXIT:
+-            return MainGameState(self.engine)
+-
 ```
+
+The order matters once Part 10d lets the player change the keys. If `exit` gets a letter or a number, the item keys would see it first and use an item instead of closing the overlay.
 
 `SelectIndexState.event_keydown` moves the cursor with the same movement commands as the player, so a player who changes the movement keys also changes the cursor keys:
 
@@ -401,7 +413,9 @@ If you did Part 8 Exercise 3, the loop over the item keys at the end of this met
  
 -        if key in keys.KEY_SELECT:
 +        if key in keys.SELECT:
-             return self.on_index_selected(*self.engine.mouse_location)
+             x, y = self.engine.mouse_location
+             if self.engine.game_map.in_bounds(x, y):
+                 return self.on_index_selected(x, y)
  
 -        if key == keys.KEY_EXIT:
 +        if key in keys.EXIT:
@@ -498,9 +512,9 @@ HELP_SECTIONS = {
     "Message log": [LOG_SCROLL_UP, LOG_SCROLL_DOWN],
 }
 
-TARGETING_HELP = [
-    (SELECT.label,       SELECT.description),
-    (EXIT.label,         EXIT.description),
+TARGETING_HELP = [SELECT, EXIT]
+
+TARGETING_MODIFIERS = [
     ("[ Shift ] + move", "Move the cursor 5 tiles"),
     ("[ Ctrl ] + move",  "Move the cursor 10 tiles"),
 ]
@@ -508,7 +522,7 @@ TARGETING_HELP = [
 
 `HELP_SECTIONS` maps a group title to its commands. A dictionary keeps the order in which its keys were added, so the groups appear on screen in this order.
 
-`TARGETING_HELP` is the targeting cursor's group. It is a list of `(label, description)` pairs instead of commands, because two of its lines are modifiers. `SELECT` and `EXIT` still give their own label and description, so changing their keys updates the help.
+`TARGETING_HELP` is the targeting cursor's group. Its two modifier lines are not commands, so they go in `TARGETING_MODIFIERS` as fixed `(label, description)` pairs. Keep `SELECT` and `EXIT` as commands, not as their labels: a label written into a list is computed once, when Python imports the file, and would not change when Part 10d lets the player change the key.
 
 This list is the one thing we still maintain by hand: a new in-game command must be added to one of the groups. But it is one line, in the same file, a few lines below the command itself.
 
@@ -525,7 +539,8 @@ def _help_text() -> str:
         rows.append(("", ""))
 
     rows.append(("Targeting", ""))
-    rows.extend(keys.TARGETING_HELP)
+    rows.extend((command.label, command.description) for command in keys.TARGETING_HELP)
+    rows.extend(keys.TARGETING_MODIFIERS)
 
     label_width = max(len(label) for label, _ in rows)
     return "\n".join(f"{label:<{label_width}}  {description}" for label, description in rows)
@@ -583,20 +598,25 @@ def render_help_hint(console: Console) -> None:
 
 The text comes from `keys.HELP.label`, not from a fixed `"[ F1 ]"`. If the help ever gets another key, the hint shows that key.
 
-Finally, call it at the end of `Engine.render()` in `game/engine.py`:
+Finally, draw the hint from `MainGameState`, the only screen where `F1` works. `Engine.render()` would be the wrong place: it also draws the map under the inventory and the targeting cursor, where `F1` does nothing. Import `hud` at the top of `game/game_states.py`:
 
 ```diff
-         hud.render_names_at_mouse_location(
-             ...
-         )
-+
-+        hud.render_help_hint(console)
++from game import hud
+ from game.actions import (
+```
+
+Then add this method at the end of `MainGameState`:
+
+```python
+    def on_render(self, console: tcod.console.Console) -> None:
+        super().on_render(console)
+        hud.render_help_hint(console)
 ```
 
 ![Help screen](images/window_help.png)
 
 !!! tip "Run it now"
-    If you run `uv run main.py` now, `[ F1 ] Help` should appear in the bottom right corner during play. Press `F1`: the help screen should open over the dimmed map, with four groups: Movement, Actions, Message log, and Targeting. The descriptions should form a straight column. Press any key to close it, and check that no enemy moved while it was open.
+    If you run `uv run main.py` now, `[ F1 ] Help` should appear in the bottom right corner during play. Press `F1`: the help screen should open over the dimmed map, with four groups: Movement, Actions, Message log, and Targeting (three without Message log, if you skipped Part 7 Exercise 2). The descriptions should form a straight column. Press any key to close it, and check that no enemy moved while it was open.
 
     Open and close it a few times, also right after a fight. It is a good habit to check that a screen which should not cost a turn really does not.
 
@@ -705,9 +725,9 @@ Most of the work in this part is in `game/data/keys.py`. Open the box below to c
         "Message log": [LOG_SCROLL_UP, LOG_SCROLL_DOWN],
     }
 
-    TARGETING_HELP = [
-        (SELECT.label,       SELECT.description),
-        (EXIT.label,         EXIT.description),
+    TARGETING_HELP = [SELECT, EXIT]
+
+    TARGETING_MODIFIERS = [
         ("[ Shift ] + move", "Move the cursor 5 tiles"),
         ("[ Ctrl ] + move",  "Move the cursor 10 tiles"),
     ]
@@ -725,9 +745,9 @@ Most of the work in this part is in `game/data/keys.py`. Open the box below to c
 
 The other changes:
 
-**`game/game_states.py`**: every key check uses a command; `_help_text()`; `PopupMessageState` gains a `title` and draws its text as one block; `F1` opens the help in `MainGameState`
+**`game/game_states.py`**: every key check uses a command; `_help_text()`; `PopupMessageState` gains a `title` and draws its text as one block; `F1` opens the help in `MainGameState`, which also draws the hint
 
-**`game/hud.py`**, **`game/engine.py`**, **`game/data/colors.py`**: the `[ F1 ] Help` hint in the bottom right corner
+**`game/hud.py`**, **`game/data/colors.py`**: the `[ F1 ] Help` hint in the bottom right corner
 
 ---
 
@@ -739,7 +759,7 @@ Run the game with `uv run main.py` (or `python main.py`):
 - [ ] All eight directions move the player, and `.` waits a turn
 - [ ] `G`, `I`, and `D` pick up, use, and drop items
 - [ ] A targeting scroll moves the cursor with the movement keys, faster with `Shift` and `Ctrl`, and `Enter` confirms
-- [ ] `F1` opens the help screen with four groups and aligned columns, and any key closes it
+- [ ] `F1` opens the help screen with four groups (three without Part 7 Exercise 2) and aligned columns, and any key closes it
 - [ ] Opening the help does not give enemies a turn
 - [ ] `Esc` during play still saves and returns to the menu
 
@@ -770,7 +790,7 @@ res/
 game/
 ├── __init__.py
 ├── actions.py
-├── engine.py                   ← modified
+├── engine.py
 ├── exceptions.py
 ├── hud.py                      ← modified
 ├── game_states.py              ← modified

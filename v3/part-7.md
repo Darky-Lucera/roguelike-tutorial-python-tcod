@@ -94,16 +94,18 @@ The `HP: 27/30` text is printed on top of the bar: the `▓` cells are the fille
 
 `game/data/colors.py` already holds entity colors (`PLAYER`, `ORC`, `TROLL`, `CORPSE` from Parts 5 and 6). The UI we are about to build needs more constants: combat message colors, the welcome banner, and the health bar's filled and empty states.
 
-Add these lines to the file. `DEFAULT_FG` and the existing entity and map colors stay exactly where they are; the block below only adds new constants, split into their own sections:
+Add `WHITE` and `BLACK` to the generic colors, right after `DEFAULT_FG`:
+
+```diff
+ # Generic colors
+ DEFAULT_FG          = Color(255, 255, 255)
++WHITE               = Color(255, 255, 255)
++BLACK               = Color(  0,   0,   0)
+```
+
+Then add the new sections at the end of the file. The existing entity and map colors stay exactly where they are:
 
 ```python
-# Generic colors
-...
-WHITE               = Color(255, 255, 255)
-BLACK               = Color(  0,   0,   0)
-
-... (at the end)
-
 # Combat message colors
 PLAYER_ATTACK       = Color(224, 224, 224)
 ENEMY_ATTACK        = Color(255, 192, 192)
@@ -253,6 +255,7 @@ Create `game/hud.py`:
 ```python
 from __future__ import annotations
 
+import math
 from typing import TYPE_CHECKING
 
 from game.data import colors
@@ -280,7 +283,7 @@ def render_bar(
     total_width: int,
     y: int = 45,
 ) -> None:
-    bar_width = int(float(current_value) / maximum_value * total_width)
+    bar_width = math.ceil(float(current_value) / maximum_value * total_width)
 
     console.draw_rect(
         x      = 0,
@@ -304,7 +307,7 @@ def render_bar(
     console.print(
         x    = 1,
         y    = y,
-        text = f"HP: {int(current_value)}/{int(maximum_value)}",
+        text = f"HP: {math.ceil(current_value)}/{math.ceil(maximum_value)}",
         fg   = colors.BAR_TEXT,
     )
 
@@ -328,7 +331,7 @@ def render_names_at_mouse_location(
 ```
 
 - `render_panel` fills the six-row HUD area with `HUD_BG`, before anything else is drawn on top of it.
-- `render_bar` first draws the whole bar in the empty color, then draws the filled part over it, and finally prints the text `"HP: N/M"` on top.
+- `render_bar` first draws the whole bar in the empty color, then draws the filled part over it, and finally prints the text `"HP: N/M"` on top. Both the bar and the text round up with `math.ceil()`: HP are floats, and rounding down would show `HP: 0/30` and an empty bar while the player still has 0.6 HP left.
 - `render_names_at_mouse_location` collects the names of all entities on the cursor's tile and joins them with commas. It only does this when the tile is in view, so the mouse cannot reveal monsters you cannot see.
 
 All three functions take only what they need: no `Engine` reference, no hidden dependencies.
@@ -775,6 +778,9 @@ Update `Fighter.melee_attack()` in `game/entities/components/fighter.py`:
 +    target.fighter.take_damage(damage)
 ```
 
+!!! note "If you did Part 6's critical hits exercise"
+    Keep the `base_damage` and critical-hit lines. Replace both `print()` calls with `MessageLog.add_message(..., attack_color)` (the critical one can say `"Critical hit!"`), and end with `target.fighter.take_damage(damage)`.
+
 `self.entity.ai is None` identifies the player: the player never has an AI component, and living enemies always do. Player attacks use a light grey (`PLAYER_ATTACK`) and enemy attacks a red tint (`ENEMY_ATTACK`), so the player can scan the log quickly. Damage now goes through `target.fighter.take_damage(damage)`, the method you just added, instead of assigning to `target.fighter.hp` directly.
 
 Update `Fighter.die()` in `game/entities/components/fighter.py` to write to the message log:
@@ -827,7 +833,7 @@ Run the game with `uv run main.py` (or `python main.py`):
 - [ ] Hovering the mouse over a visible entity shows its name on the panel's top row
 - [ ] On death, `"You died!"` appears in the log and the bar shows 0 HP
 - [ ] On death, the screen dims and a framed game-over panel with a drop shadow appears centered
-- [ ] Repeated identical messages stack: wait (`.` or numpad `5`) next to an orc and you see `"Orc attacks Player for 2.7 hit points. (x3)"`
+- [ ] Repeated identical messages stack: wait (`.` or numpad `5`) three times next to a single orc. The log shows `Orc attacks Player for 2.7 hit points.` with `(x3)` on the next line, because the panel is 40 columns wide (with critical hits on, you need three normal hits in a row)
 
 ---
 
@@ -913,10 +919,10 @@ The next parts assume you did these exercises. Try each one on your own first. I
 
         ```diff
          ) -> None:
-        -    bar_width = int(float(current_value) / maximum_value * total_width)
+        -    bar_width = math.ceil(float(current_value) / maximum_value * total_width)
         +    # Part-7. Exercise 1: Colored HP bar
         +    hp_ratio = float(current_value) / maximum_value
-        +    bar_width = int(hp_ratio * total_width)
+        +    bar_width = math.ceil(hp_ratio * total_width)
         +    if hp_ratio > 0.70:
         +        bar_color_fg = colors.HP_BAR_HEALTHY_FILLED
         +        bar_color_bg = colors.HP_BAR_HEALTHY_EMPTY
@@ -999,20 +1005,22 @@ The next parts assume you did these exercises. Try each one on your own first. I
                  end   = start + height
         ```
 
-        Handle the keys in `GameState.handle_events` (`game/game_states.py`), before `event_keydown`, so they work in every state and return no action (no action, no turn). Import `MessageLog` at the top of the file:
+        Handle the keys at the start of `MainGameState.event_keydown` (`game/game_states.py`). They return no action, so scrolling never costs a turn. Only the main game screen scrolls the log: the other screens see only their own keys, so a scroll key can never hide one of their options. Import `MessageLog` at the top of the file:
 
         ```diff
-                     case tcod.event.KeyDown():
-        +                # Part-7. Exercise 2: Scroll the message panel
-        +                if event.sym == keys.LOG_SCROLL_UP:
-        +                    MessageLog.scroll_up()
-        +                    return None
+             def event_keydown(self, event: tcod.event.KeyDown) -> Action | None:
+                 key = event.sym
+
+        +        # Part-7. Exercise 2: Scroll the message panel
+        +        if key == keys.LOG_SCROLL_UP:
+        +            MessageLog.scroll_up()
+        +            return None
         +
-        +                if event.sym == keys.LOG_SCROLL_DOWN:
-        +                    MessageLog.scroll_down()
-        +                    return None
+        +        if key == keys.LOG_SCROLL_DOWN:
+        +            MessageLog.scroll_down()
+        +            return None
         +
-                         return self.event_keydown(event)
+                 if key in keys.MOVE_KEYS:
         ```
 
 3. **Entity details**:

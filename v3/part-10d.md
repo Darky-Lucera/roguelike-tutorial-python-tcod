@@ -106,7 +106,7 @@ The game only reads this file and never writes it. If it does not exist, nothing
 
 ### Names for the commands
 
-The file uses names such as `move_up` and `pickup`. The game needs a table from those names to the commands. It also needs the list of every command that works during play, to find two of them that share a key. `HELP_SECTIONS` already groups exactly those commands, so the list flattens it. Add both to `game/data/keys.py`, after `TARGETING_HELP`:
+The file uses names such as `move_up` and `pickup`. The game needs a table from those names to the commands. It also needs the list of every command that works during play, to find two of them that share a key. `HELP_SECTIONS` already groups exactly those commands, so the list flattens it. Add both to `game/data/keys.py`, after `TARGETING_MODIFIERS`:
 
 ```python
 # Commands active during play: no two of them may share a key
@@ -178,6 +178,10 @@ def load_bindings(path: Path) -> None:
         logger.warning("Could not read %s, using the default keys: %s", path, ex)
         return
 
+    for name in data:
+        if name != "keys":
+            logger.warning("%s: %r is not inside [keys], ignored.", path, name)
+
     bindings = data.get("keys", {})
     if not isinstance(bindings, dict):
         logger.warning("%s: [keys] must be a table, using the default keys.", path)
@@ -207,7 +211,8 @@ It follows the rules from the Background section, one check at a time:
     - `errors="replace"` turns every byte that is not valid UTF-8 into the replacement character `�` instead of stopping. Such bytes appear when an editor saves an `ñ` or an `é` in another encoding. In a comment, the change does no harm; in a key name, `_parse_keys()` rejects it like any other bad name.
 
     If the file still cannot be read, or is not valid TOML, we warn and stop. Here we catch only those two errors, not every `Exception`, because they are the only ones a bad file can cause.
-- `data` is a plain dictionary. The `[keys]` table becomes `data["keys"]`, but a player could write `keys = 3` instead, so we check that it really is a dictionary.
+- `data` is a plain dictionary. The `[keys]` table becomes `data["keys"]`. Anything else in the file gets a warning: with a typo in the header, like `[key]`, every key would stay unchanged and the player would not know why.
+- A player could also write `keys = 3`, so we check that `data["keys"]` really is a dictionary.
 - Each entry is checked on its own. An unknown command or a bad key list skips that entry only; the others still apply.
 
 The line that does the real work is `command.syms = syms`. It changes the list **inside** the existing command object; it does not create a new command. That matters: `HELP_SECTIONS`, `MOVES`, and `COMMANDS` all hold references to the same objects, so they all see the new keys at once. If we created a new `Command` and assigned it to `keys.PICKUP`, those lists would still point to the old object with the old keys.
@@ -254,7 +259,7 @@ def _warn_about_shared_keys(path: Path) -> None:
 
 `_warn_about_shared_keys()` finds two in-game commands with the same key. `owners` remembers which command used each key first. `setdefault(sym, command)` stores `command` if the key is new, and returns whatever is stored: if that is a different command, the key is shared.
 
-It checks `GAME_COMMANDS` only. `Esc` belongs to `MAIN_MENU` during play, and to `QUIT` and `EXIT` on other screens; those are different contexts, so sharing a key between them is fine.
+It checks `GAME_COMMANDS` only. `Esc` belongs to `MAIN_MENU` during play, and to `QUIT` and `EXIT` on other screens; those are different contexts, so sharing a key between them is fine. This works because every screen reads only its own keys: the message log, for example, scrolls only during play. Inside one screen a clash is still possible, and nothing warns about it: the inventory selects items with letters (and with numbers from Part 13b), and it checks `exit` first. So do not give `exit` a letter or a number.
 
 ### Load the keys at startup
 
@@ -391,9 +396,9 @@ And call `load_bindings()` at the start of `main()`:
         "Message log": [LOG_SCROLL_UP, LOG_SCROLL_DOWN],
     }
 
-    TARGETING_HELP = [
-        (SELECT.label,       SELECT.description),
-        (EXIT.label,         EXIT.description),
+    TARGETING_HELP = [SELECT, EXIT]
+
+    TARGETING_MODIFIERS = [
         ("[ Shift ] + move", "Move the cursor 5 tiles"),
         ("[ Ctrl ] + move",  "Move the cursor 10 tiles"),
     ]
@@ -449,6 +454,10 @@ And call `load_bindings()` at the start of `main()`:
         except (OSError, tomllib.TOMLDecodeError) as ex:
             logger.warning("Could not read %s, using the default keys: %s", path, ex)
             return
+
+        for name in data:
+            if name != "keys":
+                logger.warning("%s: %r is not inside [keys], ignored.", path, name)
 
         bindings = data.get("keys", {})
         if not isinstance(bindings, dict):
@@ -516,6 +525,7 @@ Run the game with `uv run main.py` (or `python main.py`):
 - [ ] Without a `keys.toml` file, the game plays exactly as in Part 10c
 - [ ] With a `keys.toml` file next to `main.py`, the new keys work, and the help screen shows them
 - [ ] A command that is not in the file keeps its default keys
+- [ ] With `quit = ["Q"]`, `Q` quits from the game-over screen, and its hint says `Press [ Q ] to quit`
 - [ ] A bad key file prints a warning in the terminal, and the game still starts
 - [ ] Two in-game commands with the same key print a warning
 

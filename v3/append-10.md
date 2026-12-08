@@ -395,7 +395,7 @@ The classes above are a starting excerpt, enough to see the shape of the pattern
 
         HEALTH_FULL                  = "Your health is already full"
         BACKPACK_FULL                = "Your backpack cannot grow any larger"
-        NO_ENEMY_CLOSE_ENOUGH        = "No enemy is close enough to strike"
+        NO_ENEMY_IN_SIGHT            = "No enemy in sight to strike"
         NEED_TARGET                  = "You need to select a target"
         MUST_SELECT_ENEMY            = "You must select an enemy to target"
         CANNOT_TARGET_UNSEEN         = "You cannot target an area you cannot see"
@@ -535,7 +535,7 @@ The classes above are a starting excerpt, enough to see the shape of the pattern
 
         HEALTH_FULL                  = "Ya tienes la salud al máximo"
         BACKPACK_FULL                = "Tu mochila no puede crecer más"
-        NO_ENEMY_CLOSE_ENOUGH        = "No hay ningún enemigo lo bastante cerca"
+        NO_ENEMY_IN_SIGHT            = "No hay ningún enemigo a la vista"
         NEED_TARGET                  = "Tienes que elegir un objetivo"
         MUST_SELECT_ENEMY            = "Tienes que elegir un enemigo como objetivo"
         CANNOT_TARGET_UNSEEN         = "No puedes apuntar a una zona que no ves"
@@ -906,11 +906,12 @@ The old code built the message in two pieces: a shared prefix such as `f"{attack
          attack_color,
      )
 
+ target_hp = target.fighter.hp  # Part-12. Exercise 2: New monster: Ghoul
  target.fighter.take_damage(damage, attacker=self.entity)
 
  # Part-12. Exercise 2: New monster: Ghoul
  if self.lifesteal > 0:
-     drained_life = damage * self.lifesteal
+     drained_life = min(damage, target_hp) * self.lifesteal
      self.heal(drained_life)
 ```
 
@@ -957,8 +958,8 @@ Two call sites are not a plain string swap. `SingleRangedTargetingAction` and `A
 HUD code already builds strings from live numbers, so only the labels move, in `game/hud.py`:
 
 ```diff
--hp_text = f"HP: {int(current_value)}/{int(maximum_value)}"
-+hp_text = f"{Messages.current.HUD_HP}: {int(current_value)}/{int(maximum_value)}"
+-hp_text = f"HP: {math.ceil(current_value)}/{math.ceil(maximum_value)}"
++hp_text = f"{Messages.current.HUD_HP}: {math.ceil(current_value)}/{math.ceil(maximum_value)}"
 ```
 
 ```diff
@@ -1087,7 +1088,7 @@ Every remaining place that prints or raises text follows one of the shapes alrea
     | `entities/components/consumable.py` | "You consume the {name}, and recover {amount:.1f} HP!" | `HEALING_POTION_USED` |
     | `entities/components/consumable.py` | "Your backpack cannot grow any larger." | `BACKPACK_FULL` |
     | `entities/components/consumable.py` | "Your backpack grows by {amount} slots." | `BACKPACK_GROWS` |
-    | `entities/components/consumable.py` | "No enemy is close enough to strike." | `NO_ENEMY_CLOSE_ENOUGH` |
+    | `entities/components/consumable.py` | "No enemy in sight to strike." | `NO_ENEMY_IN_SIGHT` |
     | `entities/components/consumable.py` | "Select an enemy." (confusion scroll prompt) | `SELECT_ENEMY` |
     | `entities/components/consumable.py` | "You need to select a target" (confusion, fireball, drain) | `NEED_TARGET` |
     | `entities/components/consumable.py` | "You must select an enemy to target." (confusion, drain) | `MUST_SELECT_ENEMY` |

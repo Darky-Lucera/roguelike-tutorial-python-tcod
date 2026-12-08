@@ -29,7 +29,7 @@ The two most common designs are a flat cost per level and an accelerating one.
 
 ![Linear XP: each level costs roughly the same](images/xp_cost_level_lin.png)
 
-A **flat (linear) cost** means the player always knows how many fights to expect before
+A **flat cost** (the same XP for every level, so the total XP grows in a straight line) means the player always knows how many fights to expect before
 leveling up. Progress feels steady and predictable, but a new level stops feeling
 special.
 
@@ -371,7 +371,7 @@ Then replace the existing `die()` method:
         else:
             death_message = f"The {self.entity.name} is dead!"
             death_message_color = colors.ENEMY_DEATH
-            if attacker is not None:
+            if attacker is not None and attacker.ai is None:
                 leveled_up = attacker.level.add_xp(self.entity.level.xp_given)
 
         MessageLog.add_message(death_message, death_message_color)
@@ -386,7 +386,7 @@ Then replace the existing `die()` method:
         self.entity.render_order    = RenderOrder.CORPSE
 ```
 
-Only enemies award XP: when the player dies, nobody gains anything. `leveled_up` remembers whether this kill crossed the threshold, so the XP message can come after the death message and the log reads in order: first the enemy dies, then you feel your experience grow.
+Only enemies award XP, and only the player earns it. `attacker.ai is None` is the same player test that chooses the death message: a confused orc can kill another monster, and that kill must not level up the orc or print the XP message. When the player dies, nobody gains anything. `leveled_up` remembers whether this kill crossed the threshold, so the XP message can come after the death message and the log reads in order: first the enemy dies, then you feel your experience grow.
 
 `die()` only adds the XP. The level-up screen appears later, after the enemy turns; we add that check in the LevelUpState section.
 
@@ -575,15 +575,23 @@ The dimming and the drop shadow come straight from Part 7: `// 2` halves every c
             MessageLog.add_message("Invalid entry.", colors.INVALID)
             return None
 
+        if player.level.requires_level_up:
+            return None
+
         return MainGameState(self.engine)
 ```
 
+One kill can give enough XP for two levels. After each choice, if another level is still waiting, `event_keydown` returns `None` and the menu stays open for the next choice. `on_render` reads the stats again on every frame, so the menu shows the new values.
+
 ### Triggering the modal
 
-Trigger the modal from `GameState.handle_events()` after `update_fov()`:
+Trigger the modal from `GameState.handle_events()`, after the death check:
 
 ```diff
-             self.engine.update_fov()
+             if not self.engine.player.is_alive:
+                 new_state = GameOverState(self.engine)
+                 new_state.on_enter()
+                 return new_state
 
 +            if self.engine.player.level.requires_level_up:
 +                return LevelUpState(self.engine)
@@ -889,6 +897,8 @@ The next parts assume you did these exercises. Try each one on your own first. I
     Aim for exploration being clearly worth more than rushing. With the numbers below, exploration alone gives double the descent reward at every depth, and fully exploring a floor before descending gives triple the XP of descending immediately.
 
     Be careful with what counts as explored. The map's `explored` array works only while `FADING_MEMORY` is `False`. With the fading memory from Part 4 Exercise 4 turned on, `explored` holds only the tiles the player still remembers, so the explored share goes down again as the memory fades, and the last milestones are almost never reached. Either set `FADING_MEMORY = False`, or keep a separate array of the tiles the player has really seen.
+
+    Test it with a new game. A save from before this exercise has no `seen` array and no milestone flags, so loading it would fail.
 
     ??? note "Reference implementation"
         Constants in `game/data/config.py`:

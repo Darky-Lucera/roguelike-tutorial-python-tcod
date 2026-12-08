@@ -83,7 +83,7 @@ ANIMATION_STAGGER        = 0.05    # seconds between the starts of two animation
 ANIMATION_DURATION_SCALE = 1.0     # 0.0 resolves every animation at once
 ```
 
-`FRAME_TIME` is how often the loop draws a frame while something moves. It has nothing to do with how long an animation lasts: that comes from the next three constants, and `ANIMATION_DURATION_SCALE` multiplies all of them. These are constants, not a menu option; a player who wants faster animations edits one number.
+`FRAME_TIME` is the longest the loop waits for an event before it draws the next frame while something moves. The real gap between frames can be shorter (a key press ends the wait) or longer (drawing takes time), which is why the animations measure real time instead of counting frames. It has nothing to do with how long an animation lasts: that comes from the next three constants, and `ANIMATION_DURATION_SCALE` multiplies all of them. These are constants, not a menu option; a player who wants faster animations edits one number.
 
 A projectile is drawn with one glyph. The lightning bolt (and the arrows of Part 13e) use a glyph that follows the direction of each step. Add them to `game/data/sprites.py`:
 
@@ -113,6 +113,7 @@ Create `game/animations.py`. Every animation has the same life: it waits for its
 ```python
 from __future__ import annotations
 
+import math
 from collections.abc import Callable
 from typing import TYPE_CHECKING, ClassVar
 
@@ -130,15 +131,19 @@ class Animation:
     """A short visual effect. When it ends, it calls on_finish."""
 
     def __init__(self, duration: float, on_finish: Callable[[], None] | None = None) -> None:
-        self.duration  = duration * config.ANIMATION_DURATION_SCALE
+        self.duration  = duration
         self.on_finish = on_finish
         self.delay     = 0.0
         self.elapsed   = 0.0
-        self.finished  = False
+        self.visible   = True
 
     @property
     def started(self) -> bool:
         return self.elapsed >= self.delay
+
+    @property
+    def time_left(self) -> float:
+        return max(0.0, self.delay + self.duration - self.elapsed)
 
     @property
     def progress(self) -> float:
@@ -148,16 +153,7 @@ class Animation:
 
         return min(1.0, max(0.0, (self.elapsed - self.delay) / self.duration))
 
-    def update(self, delta_time: float) -> None:
-        self.elapsed += delta_time
-        if self.elapsed >= self.delay + self.duration:
-            self.finish()
-
     def finish(self) -> None:
-        if self.finished:
-            return
-
-        self.finished = True
         if self.on_finish is not None:
             self.on_finish()
 
@@ -170,10 +166,11 @@ class Animation:
 
 The attributes describe the life of the animation:
 
-- `elapsed` counts the seconds since the animation was added. `update()` adds the delta time of each frame to it.
-- `delay` is how long the animation waits before it starts. It is `0.0` here; the list of animations sets it later in this part.
+- `elapsed` counts the seconds since the animation was added. The list of animations, later in this part, moves it forward on every frame.
+- `delay` is how long the animation waits before it starts. The list of animations sets it, and also `visible`: whether the player can see the animation.
+- `time_left` is the time until the animation ends. The list uses it to find the animation that ends first.
 - `progress` turns the time into a number from `0.0` to `1.0`. The subclasses only use `progress`, so they never deal with seconds or delays.
-- `finish()` runs `on_finish` exactly once. The check at the top matters later, when the window closes and the game finishes every animation by force.
+- `finish()` runs `on_finish`. The list calls it once, when the animation ends.
 
 `on_finish` has the type `Callable[[], None]`: a function that takes no arguments and returns nothing. It is the same idea as the targeting callbacks of Part 9a, which receive a position and return an action. Here the callback receives nothing, because it already knows its target when it is created.
 
@@ -266,52 +263,70 @@ class Animations:
 
     @classmethod
     def add(cls, animation: Animation, game_map: GameMap) -> None:
-        if animation.is_visible(game_map):
-            waiting = sum(1 for other in cls.playing if not other.finished)
-            animation.delay = waiting * config.ANIMATION_STAGGER * config.ANIMATION_DURATION_SCALE
-        else:
-            animation.duration = 0.0
-
+        animation.visible = animation.is_visible(game_map)
+        animation.delay   = len(cls.playing) * config.ANIMATION_STAGGER
         cls.playing.append(animation)
 
     @classmethod
     def update(cls, delta_time: float) -> None:
-        # on_finish can add animations to the list, so loop over a copy
-        for animation in list(cls.playing):
-            animation.update(delta_time)
+        if config.ANIMATION_DURATION_SCALE <= 0.0:
+            time_budget = math.inf
+        else:
+            time_budget = delta_time / config.ANIMATION_DURATION_SCALE
 
-        cls.playing = [animation for animation in cls.playing if not animation.finished]
+        while cls.playing:
+            # min() returns the first of equal values, so ties end in the order they were added
+            next_to_end = min(cls.playing, key=lambda animation: animation.time_left)
+            step = next_to_end.time_left
+            # Time that nobody can see costs no real time
+            if any(animation.visible for animation in cls.playing):
+                if step > time_budget:
+                    for animation in cls.playing:
+                        animation.elapsed += time_budget
+                    return
+                time_budget -= step
+
+            for animation in cls.playing:
+                animation.elapsed += step
+
+            cls.playing.remove(next_to_end)
+            next_to_end.finish()
 
     @classmethod
     def finish_all(cls) -> None:
-        while cls.playing:
-            for animation in list(cls.playing):
-                animation.finish()
-
-            cls.playing = [animation for animation in cls.playing if not animation.finished]
+        cls.update(math.inf)
 
     @classmethod
     def render(cls, console: Console, game_map: GameMap) -> None:
         for animation in cls.playing:
-            if animation.started and not animation.finished:
+            if animation.visible and animation.started:
                 animation.render(console, game_map)
 ```
 
 `Animations` is a static class with its state at class level, like `MessageLog` since Part 7, and for one more reason here. Part 10b saves the active state with `pickle`, and everything that the state can reach ends up in the save file. The callbacks of the animations are lambdas, and Part 10b showed that `pickle` cannot save lambdas. A class attribute is not reachable from any state, so the list never goes into a save file.
 
-`add()` decides two things:
+`add()` sets two things:
 
 - **When the animation starts.** Each new animation waits `ANIMATION_STAGGER` seconds more than the one before it. Animations that start together play at the same time, but you can still tell them apart.
-- **Whether it plays at all.** An animation the player cannot see gets a duration of zero. It still goes into the list, and it still ends at the same point of the turn as a visible one.
+- **Whether the player can see it.** `render()` only draws the visible animations. An invisible one still goes into the list with its full duration, so it ends at the same moment of the turn as if you could see it.
 
 !!! warning "Never call `on_finish` from `add()`"
     For an invisible animation, it is tempting to skip the list and call `on_finish` at once. Do not do it.
 
     In Part 13e, an archer outside your view shoots at you during the enemy turns. If its arrow applied its damage at once, it would hit you in the middle of the enemy loop, and the enemies after it would see a different game. With the rule "every animation goes into the list", every effect lands at the same point of the turn, whether you see it or not. It is also what makes `ANIMATION_DURATION_SCALE = 0.0` safe: faster animations, or no animations, never change the rules.
 
-`update()` loops over a copy of the list. A callback can add a new animation when it runs (in Part 13d, the lightning bolt adds a flash when it arrives), and adding to a list while a `for` loop walks it can skip or repeat items. The new animation still goes into the real list, and the next frame updates it.
+`update()` does not add the delta time to every animation in one go. It moves the time forward to the animation that ends first, calls its `on_finish`, and repeats until the time of the frame (the **time budget**) runs out. So each effect lands when its animation ends on the screen, in the same order on every computer.
 
-`finish_all()` ends every animation at once, including the ones that the callbacks add while it runs; that is why it loops until the list is empty. It is for the window closing in the middle of an animation, at the end of this part.
+The simple version, "add the delta time to every animation, then finish the ones that ended", would let the frames decide the order. Picture two arrows: a long one that starts first, and a short one that starts a moment later and lands first. With short frames, the short arrow ends first. With one long frame (a slow computer, or the window closing), both end in the same frame and finish in list order: the long arrow first. With 1 HP left, the frame rate would decide which archer kills you.
+
+A few details:
+
+- `min()` returns the first of equal values, so animations that end together run their callbacks in the order they were added.
+- A callback can add a new animation (in Part 13d, the lightning bolt adds a flash when it arrives). It goes into the list, and the `while` loop sees it at once.
+- `ANIMATION_DURATION_SCALE` divides the time budget instead of changing the durations. With `2.0`, the time runs half as fast. With `0.0`, the budget has no limit, and everything ends in one call, in the same order.
+- When no visible animation is left, a step costs nothing from the budget, so the player never waits for an animation they cannot see. If invisible animations had a duration of zero instead, an arrow from outside your view would always land first.
+
+`finish_all()` is `update()` with no time limit. It ends every animation, including the ones that the callbacks add while it runs, in the same order as when they play. It is for the window closing in the middle of an animation, at the end of this part.
 
 ---
 
@@ -411,16 +426,16 @@ Then replace the end of `handle_events()`:
 -            if self.engine.player.is_alive:
 -                self.engine.handle_enemy_turns()
 -
--            if not self.engine.player.is_alive:
--                new_state = GameOverState(self.engine)
--                new_state.on_enter()
--                return new_state
--
 -            # Part-4. Exercise 4: Fading memory
 -            if self.engine.fading_memory:
 -                self.engine.update_memory()
 -
 -            self.engine.update_fov()
+-
+-            if not self.engine.player.is_alive:
+-                new_state = GameOverState(self.engine)
+-                new_state.on_enter()
+-                return new_state
 -
 -            if self.engine.player.level.requires_level_up:
 -                return LevelUpState(self.engine)
@@ -437,6 +452,8 @@ The removed lines do not go away; they move into new methods. Add these three me
 ```python
     def play_animations(self, then: Callable[[], BaseGameState]) -> BaseGameState:
         """Play the pending animations, if any, and then call `then`."""
+        # End now what needs no real time, so a key pressed right after the action is not lost
+        Animations.update(0.0)
         if Animations.playing:
             return AnimationState(self.engine, on_done=then)
 
@@ -449,16 +466,16 @@ The removed lines do not go away; they move into new methods. Add these three me
         return self.play_animations(then=self.finish_turn)
 
     def finish_turn(self) -> BaseGameState:
-        if not self.engine.player.is_alive:
-            new_state = GameOverState(self.engine)
-            new_state.on_enter()
-            return new_state
-
         # Part-4. Exercise 4: Fading memory
         if self.engine.fading_memory:
             self.engine.update_memory()
 
         self.engine.update_fov()
+
+        if not self.engine.player.is_alive:
+            new_state = GameOverState(self.engine)
+            new_state.on_enter()
+            return new_state
 
         if self.engine.player.level.requires_level_up:
             return LevelUpState(self.engine)
@@ -470,6 +487,8 @@ The removed lines do not go away; they move into new methods. Add these three me
 ```
 
 Read the three methods as the diagram from the Background: player action, animations, enemy turns, animations, end of the turn. `play_animations()` is the step in the middle. If there is nothing to play, it calls the next step at once, and the turn runs exactly as before. If there is something to play, it returns an `AnimationState` and gives it the next step to call when the animations end.
+
+Its first line calls `update()` with no time at all. That ends every animation that needs no real time: all of them when `ANIMATION_DURATION_SCALE` is `0.0`, and the ones that nobody can see. Without that line, the game would still pass through `AnimationState` for one frame, and `AnimationState` ignores keys (you will see why below). Read a scroll and press another key quickly: `tcod.event.wait()` can return both keys together, and the second one would be lost, even though nothing animates.
 
 The order of the checks stays the same. `run_enemy_turns()` keeps the `is_alive` guard: the player can die from their own fireball, and then the enemies must not act. The death check stays in `finish_turn()`, after every animation, so "You died!" never appears while an effect is still on its way.
 
@@ -554,9 +573,9 @@ Then change `LightningDamageConsumable.activate()`. The search for a target stay
 -            self.consume()
 -
 -        else:
--            raise Impossible("No enemy is close enough to strike.")
+-            raise Impossible("No enemy in sight to strike.")
 +        if target is None:
-+            raise Impossible("No enemy is close enough to strike.")
++            raise Impossible("No enemy in sight to strike.")
 +
 +        self.consume()
 +        Animations.add(
@@ -586,9 +605,9 @@ Then change `LightningDamageConsumable.activate()`. The search for a target stay
 The `is_alive` guard at the top of `strike()` matters for every effect that arrives late. The target was alive when the spell started, but it may be dead when the effect arrives: in Part 13e, two arrows can fly at the same monster in the same turn. The animation still plays to the end, even over a corpse. What must not happen twice is `take_damage()`: it calls `die()` every time the hit points reach zero, so a second hit would log a second death message and give the XP a second time.
 
 !!! tip "Run it now"
-    If you run the game now, read a lightning scroll with an orc in sight. A yellow line grows from you to the orc, and only when it arrives does the message log show the strike and the damage. The orc acts after the bolt, never during it. Try pressing keys while the animation plays: nothing happens. Read a second scroll if you have one, and watch the order again: bolt, message, enemy turn.
+    If you run the game now, read a lightning scroll with two enemies in sight. A yellow line grows from you to the nearest one, and only when it arrives does the message log show the strike and the damage. The bolt kills most monsters at once; the other enemy acts after the bolt, never during it. Try pressing keys while the animation plays: nothing happens. Read a second scroll if you have one, and watch the order again: bolt, message, enemy turn.
 
-    The orc's tile does not change when the bolt hits it; Part 13d makes the hit visible.
+    The target's tile does not change when the bolt hits it; Part 13d makes the hit visible.
 
 ---
 
@@ -618,11 +637,14 @@ In `main.py`, import `AnimationState`:
 
 ```diff
  from game.game_states import (
+     ActionModalState,
 +    AnimationState,
      BaseGameState,
      GameOverState,
      GameState,
+     MainGameState,
      MainMenuState,
+     PopupMessageState,
  )
 ```
 
@@ -633,7 +655,7 @@ And finish the turn before `save_game()` checks the state:
 +    if isinstance(state, AnimationState):
 +        state = state.finish_now()
 +
-     if isinstance(state, GameState) and not isinstance(state, GameOverState):
+     while isinstance(state, PopupMessageState):
 ```
 
 If a pending effect kills the player (your own fireball can do it, once Part 13d animates it), `finish_now()` returns a `GameOverState`. Its `on_enter()` deletes the save file, and `save_game()` does not write a new one, exactly as if the player had watched the animation to the end.
@@ -646,7 +668,7 @@ Run the game with `uv run main.py` (or `python main.py`):
 
 - [ ] Without scrolls, the game plays as at the end of Part 13b, and every key acts at once
 - [ ] A lightning scroll draws a line to the nearest visible enemy, and the message and the damage come after the line arrives
-- [ ] A lightning scroll with no enemy in sight shows "No enemy is close enough to strike." and the scroll stays in the inventory
+- [ ] A lightning scroll with no enemy in sight shows "No enemy in sight to strike." and the scroll stays in the inventory
 - [ ] The fireball and confusion scrolls work at once, as in Part 13b
 - [ ] Keys pressed during an animation do nothing
 - [ ] The enemies act after the animation, never during it

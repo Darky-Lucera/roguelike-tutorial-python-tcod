@@ -91,7 +91,17 @@ Update the `GameMap` import in `game/engine.py`. It moves below the other `game`
 +from game.map.game_map import GameMap
 ```
 
-`main.py` still imports the old path at this point, so do not run the game yet: it would fail with `ModuleNotFoundError: No module named 'game.game_map'`. That is expected; we replace `main.py` entirely near the end of this part.
+Make the same change in `main.py`:
+
+```diff
+ from game.entity import Entity
+-from game.game_map import GameMap
+ from game.input_handlers import EventHandler
++from game.map.game_map import GameMap
+```
+
+!!! tip "Run it now"
+    If you run the game now, you should see the same test map as at the end of Part 2. Moving files should change nothing on screen, and it is a good habit to check that before you build on top of the move.
 
 ---
 
@@ -300,6 +310,8 @@ The algorithm in plain language:
 
 `max_rooms` is the maximum number of rooms we want to keep, not the number of placement attempts. Since many attempts are rejected because they overlap existing rooms, we give the generator extra chances with `max_room_attempts`. The loop stops early once enough rooms have been placed.
 
+`any()` returns `True` as soon as one item in the sequence is true, and `False` if none is. With no rooms placed yet, there is nothing to overlap, so `any()` returns `False` and the first room is always accepted.
+
 !!! tip "Tweaking the dungeon"
     The three parameters `max_rooms`, `room_min_size`, and `room_max_size` control how the dungeon looks. More rooms give a denser dungeon. Smaller rooms give more corridors and a more maze-like floor. Try different values once Part 3 works.
 
@@ -333,94 +345,69 @@ The generator digs floors out of a solid wall map. Update `game/map/game_map.py`
 
 ## Wiring it into main.py
 
-Update `main.py` to call `generate_dungeon`:
+Update `main.py` to call `generate_dungeon`. The window setup and the end of the file do not change:
 
-```python
-from __future__ import annotations
-
-from pathlib import Path
-
-import tcod
-
-from game.engine import Engine
-from game.entity import Entity
-from game.input_handlers import EventHandler
-from game.map.map_generator import generate_dungeon
+```diff
+ from game.engine import Engine
+ from game.entity import Entity
+ from game.input_handlers import EventHandler
+-from game.map.game_map import GameMap
++from game.map.map_generator import generate_dungeon
 
 
-def main() -> None:
-    screen_width  = 80
-    screen_height = 50
+ def main() -> None:
+     screen_width  = 80
+     screen_height = 50
 
-    map_width  = 80
-    map_height = 44
+     map_width  = 80
+     map_height = 44
 
-    room_max_size = 12
-    room_min_size = 7
++    room_max_size = 12
++    room_min_size = 7
++
++    max_rooms = 30
++
+     tileset = tcod.tileset.load_tilesheet(
+```
 
-    max_rooms = 30
+Then replace the entities and the test map:
 
-    tileset = tcod.tileset.load_tilesheet(
-        Path(__file__).parent / "res" / "dejavu12x12_gs_tc.png",
-        32,
-        8,
-        tcod.tileset.CHARMAP_TCOD,
-    )
+```diff
+     player = Entity(
+-        x     = screen_width // 2,
+-        y     = screen_height // 2,
++        x     = 0,
++        y     = 0,
+         char  = "@",
+         color = (255, 255, 255),
++        name  = "Player",          # Part-2. Exercise 1: Add names to entities
+     )
+-    npc    = Entity(
+-        x     = screen_width // 2,
+-        y     = screen_height // 2 - 5,
+-        char  = "N",
+-        color = (255, 255, 0),
+-    )
+-
+-    entities = {npc, player}
 
-    event_handler = EventHandler()
+-    game_map = GameMap(map_width, map_height)
++    game_map = generate_dungeon(
++        max_rooms     = max_rooms,
++        room_min_size = room_min_size,
++        room_max_size = room_max_size,
++        map_width     = map_width,
++        map_height    = map_height,
++        player        = player,
++    )
 
-    player = Entity(
-        x     = 0,
-        y     = 0,
-        char  = "@",
-        color = (255, 255, 255),
-        name  = "Player",          # Part-2. Exercise 1: Add names to entities
-    )
-
-    game_map = generate_dungeon(
-        max_rooms     = max_rooms,
-        room_min_size = room_min_size,
-        room_max_size = room_max_size,
-        map_width     = map_width,
-        map_height    = map_height,
-        player        = player,
-    )
-
-    engine = Engine(
-        entities      = {player},
-        event_handler = event_handler,
-        game_map      = game_map,
-        player        = player,
-    )
-
-    title   = "Roguelike Tutorial"
-    version = "0.1.0"
-    app_id  = "com.tutorial.roguelike"
-
-    tcod.lib.SDL_SetAppMetadata(
-        title.encode("utf-8"),
-        version.encode("utf-8"),
-        app_id.encode("utf-8"),
-    )
-    tcod.lib.SDL_SetHint(
-        b"SDL_RENDER_SCALE_QUALITY",
-        b"0",   # Nearest pixel sampling
-    )
-
-    with tcod.context.new(
-        columns          = screen_width,
-        rows             = screen_height,
-        tileset          = tileset,
-        title            = title,
-        vsync            = True,
-        sdl_window_flags = tcod.context.SDL_WINDOW_ALLOW_HIGHDPI | tcod.context.SDL_WINDOW_RESIZABLE,
-    ) as context:
-        console = tcod.console.Console(screen_width, screen_height, order="F")
-        engine.run(context, console)
-
-
-if __name__ == "__main__":
-    main()
+     engine = Engine(
+-        entities      = entities,
++        entities      = {player},
+         event_handler = event_handler,
+         game_map      = game_map,
+         player        = player,
+     )
 ```
 
 Notice that the player starts at `(0, 0)`, a wall. `generate_dungeon` will move the player to the center of the first room before the game begins. We also removed the `npc` entity since it was just for demonstration.
@@ -502,7 +489,30 @@ The next parts assume you did these exercises. Try each one on your own first. I
 
 1. **Reproducible dungeons**:
 
-    Add a `seed` parameter to `generate_dungeon` and call `random.seed(seed)` at the top of the function. With a fixed seed, the dungeon is always the same. This is useful for debugging: if you find a problematic layout, record its seed to reproduce it.
+    Add a `seed` parameter to `generate_dungeon` and call `random.seed(seed)` at the top of the function. Then pass a seed from the `generate_dungeon` call in `main.py`. With a fixed seed, the dungeon is always the same. This is useful for debugging: if you find a problematic layout, record its seed to reproduce it.
+
+    Run the game twice with the same seed and check that you get the same dungeon. Then change the number and run it again.
+
+    ??? note "Reference: the two changes"
+        In `game/map/map_generator.py`:
+
+        ```diff
+             player: Entity,
+        +    seed: int,
+         ) -> GameMap:
+             """Generate a new dungeon map and place the player."""
+        +    # Part-3. Exercise 1: Reproducible dungeons
+        +    random.seed(seed)
+        +
+        ```
+
+        In `main.py`:
+
+        ```diff
+                 player        = player,
+        +        seed          = 12345,  # Part-3. Exercise 1: Reproducible dungeons
+             )
+        ```
 
     `random.seed(seed)` reseeds Python's shared, global random generator. It affects every other part of the program that calls `random` after this point, not just dungeon generation. Part 4 introduces a safer pattern: a `random.Random(seed)` instance owned by the generator itself, so seeding the dungeon does not also make unrelated systems repeat the same results.
 

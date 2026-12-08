@@ -100,7 +100,7 @@ The four per-room constants from Part 5 turn into floor-keyed tables. Update `ga
 +MAX_ITEMS_BY_FLOOR    = [(1, 1), (4, 2)]
 ```
 
-The minimum tables keep their old behavior (always 0), but now they can scale too: change `MIN_MONSTERS_BY_FLOOR` to `[(1, 0), (6, 1)]` and every room from floor 6 onward is guaranteed at least one monster. Empty rooms, the safe places to rest, disappear just when the dungeon gets dangerous.
+The minimum tables keep their old behavior (always 0), but now they can scale too: change `MIN_MONSTERS_BY_FLOOR` to `[(1, 0), (6, 1)]` and from floor 6 onward every room tries to place at least one monster. It is an attempt, not a promise: the first room still gets none, and a monster that lands on an occupied tile is skipped. Even so, empty rooms, the safe places to rest, become rare just when the dungeon gets dangerous.
 
 ---
 
@@ -191,7 +191,7 @@ And `item_chances`:
 +# Spawn weights by floor: (floor_minimum, weight), sorted by floor
 +item_chances = {
 +    health_potion:    [(1, 35)],
-+    chest:            [(1, 25)],   # Part-5. Exercise 3: Chest
++    chest:            [(1, 25)],
 +    confusion_scroll: [(2, 10)],
 +    mapping_scroll:   [(3, 10)],   # Part-9. Exercise 1: Scroll of mapping
 +    backpack_scroll:  [(3, 10)],   # Part-8. Exercise 2: Backpack growing scroll
@@ -205,7 +205,7 @@ And `item_chances`:
 Floor 1 now offers only potions and chests. New scrolls then arrive about one floor at a time, weakest and most general first: crowd control from floor 2, utility from floor 3, the first attack scroll on floor 4, and the Fireball saved for floor 7. Some weights change too (the chest drops from 60 to 25, the potion from 40 to 35). Scrolls join the pool floor by floor, so the early-game entries no longer need to fill most of the table.
 
 !!! info "Items from earlier exercises"
-    The chest comes from Part 5 Exercise 3 (via Part 8), the backpack scroll from Part 8 Exercise 2, and the mapping, drain and teleport scrolls from Part 9 Exercises 1-3. If you skipped any of them, omit that line: the table works with any subset of entries.
+    The backpack scroll comes from Part 8 Exercise 2, and the mapping, drain and teleport scrolls from Part 9 Exercises 1-3. If you skipped any of them, omit that line: the table works with any subset of entries.
 
 !!! question "Why not put the weight tables in `config.py`?"
     They cannot move there. The tables need the templates, and `factories.py` already imports `config.py`, so an import in the other direction would create a circular import.
@@ -337,7 +337,6 @@ The min/max parameters are gone: counts now come from the config tables, scaled 
      room_max_size: int,
      map_width: int,
      map_height: int,
--    # Part-5. Exercise 1: Minimum monsters per room
 -    min_monsters_per_room: int,
 -    max_monsters_per_room: int,
 -    min_items_per_room: int,
@@ -439,7 +438,7 @@ Remove the four limits from `game/game_world.py`:
 
 The other arguments keep their values; only their `=` signs move to the new, shorter column. The `self.floors.append(...)` line stays exactly where it is: floor persistence from Part 11 is not affected by any of this.
 
-Finally, remove the four arguments from `new_game()` in `game/setup_game.py`, and realign the rest in the same way. The Part 5 Exercise 1 comment goes with them, because that exercise's per-room limits now live in `config.py`:
+Finally, remove the four arguments from `new_game()` in `game/setup_game.py`, and realign the rest in the same way:
 
 ```diff
      engine.game_world = GameWorld(
@@ -449,18 +448,18 @@ Finally, remove the four arguments from `new_game()` in `game/setup_game.py`, an
 -        room_max_size         = config.ROOM_MAX_SIZE,
 -        map_width             = config.MAP_WIDTH,
 -        map_height            = config.MAP_HEIGHT,
--        min_monsters_per_room = config.MIN_MONSTERS_PER_ROOM,  # Part-5. Exercise 1: Minimum monsters per room
+-        min_monsters_per_room = config.MIN_MONSTERS_PER_ROOM,
 -        max_monsters_per_room = config.MAX_MONSTERS_PER_ROOM,
 -        min_items_per_room    = config.MIN_ITEMS_PER_ROOM,
 -        max_items_per_room    = config.MAX_ITEMS_PER_ROOM,
--        seed                  = seed,    # Part-3. Exercise 1: Reproducible dungeons
+-        seed                  = seed,
 +        engine        = engine,
 +        max_rooms     = config.MAX_ROOMS,
 +        room_min_size = config.ROOM_MIN_SIZE,
 +        room_max_size = config.ROOM_MAX_SIZE,
 +        map_width     = config.MAP_WIDTH,
 +        map_height    = config.MAP_HEIGHT,
-+        seed          = seed,  # Part-3. Exercise 1: Reproducible dungeons
++        seed          = seed,
      )
 ```
 
@@ -508,10 +507,10 @@ Run the game multiple times with `uv run main.py` (or `python main.py`) and desc
 
 - [ ] Floor 1: mostly trolls with the occasional orc; at most 2 monsters and 1 item per room; only potions and chests on the ground
 - [ ] Floor 2: confusion scrolls join the item pool
-- [ ] Floor 3: orcs show up more often than on floor 1; backpack and mapping scrolls join the item pool
-- [ ] Floor 4: up to 3 monsters and 2 items per room; drain scrolls appear
+- [ ] Floor 3: orcs show up more often than on floor 1; backpack and mapping scrolls join the item pool (if you did those exercises)
+- [ ] Floor 4: up to 3 monsters and 2 items per room; drain scrolls appear (if you did that exercise)
 - [ ] Floor 5: lightning scrolls appear
-- [ ] Floor 6: up to 5 monsters per room; ogres begin to appear; teleport scrolls appear
+- [ ] Floor 6: up to 5 monsters per room; ogres begin to appear; teleport scrolls appear (if you did that exercise)
 - [ ] Floor 7+: orcs lead the mix; fireball scrolls appear; combat is noticeably harder
 - [ ] Revisiting a floor through the stairs still restores it exactly as you left it
 
@@ -617,6 +616,8 @@ The next parts assume you did these exercises. Try each one on your own first. I
                 for monster, table in factories.monster_chances.items()
                 if get_value_for_floor(table, current_floor) > 0
             ]
+            if not monsters_available:
+                return  # the spawn tables allow no monster on this floor
 
             near_stairs = [
                 (x, y)
@@ -656,13 +657,16 @@ The next parts assume you did these exercises. Try each one on your own first. I
 
         ```diff
          MessageLog.add_message(f"{attack_msg} for {damage:.1f} hit points.", attack_color)
+        +target_hp = target.fighter.hp  # Part-12. Exercise 2: New monster: Ghoul
          target.fighter.take_damage(damage, attacker=self.entity)
         +
         +# Part-12. Exercise 2: New monster: Ghoul
         +if self.lifesteal > 0:
-        +    drained_life = damage * self.lifesteal
+        +    drained_life = min(damage, target_hp) * self.lifesteal
         +    self.heal(drained_life)
         ```
+
+        As with the drain scroll, the heal comes from the HP the target really lost: a killing bite on an orc with 1 HP left heals only from that 1 HP. `target_hp` must be read before `take_damage()` changes it.
 
         Add the ghoul's glyph and color first, mirroring the ogre. In `game/data/sprites.py`:
 
@@ -887,7 +891,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
             path = self.get_path_to(engine, entity, *destination)
             if path:
                 dest_x, dest_y = path[0]
-                BumpAction(
+                MovementAction(
                     dx = dest_x - entity.x,
                     dy = dest_y - entity.y,
                 ).perform(engine, entity)

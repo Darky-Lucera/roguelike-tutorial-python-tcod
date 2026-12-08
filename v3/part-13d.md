@@ -8,7 +8,7 @@ In **Part 13c** the lightning bolt learned to fly, but its hit leaves no mark: t
 
 ## What You Will Build
 
-By the end of Part 13d, the lightning bolt flashes on its target before it does damage, and the fireball scroll sends a bolt of fire to the target tile, where it explodes in a disc of light. The confusion scroll throws a small dot, and its target flashes before it starts to stumble. Every melee hit flashes too: white on the monster you hit, red on you when a monster hits you. As in Part 13c, the damage, the messages, and the enemy turns come after the animations.
+By the end of Part 13d, the lightning bolt flashes on its target before it does damage, and the fireball scroll sends a bolt of fire to the target tile, where it explodes in a disc of light. The confusion scroll throws a small dot, and its target flashes before it starts to stumble. Every melee hit flashes too: white when you attack, red when a monster attacks. As in Part 13c, the scrolls apply their damage and their messages after the animations; a melee hit applies its damage at once, and the flash only shows it.
 
 ## Learning goals
 
@@ -157,7 +157,7 @@ Both `render()` methods use the same formula: they mix the tile's own background
 
 `console.rgb["bg"][self.x, self.y]` is a numpy **view**: it does not copy the three color values, it points at them inside the console. Writing into it with `[:]` changes the console itself, the same in-place assignment that `update_fov()` has used since Part 4.
 
-The explosion takes its weights from `get_aoe_weights_in_radius` (Part 9b), the same array that the fireball uses for its damage. So the explosion has the same shape as the damage: strong in the center, weaker at the edge, and nothing behind a wall that stops the blast. Multiplying by `game_map.visible` removes the tiles the player cannot see; without it, the flash would show the shape of rooms the player has not explored yet.
+The explosion takes its weights from `get_aoe_weights_in_radius` (Part 9b), the same array that the fireball uses for its damage. So the explosion has the same shape as the damage: strong in the center, weaker at the edge, and nothing behind a wall that stops the blast. So in `render()`, `alpha` starts at the weight of each tile, not at `1.0` like the flash: full color where the fireball does full damage, less where it does less. Multiplying by `game_map.visible` removes the tiles the player cannot see; without it, the flash would show the shape of rooms the player has not explored yet.
 
 !!! tip "Broadcasting: `[..., np.newaxis]`"
     `alpha` has one value per tile, so its shape is `(width, height)`. The background has three values per tile (red, green, blue), so its shape is `(width, height, 3)`. Numpy cannot multiply those two shapes directly.
@@ -205,7 +205,7 @@ In `LightningDamageConsumable`, the bolt no longer calls `strike()` when it arri
      def strike(self, target: Actor, consumer: Actor) -> None:
 ```
 
-`flash()` runs while `Animations.update()` loops over its list, and it adds a new animation to that list. This is the case the copy in `update()` is for (Part 13c). The flash starts on the next frame.
+`flash()` runs inside `Animations.update()`, and it adds a new animation to the list. The `while` loop of `update()` sees it at once (Part 13c), so the flash starts the moment the bolt arrives.
 
 `strike()` does not change. Its `is_alive` guard still matters: the target was alive when the bolt left, and the flash only makes the wait longer.
 
@@ -302,7 +302,7 @@ Like `flash()` for the lightning, `explode()` adds its animation from inside a c
 `explode()` computes the weights again, from the center, instead of receiving them from `activate()`. The result is the same, because nothing changes the map while the fireball flies. But it keeps each step simple: `activate()` uses the weights to check, and `explode()` uses them to act, with the map as it is when the fireball arrives.
 
 !!! tip "Run it now"
-    If you run the game now, read a fireball scroll and select a group of monsters. An orange `*` flies from you to the target, the area flashes orange, strongest in the center, and then the damage messages appear. Select an empty area: the game says there are no targets, and you keep the scroll.
+    If you run the game now, read a fireball scroll and select a group of monsters. An orange `*` flies from you to the target, the area flashes orange, strongest in the center, and then the damage messages appear. Select an area with no actor in the highlight, not even you: the game says there are no targets, and you keep the scroll.
 
     For a harder test, stand next to the target tile. Your own fireball hurts you, as it always did since Part 9b. If it kills you, "You died!" appears only after the explosion ends.
 
@@ -322,11 +322,14 @@ In `ConfusionConsumable`, the checks at the start of `activate()` stay. The effe
 -            f"The eyes of the {target.name} look vacant, as it starts to stumble around!",
 -            colors.STATUS_EFFECT_APPLIED,
 -        )
--        target.ai = ConfusedEnemy(
--            entity          = target,
--            previous_ai     = target.ai,
--            turns_remaining = self.number_of_turns,
--        )
+-        if isinstance(target.ai, ConfusedEnemy):
+-            target.ai.turns_remaining = self.number_of_turns
+-        else:
+-            target.ai = ConfusedEnemy(
+-                entity          = target,
+-                previous_ai     = target.ai,
+-                turns_remaining = self.number_of_turns,
+-            )
 -        self.consume()
 +        self.consume()
 +        Animations.add(
@@ -359,11 +362,14 @@ In `ConfusionConsumable`, the checks at the start of `activate()` stay. The effe
 +            f"The eyes of the {target.name} look vacant, as it starts to stumble around!",
 +            colors.STATUS_EFFECT_APPLIED,
 +        )
-+        target.ai = ConfusedEnemy(
-+            entity          = target,
-+            previous_ai     = target.ai,
-+            turns_remaining = self.number_of_turns,
-+        )
++        if isinstance(target.ai, ConfusedEnemy):
++            target.ai.turns_remaining = self.number_of_turns
++        else:
++            target.ai = ConfusedEnemy(
++                entity          = target,
++                previous_ai     = target.ai,
++                turns_remaining = self.number_of_turns,
++            )
 ```
 
 The chain is the same as the lightning bolt's: `activate()` checks, consumes, and adds the projectile; `flash()` adds the flash when the dot arrives; `confuse()` applies the effect when the flash ends. `confuse()` has an `is_alive` guard for the same reason as `strike()`: confusing a corpse would give a dead body a new AI.
@@ -418,11 +424,11 @@ Run the game with `uv run main.py` (or `python main.py`):
 - [ ] A lightning scroll draws a line to the nearest visible enemy and flashes on it, and the message and the damage come after the flash
 - [ ] A fireball flies to the target as an orange `*`, the area flashes, and the damage messages come after the explosion
 - [ ] A confusion scroll throws a purple `.` at its target, the target flashes, and the confusion starts after the flash
-- [ ] A melee hit flashes white on the monster you hit, and red on you when a monster hits you
+- [ ] A melee hit flashes white when you attack and red when a monster attacks; count the hits in the message log
 - [ ] A fireball with no target in the radius shows "There are no targets in the radius." and the scroll stays in the inventory
 - [ ] With `ANIMATION_DURATION_SCALE = 0.0` in `config.py`, nothing animates, and every spell does the same damage, in the same order, as with animations
 - [ ] A fireball that kills you shows "You died!" only after the explosion
-- [ ] Close the window while a fireball flies, then continue the game: the damage was applied, and the turn is over
+- [ ] Close the window while a fireball flies (aim it so you survive), then continue the game: the damage was applied, and the turn is over. A higher `ANIMATION_DURATION_SCALE` gives you more time to close the window
 
 If all of this works, Part 13d is complete.
 

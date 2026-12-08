@@ -101,8 +101,6 @@ DEFAULT_CRITICAL_MULTIPLIER = 2.0
 
     `DEFAULT_CRITICAL_CHANCE` / `DEFAULT_CRITICAL_MULTIPLIER` belong to the Part 6 critical-hit exercise; if you skipped it your `Fighter` has no `critical_chance` / `critical_multiplier`, so leave these defined (they are harmless) and ignore the `fighter.py` change below.
 
-    `MIN_MONSTERS_PER_ROOM` reflects the Part 5 Exercise 1 minimum; if you skipped that exercise, your `generate_dungeon` has no `min_monsters_per_room` parameter, so drop that argument from the `new_game()` call below.
-
     `FADING_MEMORY` and `MEMORY_DURATION` belong to Part 4 Exercise 4. If you skipped it, leave them defined and drop the two matching arguments from the `new_game()` call below.
 
     If you did Part 4 Exercise 1 (Variable torch radius), your `main.py` passed `fov_radius = 10` to `Engine`. That value now lives in `config.py`: set `FOV_RADIUS = 10` to keep the same torch.
@@ -278,15 +276,6 @@ class GameState(BaseGameState):
                 action = self.event_mousebuttondown(event)  # pylint: disable=assignment-from-none
 
             case tcod.event.KeyDown():
-                # Part-7. Exercise 2: Scroll the message panel (for all GameStates)
-                if event.sym == keys.LOG_SCROLL_UP:
-                    MessageLog.scroll_up()
-                    return self
-
-                if event.sym == keys.LOG_SCROLL_DOWN:
-                    MessageLog.scroll_down()
-                    return self
-
                 action = self.event_keydown(event)  # pylint: disable=assignment-from-none
 
         if isinstance(action, BaseGameState):
@@ -319,14 +308,14 @@ class GameState(BaseGameState):
             if self.engine.player.is_alive:
                 self.engine.handle_enemy_turns()
 
-            if not self.engine.player.is_alive:
-                return GameOverState(self.engine)
-
             # Part-4. Exercise 4: Fading memory
             if self.engine.fading_memory:
                 self.engine.update_memory()
 
             self.engine.update_fov()
+
+            if not self.engine.player.is_alive:
+                return GameOverState(self.engine)
 
             if isinstance(self, ActionModalState):
                 return MainGameState(self.engine)
@@ -344,6 +333,8 @@ class GameState(BaseGameState):
 ```
 
 The lines marked `# Part-1. Exercise 3`, `# Part-4. Exercise 4`, and `# Part-7. Exercise 2` are the exercise code that Part 8b moved into this method. They stay in the same places; only the early exits change from `return` to `return self`, because the method now returns the next state. If you skipped one of those exercises, omit its lines.
+
+The death check comes after `update_fov()`. If the player died on the tile they just moved to, the game-over screen then shows the view from that tile, not from the one before.
 
 `handle_events` now checks `isinstance(action, BaseGameState)` before treating it as an `Action`. If a subclass's `event_keydown` returns a state (for example `InventoryUseState`), the method returns it immediately without running any game logic. The base `event_keydown` declaration uses `Action | BaseGameState | None` so subclasses can return either without a type mismatch.
 
@@ -423,7 +414,6 @@ def new_game() -> Engine:
     """Return a fresh engine for a brand-new game."""
     MessageLog.clear()
 
-    # Part-3. Exercise 1: Reproducible dungeons
     seed = int(os.environ.get("GAME_SEED", random.getrandbits(64)))
     print(f"Game seed: {seed}")
 
@@ -435,12 +425,12 @@ def new_game() -> Engine:
         room_max_size         = config.ROOM_MAX_SIZE,
         map_width             = config.MAP_WIDTH,
         map_height            = config.MAP_HEIGHT,
-        min_monsters_per_room = config.MIN_MONSTERS_PER_ROOM,  # Part-5. Exercise 1: Minimum monsters per room
+        min_monsters_per_room = config.MIN_MONSTERS_PER_ROOM,
         max_monsters_per_room = config.MAX_MONSTERS_PER_ROOM,
         min_items_per_room    = config.MIN_ITEMS_PER_ROOM,
         max_items_per_room    = config.MAX_ITEMS_PER_ROOM,
         player                = player,
-        seed                  = seed,    # Part-3. Exercise 1: Reproducible dungeons
+        seed                  = seed,
     )
 
     engine = Engine(
@@ -460,7 +450,7 @@ def new_game() -> Engine:
     return engine
 ```
 
-The map dimensions and spawn counts are now read from `config` rather than defined here. The seed line (`# Part-3. Exercise 1: Reproducible dungeons`) and the `seed = seed` argument are the Part 3 Exercise 1 carry-over: if you skipped that exercise your `generate_dungeon` has no `seed` parameter, so drop the seed computation and the `seed = seed` line.
+The map dimensions and spawn counts are now read from `config` rather than defined here.
 
 The `Engine(...)` arguments marked `# Part-4. Exercise 4` used to be literals in `main.py`; they move here with the rest of the game setup and now read their values from `config.py`. `fov_radius` is no longer passed: its default is `config.FOV_RADIUS` (see Step 1 above). If you skipped Exercise 4, create the engine with `Engine(game_map=game_map, player=player)`.
 
@@ -783,7 +773,7 @@ Run the game with `uv run main.py` (or `python main.py`):
 - [ ] `N` starts a new game
 - [ ] Moving, fighting, the inventory, the targeting cursors, and the log scroll work as in Part 9
 - [ ] `Esc` during play returns to the menu
-- [ ] `N` again starts a different dungeon, and the message log shows only the welcome message
+- [ ] `N` again starts a new game: the message log shows only the welcome message, and the dungeon is different (unless you set `GAME_SEED`)
 - [ ] `Esc` in the menu quits, and closing the window quits from any screen
 - [ ] Die in combat, the game-over screen appears, and `Esc` quits
 
