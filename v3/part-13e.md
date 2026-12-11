@@ -687,11 +687,11 @@ archer = Actor(
 
 # Spawn weights by floor: (floor_minimum, weight), sorted by floor
 monster_chances = {
-    troll:  [(1, 80), (6, 50), (10, 40)],
+    troll:  [(1, 80), (6, 50), (9, 40)],
     orc:    [(1, 10), (3, 20), (5, 40), (7, 60), (9, 80)],
     archer: [(3, 15), (6, 25)],
     ogre:   [(7,  15), (9,  30)],
-    ghoul:  [(6,  5), (8, 15), (10, 30)],  # Part-12. Exercise 2: New monster: Ghoul
+    ghoul:  [(6,  5), (8, 15), (9, 30)],  # Part-12. Exercise 2: New monster: Ghoul
 }
 ```
 

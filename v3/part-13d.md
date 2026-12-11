@@ -224,7 +224,7 @@ First, the checks. Today the fireball finds out that it hit nobody only at the e
          x, y = target_pos
 -        target_area = engine.game_map.get_aoe_weights_in_radius(x, y, self.radius)
 -        targets_hit = False
--        for actor in engine.game_map.actors:
+-        for actor in list(engine.game_map.actors):
 -            weight = float(target_area[actor.x, actor.y])
 -            if weight > 0.0:
 -                damage = self.damage * weight
@@ -283,7 +283,7 @@ Then add the two steps after `activate()`:
         )
 
     def burn(self, engine: Engine, weights: np.ndarray, consumer: Actor) -> None:
-        for actor in engine.game_map.actors:
+        for actor in list(engine.game_map.actors):
             weight = float(weights[actor.x, actor.y])
             if weight > 0.0:
                 damage = self.damage * weight
@@ -295,7 +295,7 @@ Then add the two steps after `activate()`:
                 actor.fighter.take_damage(damage, attacker=consumer)
 ```
 
-`burn()` is the old damage loop, unchanged. It needs no `is_alive` guard of its own: `game_map.actors` only lists living actors, and it reads the map when the explosion ends, not when the scroll was read.
+`burn()` is the old damage loop, unchanged, including the `list()` copy from Part 12b that lets a dying monster drop its loot. It needs no `is_alive` guard of its own: `game_map.actors` only lists living actors, and it reads the map when the explosion ends, not when the scroll was read.
 
 Like `flash()` for the lightning, `explode()` adds its animation from inside a callback, and the explosion starts on the next frame.
 

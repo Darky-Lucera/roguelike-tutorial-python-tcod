@@ -408,7 +408,7 @@ The last two lines fix a subtle problem. The player thinks for two minutes, then
 
 ## Split the end of the turn
 
-Today, the end of `GameState.handle_events()` runs the whole turn without a pause: the player's action, then the enemy turns, then the death check, the memory, the FOV, and the level-up check. We cut it into steps, so that the game can stop between them and play the animations.
+Today, the end of `GameState.handle_events()` runs the whole turn without a pause: the player's action, then the enemy turns, then the death check, the memory, the FOV, the victory check, and the level-up check. We cut it into steps, so that the game can stop between them and play the animations.
 
 The new code needs the list of animations, so first import `Animations` at the top of `game/game_states.py`:
 
@@ -434,6 +434,11 @@ Then replace the end of `handle_events()`:
 -
 -            if not self.engine.player.is_alive:
 -                new_state = GameOverState(self.engine)
+-                new_state.on_enter()
+-                return new_state
+-
+-            if self.engine.won:
+-                new_state = VictoryState(self.engine)
 -                new_state.on_enter()
 -                return new_state
 -
@@ -474,6 +479,11 @@ The removed lines do not go away; they move into new methods. Add these three me
 
         if not self.engine.player.is_alive:
             new_state = GameOverState(self.engine)
+            new_state.on_enter()
+            return new_state
+
+        if self.engine.won:
+            new_state = VictoryState(self.engine)
             new_state.on_enter()
             return new_state
 

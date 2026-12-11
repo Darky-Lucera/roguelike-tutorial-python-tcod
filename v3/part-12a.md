@@ -1,4 +1,4 @@
-# Part 12: Procedural Difficulty
+# Part 12a: Procedural Difficulty
 
 ## What You Will Build
 
@@ -167,9 +167,9 @@ The weight tables stay where Part 5 Exercise 2 put them: in `game/entities/facto
 -]
 +# Spawn weights by floor: (floor_minimum, weight), sorted by floor
 +monster_chances = {
-+    troll: [(1, 80), (6, 50), (10, 40)],
++    troll: [(1, 80), (6, 50), (9, 40)],
 +    orc:   [(1, 10), (3, 20), (5, 40), (7, 60), (9, 80)],
-+    ogre:  [(6,  5), (8, 15), (10, 30)],
++    ogre:  [(6,  5), (8, 15), (9, 30)],
 +}
 ```
 
@@ -699,11 +699,11 @@ The next parts assume you did these exercises. Try each one on your own first. I
 
         ```diff
          monster_chances = {
-             troll: [(1, 80), (6, 50), (10, 40)],
+             troll: [(1, 80), (6, 50), (9, 40)],
              orc:   [(1, 10), (3, 20), (5, 40), (7, 60), (9, 80)],
         -    ogre:  [(6,  5), (8, 15), (10, 30)],
         +    ogre:  [(7,  15), (9,  30)],
-        +    ghoul: [(6,  5), (8, 15), (10, 30)],  # Part-12. Exercise 2: New monster: Ghoul
+        +    ghoul: [(6,  5), (8, 15), (9, 30)],  # Part-12. Exercise 2: New monster: Ghoul
          }
         ```
 

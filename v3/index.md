@@ -19,6 +19,7 @@ A complete, playable roguelike with:
 - Items and inventory
 - Spells and targeting
 - Multiple dungeon levels with XP
+- A final boss and a way to win
 - Equipment
 - Animated spells
 - Ranged combat: a bow, dexterity, and archers
@@ -102,7 +103,9 @@ Lines starting with `-` are removed. Lines starting with `+` are added.
 
 - [Part 11b: Experience](part-11b.md): Earn XP from kills, level up with a stat choice, and show an XP bar.
 
-- [Part 12: Procedural Difficulty](part-12.md): Scale encounter difficulty with floor-keyed weighted spawn tables.
+- [Part 12a: Procedural Difficulty](part-12a.md): Scale encounter difficulty with floor-keyed weighted spawn tables.
+
+- [Part 12b: An Ending](part-12b.md): Add a final floor with a boss, let monsters drop loot, and win the game by picking up the prize.
 
 - [Part 13a: Weapons and Armor](part-13a.md): Add weapons and armor with attack and defense bonuses, each piece placed once per run.
 
