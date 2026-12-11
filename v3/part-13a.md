@@ -482,7 +482,7 @@ Wire the new components into `game/entities/factories.py`. First the imports:
 +from game.entities.equipment_type import EquipmentType
 ```
 
-Every actor now needs an `Equipment` component. Add the empty default to every actor template (shown for the player; do the same for `orc`, `troll`, the Part 12 `ogre`, and any monster you added in the Part 12 exercises):
+Every actor now needs an `Equipment` component. Add the empty default to every actor template (shown for the player; do the same for `orc`, `troll`, the Part 12 `ogre`, the Part 12b boss `grakh`, and any monster you added in the Part 12 exercises):
 
 ```diff
  player = Actor(

@@ -4,7 +4,7 @@
 
     This document is a parking place for future ideas. It is not part of the main tutorial flow yet, and the details below should be revisited and balanced before being turned into a finished appendix.
 
-[Part 12](part-12.md) closes with a claim: the boring way to make a dungeon harder is to scale numbers (more hit points, more damage, more defense), and the interesting way is to give each monster a *personality*, a distinct decision it forces on the player. Part 12 proves the point with a small cast and then stops, on purpose: its real subject is the spawn system, not the bestiary.
+[Part 12a](part-12a.md) closes with a claim: the boring way to make a dungeon harder is to scale numbers (more hit points, more damage, more defense), and the interesting way is to give each monster a *personality*, a distinct decision it forces on the player. Part 12 proves the point with a small cast and then stops, on purpose: its real subject is the spawn system, not the bestiary.
 
 This appendix is where that bestiary can grow without bloating the chapter. The main tutorial stays a thin trunk that teaches the *system*; here we collect *content*: enemy archetypes, each one a variation on patterns the tutorial already taught. New monsters rarely introduce new concepts, so they belong here as a recipe book rather than in the main path.
 
