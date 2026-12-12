@@ -542,7 +542,10 @@ Add an `on_enter()` method to `GameOverState`:
      BG_COLOR = colors.GAME_OVER_PANEL_BG
  
 +    def on_enter(self) -> None:
-+        config.SAVE_PATH.unlink(missing_ok=True)
++        try:
++            config.SAVE_PATH.unlink(missing_ok=True)
++        except OSError:
++            logger.exception("Could not delete the save file.")
 +
      def on_render(self, console: tcod.console.Console) -> None:
 ```
@@ -558,6 +561,8 @@ Then call it from `GameState.handle_events()`, where the player's death is detec
 ```
 
 `missing_ok=True` makes `unlink()` do nothing when there is no save file, for example when the player dies before the first save.
+
+Deleting can still fail. On Windows, for example, `unlink()` raises a `PermissionError` (a kind of `OSError`) when another program, such as an antivirus, has the file open. Without the `try`, that error would close the game, and the save would stay on disk anyway. So we log it, as we do when saving fails, and show the game-over screen. In that rare case the player could still load the old save, but a crash would leave the same file behind.
 
 `GameOverState` keeps its own `event_keydown` so Escape still quits from the game-over screen. The save file is deleted when the state is entered, before the player has a chance to quit.
 

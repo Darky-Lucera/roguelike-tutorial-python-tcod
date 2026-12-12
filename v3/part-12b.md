@@ -219,7 +219,7 @@ Now `GameWorld.generate_floor()` must choose the generator. In `game/game_world.
 Floor 9 still comes from `generate_dungeon()`, so it still has down stairs, and they lead to floor 10. Floor 10 has none, so the descent stops there. Nothing else changes: `descend_floor()` and `ascend_floor()` work with the `floors` list, and the boss floor is one more entry in it. The player can go back up to drink potions in peace, and Grakh is still waiting when they come down again.
 
 !!! tip "Run it now"
-    Ten floors are a long way to go just to look at one room. For testing, set `FINAL_FLOOR = 2` in `config.py`, start a new game, and take the first `>` you find. You arrive in a wide, empty room with the `<` under your feet. Walk to the right until Grakh appears. Go back to the `<` and up, then down again: the room is the same, and Grakh is wherever he was.
+    Ten floors are a long way to go just to look at one room. For testing, set `FINAL_FLOOR = 2` in `config.py`, start a new game, and take the first `>` you find. You arrive in a wide, empty room with the `<` under your feet. Walk to the right until Grakh appears. Go back to the `<` and up, then down again: the room is the same, and Grakh is close to where he was. The stairs cost a turn, so he may have taken one step.
 
     Leave `FINAL_FLOOR = 2` for now; it makes the next tests faster. Testing with a shortcut like this is a normal habit in game development, as long as you remember to undo it.
 
@@ -561,7 +561,7 @@ Death comes first: if the player picks up the Durum and dies in the same turn, t
     Delete `savegames/savegame.sav` before testing, as in Part 11b.
 
 !!! tip "Run it now"
-    With `FINAL_FLOOR = 2` and Grakh at `hp=1.0`, go down, kill Grakh and pick up the Durum. The map dims and a golden **VICTORY** panel appears. Quit, start the game again: the menu has no *Continue*, because the save is gone.
+    With `FINAL_FLOOR = 2` and Grakh at `hp=1.0`, go down, kill Grakh and pick up the Durum. The map dims and a golden **VICTORY** panel appears. Quit, start the game again: the menu shows *Continue* dimmed, because the save is gone.
 
     Now try it with a full inventory. The pickup fails with the usual message. Step to another tile, drop any item there, go back to the Durum and pick it up again: you win. (If you drop the item on the Durum's tile, the next pickup may take that item instead of the Durum.)
 
@@ -575,10 +575,10 @@ Run the game with `uv run main.py` (or `python main.py`). For the first six chec
 
 - [ ] The final floor is one room, with the `<` under the player and Grakh at the far end
 - [ ] The final floor has no `>`, no random monsters and no items
-- [ ] Going up and coming back down returns to the same room, with Grakh where he was
+- [ ] Going up and coming back down returns to the same room; Grakh is near where you left him (taking the stairs costs a turn, so he may take one step)
 - [ ] When Grakh dies, the Durum appears on a free tile next to his corpse
 - [ ] Picking up the Durum shows the victory screen; with a full inventory it fails until you drop something
-- [ ] After a victory, the main menu has no *Continue*
+- [ ] After a victory, *Continue* in the main menu is dimmed: there is no save to load
 - [ ] With `FINAL_FLOOR = 10`, floors 1 to 9 play as in Part 12, and the `>` of floor 9 leads to Grakh
 
 ---
