@@ -420,8 +420,7 @@ The new code needs the list of animations, so first import `Animations` at the t
 Then replace the end of `handle_events()`:
 
 ```diff
-             # Part-1. Exercise 3: Add a wait action
-             self.engine.turn_count += 1
+             self.engine.run_stats.turns += 1
 
 -            if self.engine.player.is_alive:
 -                self.engine.handle_enemy_turns()
