@@ -537,8 +537,8 @@ Add the two commands to `game/data/keys.py`, after `DROP`:
 Put them in the help screen, and give them names for the key file of Part 10d:
 
 ```diff
--    "Actions":     [PICKUP, INVENTORY, DROP, STAIRS, HELP, MAIN_MENU],
-+    "Actions":     [PICKUP, INVENTORY, DROP, FIRE, AIM, STAIRS, HELP, MAIN_MENU],
+-    "Actions":     [PICKUP, INVENTORY, DROP, STAIRS, CHARACTER, HELP, MAIN_MENU],
++    "Actions":     [PICKUP, INVENTORY, DROP, FIRE, AIM, STAIRS, CHARACTER, HELP, MAIN_MENU],
 ```
 
 ```diff
@@ -755,6 +755,13 @@ The rest of `on_render()` already loops over `options`, so the new row draws its
          else:
 ```
 
+The character screen of Part 13b needs the new stat too. In `_character_text()`:
+
+```diff
+         ("Defense", _stat_text(fighter.base_defense,  equipment.defense_bonus)),
++        ("Dexterity", _stat_text(fighter.base_dexterity, equipment.dexterity_bonus)),
+```
+
 ---
 
 ## Testing Part 13e
@@ -772,6 +779,7 @@ Run the game with `uv run main.py` (or `python main.py`):
 - [ ] Archers appear from floor 3, never move, and shoot you every turn they can see you
 - [ ] An archer stops shooting once you are out of its sight. On the turn you step out, it can still shoot once: enemies see with the field of view from the start of the turn (Part 5b)
 - [ ] The level-up menu shows four options, and `d` raises your dexterity
+- [ ] The character screen (`S`) shows your dexterity, with 2 points from equipment while the bow is equipped
 - [ ] A new game saves and loads with an archer on the map
 
 If all of this works, Part 13e is complete.

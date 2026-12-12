@@ -1,10 +1,10 @@
 # Part 13b: The Inventory Screen
 
-In **Part 13a** the player got weapons and armor: a dagger in the first room, and one more piece every couple of floors. This part makes the inventory show what the player is wearing.
+In **Part 13a** the player got weapons and armor: a dagger in the first room, and one more piece every couple of floors. This part makes the inventory show what the player is wearing, and adds a screen with the player's stats.
 
 ## What You Will Build
 
-By the end of Part 13b, the inventory overlay groups items into three sections, *Equipped*, *Equippable*, and *Items*. Gear is selected with number keys, and everything else keeps its letter.
+By the end of Part 13b, the inventory overlay groups items into three sections, *Equipped*, *Equippable*, and *Items*. Gear is selected with number keys, and everything else keeps its letter. Pressing `S` opens a character screen that shows your level, XP, HP, attack and defense, and how much of your attack and defense comes from your equipment.
 
 ## Learning goals
 
@@ -13,6 +13,7 @@ In this part we will:
 - Sort the inventory into *Equipped*, *Equippable*, and *Items* sections
 - Build the overlay from a list of display rows: headers, blank lines, and items
 - Select gear with number keys and everything else with letters
+- Add a character screen by reusing the popup of the help screen
 
 !!! info "Where you stand"
     If you did the Part 8 inventory exercises (item stacking and persistent keys), your overlay differs from the base code in this part. The inventory section says where your path splits and gives you a version to type. Readers without those exercises can ignore it.
@@ -302,6 +303,88 @@ The comment tells pylint, and any reader of the file, that the length is a decis
 
 ---
 
+## A character screen
+
+The player's numbers are spread over the game: HP and XP in the HUD, strength and defense only when a level-up asks for a choice. Now that equipment adds to those numbers, the player needs one place to see them together.
+
+### A key for it
+
+Add the command to `game/data/keys.py`:
+
+```diff
+ STAIRS    = Command([tcod.event.KeySym.RETURN, tcod.event.KeySym.KP_ENTER], "Take the stairs")
++CHARACTER = Command([tcod.event.KeySym.S],      "Show your stats")
+ HELP      = Command([tcod.event.KeySym.F1],     "Show this help")
+```
+
+Add it to the help screen, and give it a name for the key file:
+
+```diff
+-    "Actions":     [PICKUP, INVENTORY, DROP, STAIRS, HELP, MAIN_MENU],
++    "Actions":     [PICKUP, INVENTORY, DROP, STAIRS, CHARACTER, HELP, MAIN_MENU],
+```
+
+```diff
+     "stairs":          STAIRS,
++    "character":       CHARACTER,
+     "help":            HELP,
+```
+
+!!! info "Why S and not C"
+    Moria and Angband open the character sheet with `C`, and many games and tutorials do the same. Here `C` already reads a confusion scroll, if you did the item hotkeys of Part 8, so we use `S`, for *stats*.
+
+!!! note "If you kept the example `keys.toml` from Part 10d"
+    That file adds `W`, `A`, `S`, `D` as movement keys, so `S` moves down and does not open the character screen. Give the screen another key in your file, for example `character = ["F2"]`. With the default keys there is nothing to change.
+
+### Build the text
+
+The screen is a title and a few lines of text, and `PopupMessageState` already draws that: Part 10c uses it for the help. So there is no new state to write, only the text. Add these two functions to `game/game_states.py`, after `_help_text()`:
+
+```python
+def _stat_text(base: float, bonus: float) -> str:
+    if bonus == 0:
+        return f"{base:g}"
+
+    return f"{base + bonus:g} ({base:g} + {bonus:g} from equipment)"
+
+
+def _character_text(engine: Engine) -> str:
+    player    = engine.player
+    level     = player.level
+    fighter   = player.fighter
+    equipment = player.equipment
+
+    rows = [
+        ("Level",   f"{level.current_level}"),
+        ("XP",      f"{level.current_xp} / {level.xp_to_next_level}"),
+        ("HP",      f"{fighter.hp:.1f} / {fighter.max_hp:.1f}"),
+        ("Attack",  _stat_text(fighter.base_strength, equipment.attack_bonus)),
+        ("Defense", _stat_text(fighter.base_defense,  equipment.defense_bonus)),
+    ]
+    label_width = max(len(label) for label, _ in rows)
+    return "\n".join(f"{label:<{label_width}}  {value}" for label, value in rows)
+```
+
+This is where keeping `base_strength` apart from `attack` is useful: the screen can show the total and where it comes from. The `:g` format prints `6.0` as `6`.
+
+### Open it
+
+In `MainGameState.event_keydown()`, before the help key:
+
+```diff
++        if key in keys.CHARACTER:
++            return PopupMessageState(self, _character_text(self.engine), title="Character")
++
+         if key in keys.HELP:
+             return PopupMessageState(self, _help_text(), title="Help")
+```
+
+Like the help, it returns a state and not an action, so looking at your stats costs no turn, and any key closes it.
+
+![Character screen](images/window_character.png)
+
+---
+
 ## Testing Part 13b
 
 Run the game with `uv run main.py` (or `python main.py`):
@@ -313,6 +396,9 @@ Run the game with `uv run main.py` (or `python main.py`):
 - [ ] A number with no gear behind it, such as `5`, shows "Invalid entry." and costs no turn
 - [ ] Letters still use potions and scrolls, as before
 - [ ] The drop overlay (`d`) shows the same sections and keys
+- [ ] `S` opens the character screen. With the Dagger equipped and no level-ups, it shows `Attack   8 (6 + 2 from equipment)`; without it, `Attack   6`
+- [ ] Any key closes the character screen, and no enemy moved while it was open
+- [ ] The help screen (`F1`) lists `[ S ]  Show your stats`
 
 If all of this works, Part 13b is complete.
 
@@ -325,6 +411,7 @@ Equipment is complete. Key additions in this part:
 - **`_grouped_items`**: sorts the inventory into equipped gear, carried gear, and everything else
 - **`_inventory_rows`**: turns the groups into display rows (headers, blank lines, and items with their keys); `on_render` and its height both come from those rows
 - **Two key ranges**: numbers select gear, in one sequence across both gear sections, and letters select everything else; the use and drop overlays share both through `InventoryState`
+- **The character screen**: `_character_text()` builds the lines, and `PopupMessageState` draws them; each stat shows its total and the part that comes from equipment
 
 **Local Class Diagram**:
 
@@ -348,7 +435,7 @@ game/
 │   ├── __init__.py
 │   ├── colors.py
 │   ├── config.py
-│   ├── keys.py
+│   ├── keys.py                 ← modified
 │   └── sprites.py
 ├── entities/
 │   ├── __init__.py
@@ -431,44 +518,35 @@ Try each one on your own first. If one is too hard for now, do not let it stop y
 
         If you did the Part 8 stacking exercise, change `stack_name` instead: replace both `stack[0].name` reads with `_item_display_name(stack[0])`. The width line and the drawn name already go through `stack_name`.
 
-2. **Equipment stats in the HUD**:
+2. **Worn equipment on the character screen**:
 
-    The panel shows the HP and XP bars, the floor, and your gold, but never your actual combat numbers. Add one line below the XP bar, for example `Attack: 9  Defense: 5`.
+    The character screen says that 2 points of attack come from equipment, but not from which piece. Add two lines at the end, `Weapon` and `Armor`, with the name of what the player wears, or `None` for an empty slot.
 
-    This is almost free, and that is the lesson: the `Fighter.attack` and `Fighter.defense` properties you edited in Part 13a already add the weapon and armor bonuses to the base stats, so you do **not** touch `Equipment` here at all. You only *read* `player.fighter.attack` and `player.fighter.defense` (they return floats, so wrap them in `int(...)`) and print them.
-
-    Follow the pattern of the other panel pieces: add a small `render_combat_stats(console, attack, defense)` to `game/hud.py`, next to `render_dungeon_level`, have it `console.print` the line on a free panel row, and call it from `Engine.render()` right after `hud.render_xp_bar(...)`. The text itself is just `f"Attack: {int(attack)}  Defense: {int(defense)}"`.
+    The two slots are `player.equipment.weapon` and `player.equipment.armor`, and either can be `None`. If you did Exercise 1, reuse its helper, so the lines read `Sword (+4 attack)` and not only `Sword`.
 
     ??? note "Reference implementation"
-        In `game/hud.py`, after `render_dungeon_level`. Row 47 is the first free row: the floor and gold use row 44, the HP bar 45, and the XP bar 46.
+        A helper in `game/game_states.py`, after `_stat_text()`:
 
         ```python
-        # Part-13. Exercise 2: Equipment stats in the HUD
-        def render_combat_stats(
-            console: Console,
-            attack: float,
-            defense: float,
-            y: int = 47,
-        ) -> None:
-            console.print(
-                x    = 0,
-                y    = y,
-                text = f"Attack: {int(attack)}  Defense: {int(defense)}",
-            )
+        # Part-13. Exercise 2: Worn equipment on the character screen
+        def _slot_text(item: Item | None) -> str:
+            return "None" if item is None else _item_display_name(item)
         ```
 
-        In `Engine.render()` (`game/engine.py`), right after the `hud.render_xp_bar(...)` call:
+        If you skipped Exercise 1, write `item.name` in place of `_item_display_name(item)`.
 
-        ```python
-                # Part-13. Exercise 2: Equipment stats in the HUD
-                hud.render_combat_stats(
-                    console = console,
-                    attack  = self.player.fighter.attack,
-                    defense = self.player.fighter.defense,
-                )
+        And two more rows in `_character_text()`:
+
+        ```diff
+                 ("Attack",  _stat_text(fighter.base_strength, equipment.attack_bonus)),
+                 ("Defense", _stat_text(fighter.base_defense,  equipment.defense_bonus)),
+        +        # Part-13. Exercise 2: Worn equipment on the character screen
+        +        ("Weapon",  _slot_text(equipment.weapon)),
+        +        ("Armor",   _slot_text(equipment.armor)),
+             ]
         ```
 
-        Equip and remove the Dagger: the attack number changes at once, because the HUD is drawn again every frame.
+        The column of labels needs no change, because `label_width` is computed from the rows.
 
 3. **Place guaranteed equipment away from the arrival room**:
 

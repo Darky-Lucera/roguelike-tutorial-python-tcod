@@ -112,7 +112,7 @@ Lines starting with `-` are removed. Lines starting with `+` are added.
 
 - [Part 13a: Weapons and Armor](part-13a.md): Add weapons and armor with attack and defense bonuses, each piece placed once per run.
 
-- [Part 13b: The Inventory Screen](part-13b.md): Group the inventory into equipped gear, spare gear, and items, with number keys for gear.
+- [Part 13b: The Inventory Screen](part-13b.md): Group the inventory into equipped gear, spare gear, and items, with number keys for gear, and add a character screen.
 
 - [Part 13c: Animations](part-13c.md): Make the lightning bolt fly to its target, and apply its damage only when the animation ends.
 
