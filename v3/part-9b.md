@@ -241,13 +241,13 @@ fireball_scroll = Item(
     char       = sprites.FIREBALL_SCROLL,
     color      = colors.FIREBALL_SCROLL,
     name       = "Fireball Scroll",
-    consumable = FireballDamageConsumable(damage=12.0, radius=3),
+    consumable = FireballDamageConsumable(damage=20.0, radius=3),
     # Part-8. Exercise 3: Persistent item keys
     key        = keys.FIREBALL_SCROLL,       # Part-8. Exercise 4: Item hotkey constants and key_label
 )
 ```
 
-The fireball deals 12 damage over radius 3. Finally, let it spawn:
+The fireball deals 20 damage over radius 3. That is less than the 30 of the lightning bolt, but every enemy in the area takes it: lightning is for one strong enemy, the fireball for a group. Finally, let it spawn:
 
 ```diff
      (confusion_scroll, 15),
@@ -600,7 +600,7 @@ Run the game with `uv run main.py` (or `python main.py`):
 - [ ] Red `~` fireball scrolls appear on the floor, next to the purple and yellow scrolls of Part 9a
 - [ ] Using a fireball scroll opens AoE targeting: a red circle with a soft edge follows the cursor
 - [ ] Tiles behind a wall are not highlighted, and enemies standing there are not hit
-- [ ] Enemies well inside the circle take 12 damage; enemies on the faded edge take less
+- [ ] Enemies well inside the circle take 20 damage; enemies on the faded edge take less
 - [ ] The fireball damages all actors in the area, including the player
 - [ ] Confirming where no actor would be hit shows a message and keeps the scroll
 - [ ] Pressing Escape during targeting cancels and keeps the scroll
@@ -744,7 +744,7 @@ Each exercise adds a new scroll. Register it the same way Parts 9a and 9b regist
         char       = sprites.DRAIN_SCROLL,
         color      = colors.DRAIN_SCROLL,
         name       = "Drain Scroll",
-        consumable = DrainConsumable(damage=10.0, maximum_range=5),
+        consumable = DrainConsumable(damage=20.0),
         # Part-8. Exercise 3: Persistent item keys
         key        = keys.DRAIN_SCROLL,         # Part-8. Exercise 4: Item hotkey constants and key_label
     )
@@ -843,7 +843,7 @@ Each exercise adds a new scroll. Register it the same way Parts 9a and 9b regist
 
 2. **Drain scroll**:
 
-    Add a `DrainConsumable(damage: float, maximum_range: int)` that returns a `SingleRangedTargetingAction` from `get_action()` with prompt `"Select a target to drain."`. The scroll drains HP from the target and transfers the same amount to the player. Compute the actual amount once, capped at what the target has left so a dying enemy cannot over-heal you, and reuse it on both sides: read the target's HP before the hit and set `amount_drained = min(self.damage, target.fighter.hp)`. Apply it with `target.fighter.take_damage(amount_drained)` and `consumer.fighter.heal(amount_drained)` (heal is itself capped at max HP). Show two messages: one for the damage dealt and one for the HP recovered.
+    Add a `DrainConsumable(damage: float)` that returns a `SingleRangedTargetingAction` from `get_action()` with prompt `"Select a target to drain."`. The scroll drains HP from the target and transfers the same amount to the player. Compute the actual amount once, capped at what the target has left so a dying enemy cannot over-heal you, and reuse it on both sides: read the target's HP before the hit and set `amount_drained = min(self.damage, target.fighter.hp)`. Apply it with `target.fighter.take_damage(amount_drained)` and `consumer.fighter.heal(amount_drained)` (heal is itself capped at max HP). Show two messages: one for the damage dealt and one for the HP recovered.
 
     In `activate()`, combine target validation into a single guard (this also prevents targeting corpses with `ai is None`):
 
@@ -852,7 +852,7 @@ Each exercise adds a new scroll. Register it the same way Parts 9a and 9b regist
         raise Impossible("You must select an enemy to target.")
     ```
 
-    Enforce range explicitly after the visibility check: `consumer.distance(target.x, target.y) > self.maximum_range`. `LightningDamageConsumable` has no range of its own, because it strikes anything in sight; this scroll reaches less far than you can see, so it needs the check and a clear rejection message.
+    Then check that the target is visible. The scroll needs no range of its own: like `LightningDamageConsumable`, it reaches any enemy in sight.
 
     ??? note "Reference implementation"
         In `game/entities/components/consumable.py`:
@@ -861,9 +861,8 @@ Each exercise adds a new scroll. Register it the same way Parts 9a and 9b regist
         # Part-9. Exercise 2: Drain scroll
         class DrainConsumable(Consumable):
 
-            def __init__(self, damage: float, maximum_range: int) -> None:
+            def __init__(self, damage: float) -> None:
                 self.damage = damage
-                self.maximum_range = maximum_range
 
             def get_action(self, _consumer: Actor, _engine: Engine) -> Action:
                 return SingleRangedTargetingAction(
@@ -882,9 +881,6 @@ Each exercise adds a new scroll. Register it the same way Parts 9a and 9b regist
 
                 if not engine.game_map.visible[target.x, target.y]:
                     raise Impossible("You cannot target an area you cannot see.")
-
-                if consumer.distance(target.x, target.y) > self.maximum_range:
-                    raise Impossible("That target is too far away.")
 
                 amount_drained = min(self.damage, target.fighter.hp)
 

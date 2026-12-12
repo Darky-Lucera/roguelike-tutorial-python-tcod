@@ -58,8 +58,8 @@ With this chapter's numbers, the two formulas mostly agree, but the difference a
 
 | Matchup | Linear (`attack - defense`) | New (`attack² / (attack + defense)`) |
 | --- | ---: | ---: |
-| Player → Orc | `5 - 1 = 4` | `25 / 6 ≈ 4.2` |
-| Player → Troll | `5 - 0 = 5` | `25 / 5 = 5.0` |
+| Player → Orc | `6 - 1 = 5` | `36 / 7 ≈ 5.1` |
+| Player → Troll | `6 - 0 = 6` | `36 / 6 = 6.0` |
 | Orc → Player | `4 - 2 = 2` | `16 / 6 ≈ 2.7` |
 | Troll → Player | `3 - 2 = 1` | `9 / 5 = 1.8` |
 
@@ -450,7 +450,7 @@ We wire both back-references the same way: `self.fighter.entity = self` and `sel
      name            = "Player",
 -    blocks_movement = True,
 +    ai              = None,  # player is controlled by the keyboard
-+    fighter         = Fighter(hp=30.0, defense=2.0, attack=5.0),
++    fighter         = Fighter(hp=30.0, defense=2.0, attack=6.0),
  )
 
 -orc = Entity(
@@ -788,7 +788,7 @@ We check `is_alive` **after** `handle_enemy_turns`, so a player killed by an ene
 
 Run the game with `uv run main.py` (or `python main.py`):
 
-- [ ] Walking into an orc prints: `"Player attacks Orc for 4.2 hit points."`
+- [ ] Walking into an orc prints: `"Player attacks Orc for 5.1 hit points."`
 - [ ] Orcs attack back when adjacent: `"Orc attacks Player for 2.7 hit points."`
 - [ ] When an enemy's HP reaches zero, it prints `"The Orc is dead!"` and its tile changes to a red `%`
 - [ ] Dead enemies no longer block movement: you can walk through corpses

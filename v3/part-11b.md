@@ -221,9 +221,9 @@ Update `game/entities/factories.py`: update the imports, pass `strength=` instea
 
  player = Actor(
      ...
--    fighter   = Fighter(hp=30.0, defense=2.0, attack=5.0),
-+    fighter   = Fighter(hp=30.0, defense=2.0, strength=5.0),
-     inventory = Inventory(capacity=10, max_capacity=26),
+-    fighter   = Fighter(hp=30.0, defense=2.0, attack=6.0),
++    fighter   = Fighter(hp=30.0, defense=2.0, strength=6.0),
+     inventory = Inventory(capacity=8, max_capacity=16),
 +    level     = Level(level_up_base=config.DEFAULT_LEVEL_UP_BASE),
  )
 
@@ -906,9 +906,9 @@ The next parts assume you did these exercises. Try each one on your own first. I
             "You have explored 75% of this floor. You gain {xp} XP.",
             "You have fully explored this floor! You gain {xp} XP.",
         )
-        EXPLORATION_XP_BASE  = 26
-        EXPLORATION_XP_TIER  = 16
-        DESCENT_XP_PER_FLOOR = 100
+        EXPLORATION_XP_BASE  = 13
+        EXPLORATION_XP_TIER  = 8
+        DESCENT_XP_PER_FLOOR = 50
         ```
 
         Per-floor state at the end of `GameMap.__init__` (`game/map/game_map.py`). `seen` records every tile the player has had in view; unlike `explored`, it only grows, whatever the fading memory does. Tiles shown by the scroll of mapping (Part 9 Exercise 1) do not count: the reward is for going there, not for reading the map. The tile count is filled in later, once the map is dug:
@@ -987,8 +987,8 @@ The next parts assume you did these exercises. Try each one on your own first. I
 
         | Milestone | Floor 1 | Floor 5 | Floor 10 |
         |---|---|---|---|
-        | 25% | 26 | 130 | 260 |
-        | 50% | 42 | 210 | 420 |
-        | 75% | 58 | 290 | 580 |
-        | 100% | 74 | 370 | 740 |
-        | **Total** | **200** | **1,000** | **2,000** |
+        | 25% | 13 | 65 | 130 |
+        | 50% | 21 | 105 | 210 |
+        | 75% | 29 | 145 | 290 |
+        | 100% | 37 | 185 | 370 |
+        | **Total** | **100** | **500** | **1,000** |

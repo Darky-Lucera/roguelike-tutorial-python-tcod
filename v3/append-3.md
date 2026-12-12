@@ -172,7 +172,7 @@ The Chest (`TreasureConsumable`) is auto-collected and has no active effect, so 
 - **Confusion Scroll**: more turns of confusion per level.
 - **Fireball Scroll**: more damage and/or larger radius per level.
 - **Mapping Scroll**: broader reveal + temporary clairvoyance per level (see above).
-- **Drain Scroll**: more damage/heal per level; at higher levels could drain without range restriction.
+- **Drain Scroll**: more damage/heal per level.
 - **Teleport Scroll**: at higher levels could teleport any visible actor, not just the player.
 
 ---

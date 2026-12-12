@@ -220,14 +220,16 @@ Finally, the payoff. Grow the map in `game/data/config.py`:
  # Map generation
 -MAP_WIDTH = 80
 -MAP_HEIGHT = 44
--MAX_ROOMS = 30
 +MAP_WIDTH = 120
 +MAP_HEIGHT = 80
-+MAX_ROOMS = 80
  ROOM_MIN_SIZE = 6
+ ...
+ # Limits by floor: (floor_minimum, value), sorted by floor
+-MAX_ROOMS_BY_FLOOR    = [(1, 6), (2, 8), (3, 11), (5, 30)]
++MAX_ROOMS_BY_FLOOR    = [(1, 6), (2, 8), (3, 11), (5, 80)]
 ```
 
-`MAX_ROOMS` grows with the map: 30 rooms in almost three times the area feels like a desert. Run the game. The dungeon no longer fits the window; the `@` stays centered while the world slides under it, and near a map edge the camera stops and lets the `@` walk to the border. The HUD has not moved, the message log still works, combat and FOV are untouched. Then move the mouse over a monster, and meet the one system we broke.
+The last entry of `MAX_ROOMS_BY_FLOOR` grows with the map: 30 rooms in almost three times the area feels like a desert. The first floors keep their few rooms, because the player is still weak there. Run the game. The dungeon no longer fits the window; the `@` stays centered while the world slides under it, and near a map edge the camera stops and lets the `@` walk to the border. The HUD has not moved, the message log still works, combat and FOV are untouched. Then move the mouse over a monster, and meet the one system we broke.
 
 ## The mouse crosses the border
 

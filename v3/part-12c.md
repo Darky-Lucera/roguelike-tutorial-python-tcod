@@ -570,7 +570,7 @@ and the number of log messages to keep, after the final floor settings:
 +# Morgue file
 +MORGUE_LAST_MESSAGES = 10
 +
- # Procedural spawn limits: (floor_minimum, value), sorted by floor
+ # Limits by floor: (floor_minimum, value), sorted by floor
 ```
 
 ### Building the text
@@ -699,46 +699,44 @@ Writing a file can fail: the disk is full, or the folder is read-only. The morgu
     ```text
     Roguelike Tutorial: morgue file
 
-    Date:    2026-12-11 19:51:36
-    Seed:    1234567
-    Result:  Killed by the Orc on floor 4
+    Date:    2026-12-12 17:26:45
+    Seed:    53
+    Result:  Killed by the Troll on floor 4
 
     Summary
     -------
     Deepest floor:  4
     Level:          3
-    Turns:          1873
-    Gold:           96
+    Turns:          1277
+    Gold:           60
 
     Final stats
     -----------
     HP:       0.0 / 50.0
-    Attack:   6.0
+    Attack:   7.0
     Defense:  2.0
 
     Kills
     -----
-      12  Troll
-       8  Orc
-      20  Total
+      37  Troll
+       2  Orc
+      39  Total
 
     Inventory
     ---------
-       2  Health Potion
        1  Confusion Scroll
-       1  Lightning Scroll
 
     Last messages
     -------------
-    You picked up the Health Potion!
-    You descend the staircase.
+    You picked up the Confusion Scroll!
+    The eyes of the Orc look vacant, as it starts to stumble around!
+    Troll attacks Player for 1.8 hit points.
+    Player attacks Troll for 7.0 hit points.
+    Troll attacks Player for 1.8 hit points.
+    Player attacks Troll for 7.0 hit points.
     The Troll is dead!
-    Player attacks Orc for 5.1 hit points.
-    Orc attacks Player for 2.7 hit points. (x2)
-    Player attacks Orc for 5.1 hit points.
-    Orc attacks Player for 2.7 hit points.
-    Critical hit!
-    Orc attacks Player for 5.3 hit points.
+    The Orc is no longer confused.
+    Troll attacks Player for 1.8 hit points.
     You died!
     ```
 

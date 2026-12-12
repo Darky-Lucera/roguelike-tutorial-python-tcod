@@ -401,7 +401,6 @@ The classes above are a starting excerpt, enough to see the shape of the pattern
         CANNOT_TARGET_UNSEEN         = "You cannot target an area you cannot see"
         CANNOT_CONFUSE_SELF          = "You cannot confuse yourself!"
         NO_TARGETS_IN_RADIUS         = "There are no targets in the radius"
-        TARGET_TOO_FAR               = "The target is too far away"
         NEED_DESTINATION             = "You need to select a destination"
         TELEPORT_OUTSIDE_MAP         = "You cannot teleport outside the map"
         TELEPORT_UNEXPLORED_AREA     = "You cannot teleport to an unexplored area"
@@ -541,7 +540,6 @@ The classes above are a starting excerpt, enough to see the shape of the pattern
         CANNOT_TARGET_UNSEEN         = "No puedes apuntar a una zona que no ves"
         CANNOT_CONFUSE_SELF          = "¡No puedes confundirte a ti mismo!"
         NO_TARGETS_IN_RADIUS         = "No hay objetivos en el radio"
-        TARGET_TOO_FAR               = "El objetivo está demasiado lejos"
         NEED_DESTINATION             = "Tienes que elegir un destino"
         TELEPORT_OUTSIDE_MAP         = "No puedes teletransportarte fuera del mapa"
         TELEPORT_UNEXPLORED_AREA     = "No puedes teletransportarte a una zona sin explorar"
@@ -1100,7 +1098,6 @@ Every remaining place that prints or raises text follows one of the shapes alrea
     | `entities/components/consumable.py` | "The {name} is engulfed in a fiery explosion, taking {damage:.1f} damage!" | `FIREBALL_DAMAGE` |
     | `entities/components/consumable.py` | "The scroll reveals the layout of this floor!" | `MAGIC_MAPPING` |
     | `entities/components/consumable.py` | "Select a target to drain." | `SELECT_TARGET_TO_DRAIN` |
-    | `entities/components/consumable.py` | "The target is too far away." | `TARGET_TOO_FAR` |
     | `entities/components/consumable.py` | "You drain {amount:.1f} HP from the {name}." | `LIFE_DRAIN` |
     | `entities/components/consumable.py` | "You recover {amount:.1f} HP." | `HP_RECOVERED` |
     | `entities/components/consumable.py` | "Select a destination." (teleport prompt) | `SELECT_DESTINATION` |

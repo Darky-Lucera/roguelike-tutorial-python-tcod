@@ -71,22 +71,7 @@ Instead, each situation becomes a *game state*: an object that handles the input
 
 For now, we use 44 rows for the map (rows 0 to 43) and 6 rows for a UI panel at the bottom (rows 44 to 49). The panel's top row shows the names of the entities under the mouse cursor. The health bar sits on the left of the next row, and the message log fills the five rows on its right. Later, you can decide where to place the panel and how big each part of your UI should be.
 
-```text
-┌────────────────────────────────────────────────────────────────────────────────┐
-│                                                                                │
-│                        MAP AREA (80 × 44, rows 0 to 43)                        │
-│                                                                                │
-├────────────────────────────────────────────────────────────────────────────────┤
-│                     Orc                                                        │
-│▓HP: 27/30▓▓▓▓▓▓▓▓░░ Hello and welcome, adventurer, to yet                      │
-│                     another dungeon!                                           │
-│                     Player attacks Orc for 4.2 hit points.                     │
-│                     Orc attacks Player for 2.7 hit points.                     │
-│                     Player attacks Orc for 4.2 hit points.                     │
-└────────────────────────────────────────────────────────────────────────────────┘
-```
-
-The `HP: 27/30` text is printed on top of the bar: the `▓` cells are the filled part, the `░` cells the empty part.
+![The screen layout: the map on top and the UI panel below it](images/part_7_layout.png)
 
 ---
 
@@ -1034,7 +1019,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
 
 3. **Entity details**:
 
-    When the mouse is over a living actor, show its combat stats next to its name, with one decimal place: `"Player (HP: 30.0/30.0, ATK: 5.0, DEF: 2.0)"`. Everything else keeps showing only its name. Careful: a corpse is still an `Actor` (`die()` only changes it), so it should show `remains of Orc`, not `remains of Orc (HP: 0.0/18.0, ...)`.
+    When the mouse is over a living actor, show its combat stats next to its name, with one decimal place: `"Player (HP: 30.0/30.0, ATK: 6.0, DEF: 2.0)"`. Everything else keeps showing only its name. Careful: a corpse is still an `Actor` (`die()` only changes it), so it should show `remains of Orc`, not `remains of Orc (HP: 0.0/18.0, ...)`.
 
     ??? note "Reference implementation"
         In `game/hud.py`, import `Actor` (`from game.entities.entity import Actor`) and replace the generator expression in `render_names_at_mouse_location` with an explicit loop:
