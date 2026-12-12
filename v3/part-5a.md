@@ -667,6 +667,8 @@ Update `generate_dungeon` to call `place_entities` and accept the new parameter:
          if len(rooms) >= max_rooms:
              break
 
+     open_diagonal_gaps(dungeon)
+
      return dungeon
 ```
 

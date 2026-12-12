@@ -319,6 +319,58 @@ The algorithm in plain language:
 
 ---
 
+## Opening diagonal gaps
+
+In about one dungeon out of 50, a corridor passes exactly by the corner of a room, and the two floors touch only diagonally:
+
+```text
+Before:          After:
+
+# # # . .        # # # . .
+# # # . .        # # # . .
+. . . # #        . . . . #
+# # . # #        # # . # #
+```
+
+On the left, the corridor and the room look separated by a wall. But from Part 5a on, the player and the monsters can move diagonally, so an orc could slip through that corner and seem to walk through the wall. We dig one more tile to turn the gap into a normal opening, as on the right.
+
+Add this function above `generate_dungeon`:
+
+```python
+def open_diagonal_gaps(dungeon: GameMap) -> None:
+    """Dig one wall wherever two floor tiles touch only at a corner."""
+    walkable = dungeon.tiles["walkable"]
+
+    for x in range(dungeon.width - 1):
+        for y in range(dungeon.height - 1):
+            top_left     = walkable[x, y]
+            top_right    = walkable[x + 1, y]
+            bottom_left  = walkable[x, y + 1]
+            bottom_right = walkable[x + 1, y + 1]
+
+            # Dig only in the right column: the loop will not check the left one again
+            if top_left and bottom_right and not top_right and not bottom_left:
+                dungeon.tiles[x + 1, y] = tile_types.floor
+            elif top_right and bottom_left and not top_left and not bottom_right:
+                dungeon.tiles[x + 1, y + 1] = tile_types.floor
+```
+
+It looks at every 2x2 block of the map. If the block has floor on one diagonal and wall on the other, it digs one of the two walls. Either wall would connect the two floor tiles, because each one shares a side with both.
+
+Call it in `generate_dungeon`, after the loop, when all the rooms and tunnels are dug:
+
+```diff
+         rooms.append(new_room)
+         if len(rooms) >= max_rooms:
+             break
+
++    open_diagonal_gaps(dungeon)
++
+     return dungeon
+```
+
+---
+
 ## The GameMap needs walls to start
 
 The generator digs floors out of a solid wall map. Update `game/map/game_map.py` to start with walls:
@@ -449,6 +501,7 @@ We built a rooms-and-corridors dungeon generator in a dedicated `game/map/map_ge
 - **Wall-first approach**: start with all walls and dig out rooms
 - **Intersection testing**: reject rooms that overlap, guaranteeing clean separation
 - **L-shaped tunnels**: connecting room centers with a random horizontal-or-vertical-first choice
+- **Diagonal gaps**: digging one extra tile where a corridor and a room touch only at a corner
 - **Player placement**: the first valid room becomes the player's starting position
 
 **Current architecture**:

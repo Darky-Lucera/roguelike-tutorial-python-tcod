@@ -811,6 +811,17 @@ Each exercise adds a new scroll. Register it the same way Parts 9a and 9b regist
         +dungeon.mapped_tiles[x-1:x+2, y-1:y+2] = True  # Part-9. Exercise 1: Scroll of mapping
         ```
 
+        `open_diagonal_gaps` digs tiles too, so it marks the same 3x3 area around each one:
+
+        ```diff
+         if top_left and bottom_right and not top_right and not bottom_left:
+             dungeon.tiles[x + 1, y] = tile_types.floor
+        +    dungeon.mapped_tiles[x:x+3, y-1:y+2] = True  # Part-9. Exercise 1: Scroll of mapping
+         elif top_right and bottom_left and not top_left and not bottom_right:
+             dungeon.tiles[x + 1, y + 1] = tile_types.floor
+        +    dungeon.mapped_tiles[x:x+3, y:y+3] = True  # Part-9. Exercise 1: Scroll of mapping
+        ```
+
         The consumable in `game/entities/components/consumable.py`. No targeting is needed, so the base `get_action()` works as-is:
 
         ```python
