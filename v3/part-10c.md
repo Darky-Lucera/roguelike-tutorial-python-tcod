@@ -827,7 +827,7 @@ game/
 
 The next parts assume you did these exercises. Try each one on your own first. If one is too hard for now, do not let it stop you: where a reference solution is given, read it and type it in, and when a later part builds on an exercise, it points out the code that comes from it.
 
-4. **Friendlier key names**:
+3. **Friendlier key names**:
 
     The help screen shows `[ PAGEUP ]`, `[ RETURN ]`, and `[ UP ]`. These are SDL's names, not the ones printed on most keyboards. Make the labels read `[ PgUp ]`, `[ PgDn ]`, `[ Enter ]`, and `[ Up ]` (and the same for the other arrows), without changing any command.
 
@@ -837,7 +837,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
         ```diff
          _SPECIAL_KEY_NAMES = {
              tcod.event.KeySym.ESCAPE: "Esc",
-        +    # Part-10. Exercise 4: Friendlier key names
+        +    # Part-10. Exercise 3: Friendlier key names
         +    tcod.event.KeySym.PAGEUP:   "PgUp",
         +    tcod.event.KeySym.PAGEDOWN: "PgDn",
         +    tcod.event.KeySym.RETURN:   "Enter",

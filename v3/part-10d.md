@@ -141,7 +141,7 @@ COMMANDS = {
 !!! note "If you skipped Part 7 Exercise 2"
     You have no `LOG_SCROLL_*` commands. Omit their two lines from `COMMANDS` here, and from the example key file.
 
-The names in this table are a promise to the player. Once someone has written a key file, renaming `pickup` here would silently break it, in the same way that renaming a field breaks an old save (Part 10b, Exercise 3). The Python names can change freely; these strings should not.
+The names in this table are a promise to the player. Once someone has written a key file, renaming `pickup` here would silently break it, in the same way that renaming a field breaks an old save (Part 10b, Exercise 2). The Python names can change freely; these strings should not.
 
 ### Read the file
 
@@ -589,7 +589,7 @@ game/
 
 The next parts assume you did these exercises. Try each one on your own first. If one is too hard for now, do not let it stop you: where a reference solution is given, read it and type it in, and when a later part builds on an exercise, it points out the code that comes from it.
 
-5. **Shared keys on the other screens**:
+4. **Shared keys on the other screens**:
 
     `_warn_about_shared_keys()` only checks the commands used during play. But a key file can also break the targeting cursor: give `move_up` the key `RETURN`, and `Enter` moves the cursor up instead of confirming the target, because `SelectIndexState` checks movement first. Extend the check so it also covers the targeting screen: the eight movement commands, `SELECT`, and `EXIT`.
 
@@ -597,7 +597,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
         Give `_warn_about_shared_keys()` the list of commands to check, and call it once per screen. In `game/data/keys.py`:
 
         ```python
-        # Part-10. Exercise 5: Shared keys on the other screens
+        # Part-10. Exercise 4: Shared keys on the other screens
         TARGETING_COMMANDS = [command for command, _ in MOVES] + [SELECT, EXIT]
         ```
 

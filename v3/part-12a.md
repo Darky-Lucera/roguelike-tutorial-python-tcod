@@ -584,7 +584,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
 !!! warning "Exercises 2 to 4 break old save files"
     Unlike the main part of this chapter, Exercises 2, 3 and 4 *add* attributes: `lifesteal` and `regeneration` on `Fighter`, `previous_ai` on `CowardEnemy`, and `target_position` and `home` on `HostileEnemy`. The actors in an older save file, the player included, do not have them. The save still loads, but the game crashes with an `AttributeError` as soon as the code reads one of them, usually on the first turn or the first attack.
 
-    Delete `savegames/savegame.sav` after each of these exercises, as in Part 11b. For the new `Fighter` fields, a `__getattr__` fallback that returns `0.0` (Part 10b Exercise 3) is another fix.
+    Delete `savegames/savegame.sav` after each of these exercises, as in Part 11b. For the new `Fighter` fields, a `__getattr__` fallback that returns `0.0` (Part 10b Exercise 2) is another fix.
 
 1. **Stairs guardian**:
 
