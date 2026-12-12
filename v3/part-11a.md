@@ -728,3 +728,55 @@ game/
     ├── tile_types.py
     └── map_generator.py        ← modified
 ```
+
+---
+
+## Exercises
+
+The next parts assume you did these exercises. Try each one on your own first. If one is too hard for now, do not let it stop you: where a reference solution is given, read it and type it in, and when a later part builds on an exercise, it points out the code that comes from it.
+
+1. **Autosave on a new floor**:
+
+    The game saves only when you quit. If the program crashes on floor 6, the whole run is lost. Make the game save on its own each time the player reaches a floor for the first time, and say so in the message log. Going up and coming back down must not save: only a new floor counts. As with the save on `Esc`, a failed autosave must not stop the game.
+
+    Then think like a player who wants to cheat: what can they do with this save? Is it still worth having?
+
+    ??? note "Reference implementation"
+        `save_as()` needs the active game state (Part 10b), and `TakeStairsAction` does not know it. The place that knows both the action and the state is `GameState.handle_events()`. A new floor is easy to detect there: `GameWorld.floors` gets one more map only when the player reaches a floor for the first time. In `game/game_states.py`:
+
+        ```diff
+                 if action is not None:
+        +            floors_before = len(self.engine.game_world.floors)  # Part-11a. Exercise 1: Autosave on a new floor
+                     try:
+                         action.perform(self.engine, self.engine.player)
+
+                     except Impossible as ex:
+                         MessageLog.add_message(str(ex), colors.INVALID)
+                         return self
+
+        +            # Part-11a. Exercise 1: Autosave on a new floor
+        +            if len(self.engine.game_world.floors) > floors_before:
+        +                self.autosave()
+        +
+                     if isinstance(action, TargetingAction):
+        ```
+
+        And a new method of `GameState`, after `handle_events()`:
+
+        ```python
+            # Part-11a. Exercise 1: Autosave on a new floor
+            def autosave(self) -> None:
+                try:
+                    self.engine.save_as(config.SAVE_PATH, self)
+                except Exception:  # pylint: disable=broad-exception-caught
+                    logger.exception("Could not autosave the game.")
+                    return
+
+                MessageLog.add_message("Game saved.")
+        ```
+
+        The save stores `self`, the `MainGameState` the player is in, so *Continue* returns to the game as usual. It happens right after the stairs, before the enemies move: on the new floor, nothing has happened yet. The `except` catches any `Exception` for the same reason as the save on `Esc`: the autosave is a help, and no error in it may stop the game. The message is added after the save, so it is not in the saved log.
+
+        To test it, start a new game and take the first `>`. The log says *Game saved.*, and `savegames/savegame.sav` has the time of your descent. Go up and down again: no message this time.
+
+        And the player who wants to cheat? When death is close, they can kill the program (from the task manager, for example) and continue from the start of the floor. Closing the window does not help them, because it saves the current, bad moment. The same trick already worked before this exercise, with the save of the last quit; the autosave only moves the point of return closer. Against that, an honest player no longer loses a whole run to a crash. Permadeath protects the player who plays fair. It cannot stop one who wants to cheat: that player can also copy the save file.
