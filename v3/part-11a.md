@@ -334,6 +334,8 @@ In the first-room block, place up-stairs on floors 2 and deeper (floor 1 has no 
 After all rooms are generated, place down-stairs in the last room. Pick a free cell so the stairs do not overwrite an item or monster:
 
 ```diff
+     open_diagonal_gaps(dungeon)
+
 +    last_room = rooms[-1]
 +    free = [
 +        (x, y)
