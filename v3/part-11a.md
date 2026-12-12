@@ -230,13 +230,13 @@ class Stairs(Entity):
             color           = color,
             name            = name,
             blocks_movement = False,
+            stays_visible   = True,
             render_order    = RenderOrder.ITEM,
         )
         self.direction = direction
 ```
 
-!!! tip "Keep the stairs on the map (optional)"
-    Stairs are an ideal use of `stays_visible`: pass `stays_visible=True` to the `super().__init__()` call in `Stairs`, and the stairs stay drawn once discovered, even outside your FOV. It is a small change, but it makes the stairs much easier to find again. The field and the check that draws it are on the main path since Parts 5a and 6, so this works even if you skipped Part 4's Exercise 3.
+`stays_visible=True` keeps the stairs drawn once the player has discovered their tile, even outside the FOV, so they are easy to find again. If you wrote the mapping scroll (Part 9 Exercise 1), it now shows the stairs too.
 
 Add to `game/data/sprites.py`:
 
@@ -668,6 +668,7 @@ Run the game with `uv run main.py` (or `python main.py`):
 - [ ] A new game starts on floor 1, and the HUD shows `Floor: 1` on the left and the gold on the right
 - [ ] The HP text is centered in the bar, and stays readable when the bar color changes
 - [ ] Finding `>` stairs and pressing Enter generates a new floor, and the floor counter increases
+- [ ] Once discovered, the stairs stay on the map when they leave your field of view
 - [ ] On floor 2 and deeper, the player starts on `<` stairs
 - [ ] Pressing Enter on `<` stairs returns to the previous floor with its original layout, and the floor counter decreases
 - [ ] Enemies and items are freshly generated on each new floor; revisited floors keep their state
