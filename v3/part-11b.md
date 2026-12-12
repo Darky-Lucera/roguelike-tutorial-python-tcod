@@ -309,19 +309,10 @@ Update `game/entities/components/fighter.py`. Remove the `hp` setter entirely, t
         self._hp = max(0.0, min(self.hp - amount, self.max_hp))
 
         if self.hp == 0:
-            # Part-10. Exercise 2: Record a graveyard file
-            # Self-inflicted deaths do not count as kills
-            if attacker is not self.entity:
-                attacker.fighter.kill_count += 1
             self.die(attacker)
 ```
 
 Because `take_damage()` now requires an attacker, update every damage call site that can kill an enemy.
-
-!!! note "Part 10 Exercise 2: graveyard file"
-    If you completed that exercise, `take_damage` already has the `attacker` parameter and the call-site updates below are already in place. The only new changes for you are the body of `take_damage` shown above: the `_hp` cleanup and the `self.die(attacker)` call.
-
-    **If you skipped that exercise**, your `Fighter` has no `kill_count` attribute, so omit the two `# Part-10. Exercise 2` lines above (`if attacker is not self.entity:` and `attacker.fighter.kill_count += 1`). The body then reads simply `if self.hp == 0: self.die(attacker)`. The `attacker` parameter and the call-site updates below are still required either way.
 
 In `Fighter.melee_attack()`, pass the actor that is making the attack:
 

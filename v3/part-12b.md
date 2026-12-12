@@ -511,12 +511,12 @@ The victory screen looks like the game-over screen with other words and other co
 +        message = self.MESSAGE
 ```
 
-(The wider alignment leaves room for `ROW_BG_COLOR`, which the note below adds if you did Part 10b Exercise 2.)
+(The wider alignment leaves room for `ROW_BG_COLOR`, which the next part adds.)
 
 The victory screen needs its own colors. Add them to `game/data/colors.py`, after the game-over colors:
 
 ```diff
- GAME_OVER_ROW_BG    = Color( 64,  12,  16)  # Part-10. Exercise 2: Record a graveyard file
+ GAME_OVER_ACCENT    = Color(160,  32,  32)  # Part-10. Exercise 1: Return to main menu on death
 
 +# Victory screen colors
 +VICTORY_FRAME       = Color(255, 210,  80)
@@ -535,18 +535,6 @@ class VictoryState(GameOverState):
 ```
 
 That is the whole class. Everything else comes from `GameOverState`: the dimmed map, the framed panel, the key that quits, and `on_enter()`, which deletes the save file (Part 10b). A won run must not be continued from the menu any more than a lost one.
-
-!!! note "If you did Part 10b Exercise 2"
-    Your game-over panel draws a row of stats on `colors.GAME_OVER_ROW_BG`, which is dark red and looks wrong on a golden panel. Make the row color a class variable too, next to the others:
-
-    ```diff
-         BG_COLOR     = colors.GAME_OVER_PANEL_BG
-    +    ROW_BG_COLOR = colors.GAME_OVER_ROW_BG  # Part-10. Exercise 2: Record a graveyard file
-    ```
-
-    In `on_render()`, replace both `colors.GAME_OVER_ROW_BG` with `self.ROW_BG_COLOR`. In `VictoryState`, add `ROW_BG_COLOR = colors.VICTORY_ROW_BG`, and in `colors.py` add `VICTORY_ROW_BG = Color( 64,  50,  10)` under the victory colors. The name matches the `ROW_BG_COLOR` of the inventory overlays.
-
-    The graveyard file records a victory like any other run. A later part turns that record into a proper run summary.
 
 Last, `GameState.handle_events()` checks the flag right after the death check:
 
