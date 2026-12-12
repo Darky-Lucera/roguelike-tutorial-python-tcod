@@ -21,6 +21,7 @@ In this part we will:
 - Layer equipment bonuses on top of `Fighter` base stats through the existing properties
 - Route inventory selection to an `EquipAction`
 - Place guaranteed, once-per-run equipment by floor, in contrast with Part 12's weighted tables
+- Make the deep floors harder again, now that the player is stronger
 
 !!! info "Where you stand"
     This part touches files that earlier exercises also modified. If you did Part 8 Exercise 3 (persistent item keys), the new equipment templates take fixed number keys instead of letters; the factories section shows them. If you did Part 9 Exercise 3 (teleport scroll), one extra guard applies to it; the section that adds it says where. If you did Part 11 Exercise 2 or Part 12 Exercise 1, the equipment placement goes in a slightly different spot; a note next to it says where. Readers without those exercises can ignore these notes.
@@ -42,14 +43,14 @@ When combat damage is calculated, `Fighter.attack` and `Fighter.defense` include
 
 ```text
 Actor (player)
-  ├── Fighter  (base_strength=5, base_defense=2)
+  ├── Fighter  (base_strength=6, base_defense=2)
   └── Equipment
         ├── weapon  → Item("Sword")
         │               └── Equippable(attack_bonus=4)
         └── armor   → Item("Chain Mail")
                         └── Equippable(defense_bonus=3)
 
-Effective attack  = 5 + 4 = 9
+Effective attack  = 6 + 4 = 10
 Effective defense = 2 + 3 = 5
 ```
 
@@ -112,7 +113,7 @@ class Equippable(ItemComponent):
         self.defense_bonus  = defense_bonus
 ```
 
-That is the whole file. An `Equippable` is pure data: which slot it occupies and what it adds. The concrete numbers (a dagger gives +2, chain mail gives +3) do not live here; they go in `factories.py` later in this chapter, next to the templates, exactly where `Fighter(hp=30.0, defense=2.0, strength=5.0)` and the Part 12 spawn tables already live. One file tells you everything about an item.
+That is the whole file. An `Equippable` is pure data: which slot it occupies and what it adds. The concrete numbers (a dagger gives +2, chain mail gives +3) do not live here; they go in `factories.py` later in this chapter, next to the templates, exactly where `Fighter(hp=30.0, defense=2.0, strength=6.0)` and the Part 12 spawn tables already live. One file tells you everything about an item.
 
 !!! info "Why not a subclass per item?"
     The older tutorials define `class Dagger(Equippable)` and similar classes, one subclass per item type. It works, but every new weapon then needs edits in two files, and none of those subclasses add behavior; they only store different parameters.
@@ -695,17 +696,68 @@ The `if free:` guard mirrors the stairs code above it: a room with no free tile 
 
 ---
 
+## Rebalancing the deep floors
+
+The monsters of Part 12 were balanced for a player with no equipment. Now the same player carries a Sword and Chain Mail by floor 7, and the deep floors have become too easy. Every time you add a new source of power, look at the enemies again.
+
+The early floors can stay as they are, because equipment arrives little by little and the player should feel stronger. The changes go where the player has all of it: the ogre and Grakh. In `game/entities/factories.py`:
+
+```diff
+ ogre = Actor(
+     ...
+-    fighter   = Fighter(hp=30.0, defense=1.0, strength=6.0),
++    fighter   = Fighter(hp=40.0, defense=2.0, strength=9.0),
+     ...
+ )
+```
+
+```diff
+ grakh = Actor(
+     ...
+-    fighter   = Fighter(hp=110.0, defense=5.0, strength=10.0),
++    fighter   = Fighter(hp=150.0, defense=6.0, strength=13.0),
+     ...
+ )
+```
+
+Ogres also become more common:
+
+```diff
+ monster_chances = {
+     ...
+-    ogre:  [(6,  5), (8, 15), (9, 30)],
++    ogre:  [(6, 15), (7, 30), (8, 45), (9, 60)],
+ }
+```
+
+This is what a fight against one ogre looks like, with the player's starting strength and defense:
+
+| | Hits to kill the ogre | Damage per ogre hit |
+| --- | ---: | ---: |
+| Part 12, no equipment | 6 | 4.5 |
+| Sword and Chain Mail, old ogre | 4 | 3.3 |
+| Sword and Chain Mail, new ogre | 5 | 5.8 |
+
+!!! note "If you did Part 12 Exercise 2"
+    The ghoul exercise already changed the ogre's line to `[(7,  15), (9,  30)]`. Replace it with the same new line, and leave the ghoul as it is.
+
+!!! tip "Reaching the end should be hard"
+    Most runs should end before Grakh dies. If you win almost every time, raise these numbers; if you never get past floor 6, lower them. Change one thing at a time, so you know what made the difference.
+
+---
+
 ## Testing Part 13a
 
 Run the game with `uv run main.py` (or `python main.py`):
 
 - [ ] A Dagger lies somewhere in your starting room. Pick it up with `g` and equip it from the inventory: `"You equip the Dagger."`
 - [ ] Selecting the equipped Dagger again unequips it: `"You remove the Dagger."`
-- [ ] With the Dagger equipped, your attack is 5 + 2 = 7 (if you never raised attack at a level-up): a normal hit on an orc does 6.1 damage instead of 4.2. Remove it, and the hits go back to 4.2
+- [ ] With the Dagger equipped, your attack is 6 + 2 = 8 (if you never raised attack at a level-up): a normal hit on an orc does 7.1 damage instead of 5.1. Remove it, and the hits go back to 5.1
 - [ ] Walking over equipment on the floor does not crash the game (the contact guard at work)
 - [ ] Leather Armor appears once on floor 2 or 3, the Sword once on floor 4 or 5, Chain Mail once on floor 6 or 7; never a duplicate, never an upgrade before the piece it replaces
 - [ ] Equipping the Sword while the Dagger is equipped logs `"You remove the Dagger."` and then `"You equip the Sword."`
-- [ ] With the Sword equipped, your attack is your base attack plus 4 (5 + 4 = 9 if you never raised attack at a level-up), and the damage numbers in the message log grow to match
+- [ ] With the Sword equipped, your attack is your base attack plus 4 (6 + 4 = 10 if you never raised attack at a level-up), and the damage numbers in the message log grow to match
+- [ ] From floor 6, ogres appear more often, and a normal hit from one does 7.4 damage against defense 2, or 5.8 against defense 5
 - [ ] Dropping an equipped item unequips it first, and its bonus disappears
 - [ ] Two runs with the same `GAME_SEED` environment variable (Part 4) place every piece on the same floors and tiles
 
@@ -722,6 +774,7 @@ The player can now find, equip, and fight with weapons and armor. Key additions:
 - **`Fighter.attack`/`.defense`**: the Part 11 properties now add equipment bonuses transparently
 - **`EquipAction`**: routes inventory selection into `equipment.toggle_equip()`
 - **Guaranteed spawns**: `equipment_spawns` bands in `factories.py`, rolled per run by `GameWorld`, placed by the generator; the dagger waits in the safe starting room of floor 1
+- **Rebalanced deep floors**: a stronger, more common ogre and a stronger Grakh, to match a player with equipment
 
 **Local Class Diagram**:
 

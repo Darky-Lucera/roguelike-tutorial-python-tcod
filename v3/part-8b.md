@@ -631,7 +631,7 @@ Each item row is drawn in four pieces: a one-row `draw_rect` with `ROW_BG_COLOR`
         )
 ```
 
-The used-slots counter (`(3 / 10 slots)`) sits on the row above the bottom border, like a status line, and doubles as capacity feedback now that the inventory can fill up.
+The used-slots counter (`(3 / 8 slots)`) sits on the row above the bottom border, like a status line, and doubles as capacity feedback now that the inventory can fill up.
 
 Last, the keys. Add these two methods after `on_render()`:
 
@@ -720,7 +720,7 @@ Run the game and verify the following:
 - Walking over a potion and pressing `G` adds it to the inventory and shows "You picked up the Health Potion!".
 - Pressing `G` on an empty tile shows "There is nothing here to pick up." in yellow.
 - Pressing `I` opens the "Use Item" overlay: the map dims, a framed panel with a drop shadow appears, and carried items are listed as rows with `[ a ]`-style key badges.
-- The overlay shows the used-slots counter (for example `(2 / 10 slots)`) at the bottom of the panel.
+- The overlay shows the used-slots counter (for example `(2 / 8 slots)`) at the bottom of the panel.
 - Opening either overlay with an empty inventory shows the empty-pack message instead of item rows.
 - Pressing the letter for a potion when injured heals the player and shows a green message.
 - Pressing the letter for a potion at full health shows "Your health is already full." in yellow.
@@ -815,7 +815,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
 
 2. **Backpack growing scroll**:
 
-    Add a scroll that permanently grows the player's backpack, up to a ceiling. Make `max_capacity: int` a **required** parameter of `Inventory.__init__` (no default): that forces every `Actor` in `factories.py` to declare its ceiling (monsters get `max_capacity=0`, so they never expand), and a forgotten actor fails loudly at startup instead of silently inheriting 26. Each scroll is a permanent, irreversible upgrade (the player starts at `capacity=10`, gains `+4` per scroll, up to 26), so finding one is meaningful.
+    Add a scroll that permanently grows the player's backpack, up to a ceiling. Make `max_capacity: int` a **required** parameter of `Inventory.__init__` (no default): that forces every `Actor` in `factories.py` to declare its ceiling (monsters get `max_capacity=0`, so they never expand), and a forgotten actor fails loudly at startup instead of silently inheriting 16. Each scroll is a permanent, irreversible upgrade (the player starts at `capacity=8`, gains `+4` per scroll, up to 16). Two scrolls reach the ceiling, so each one is meaningful, and the player still has to choose what to carry.
 
     ??? note "Reference implementation"
         `BackpackConsumable(amount: int)` raises `capacity` by `amount`, capped at `max_capacity`. Use `min()` for the actual gain, and raise `Impossible("Your backpack cannot grow any more.")` if already at the cap before touching anything:

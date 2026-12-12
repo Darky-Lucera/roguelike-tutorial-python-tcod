@@ -305,11 +305,12 @@ class Consumable(ItemComponent):
 
 class HealingConsumable(Consumable):
 
-    def __init__(self, amount: float) -> None:
-        self.amount = amount
+    def __init__(self, fraction: float) -> None:
+        self.fraction = fraction
 
     def activate(self, _action: Action, _engine: Engine, consumer: Actor) -> None:
-        amount_recovered = consumer.fighter.heal(self.amount)
+        fighter = consumer.fighter
+        amount_recovered = fighter.heal(fighter.max_hp * self.fraction)
 
         if amount_recovered > 0:
             MessageLog.add_message(
@@ -348,7 +349,7 @@ The file defines three classes: `Consumable` as the base for all item effects, `
 
 The `isinstance` check does two jobs. It stops `consume()` when the item is not in an inventory. It also narrows the declared type from `GameMap | Inventory | None` to `Inventory`, so the type checker accepts `inventory.items` on the next line. After removing the item, `entity.owner = None` clears the old reference, so the consumed item no longer points at the inventory it came from.
 
-`HealingConsumable.activate()` calls `fighter.heal()`, which you wrote in Part 7. If the player is already at full health, `heal()` returns `0.0` and `activate()` raises `Impossible`.
+`HealingConsumable.activate()` calls `fighter.heal()`, which you wrote in Part 7. It heals a fraction of the maximum HP, not a fixed amount, so a potion stays useful when the player's HP grows in later parts. If the player is already at full health, `heal()` returns `0.0` and `activate()` raises `Impossible`.
 
 `TreasureConsumable.activate()` adds `value` to `consumer.inventory.gold`, logs the find, and removes the chest from the map in the same call. There is no `self.consume()` here because `consume()` removes an item from an inventory; the chest was never in one.
 
@@ -571,8 +572,8 @@ Every `Actor` now requires an `Inventory`. Add the component to the existing tem
      color     = colors.PLAYER,
      name      = "Player",
      ai        = None,   # player is controlled by the keyboard
-     fighter   = Fighter(hp=30.0, defense=2.0, attack=5.0),
-+    inventory = Inventory(capacity=10),
+     fighter   = Fighter(hp=30.0, defense=2.0, attack=6.0),
++    inventory = Inventory(capacity=8),
  )
 
  orc = Actor(
@@ -595,7 +596,7 @@ Every `Actor` now requires an `Inventory`. Add the component to the existing tem
  )
 ```
 
-The player starts with `capacity=10`. Ten slots are few enough that a full inventory becomes a real limit the player has to manage. Enemies get an inventory too, so every `Actor` has the same shape. With `capacity=0` they cannot carry anything, even if some code tried to add an item. In practice, an orc that walks over a potion leaves it there for a simpler reason: its AI never looks for items.
+The player starts with `capacity=8`. Eight slots are few enough that a full inventory becomes a real limit the player has to manage. Enemies get an inventory too, so every `Actor` has the same shape. With `capacity=0` they cannot carry anything, even if some code tried to add an item. In practice, an orc that walks over a potion leaves it there for a simpler reason: its AI never looks for items.
 
 If you skipped Part 6 Exercise 3, keep your existing `troll` fighter line. Only the new `inventory` argument matters here.
 
@@ -607,7 +608,7 @@ health_potion = Item(
     char       = sprites.HEALTH_POTION,
     color      = colors.HEALTH_POTION,
     name       = "Health Potion",
-    consumable = HealingConsumable(amount=4.0),
+    consumable = HealingConsumable(fraction=0.5),
 )
 
 chest = Item(

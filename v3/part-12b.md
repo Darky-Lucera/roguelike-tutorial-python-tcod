@@ -54,7 +54,6 @@ Our ending mixes the first two. Grakh guards the last floor; when he dies, he dr
 The dungeon needs a bottom. Add the number of floors and the size of the boss room to `game/data/config.py`, after the map generation settings:
 
 ```diff
- MAX_ROOMS             = 30
  ROOM_MIN_SIZE         = 7
  ROOM_MAX_SIZE         = 12
 
@@ -63,7 +62,7 @@ The dungeon needs a bottom. Add the number of floors and the size of the boss ro
 +BOSS_ROOM_WIDTH   = 24
 +BOSS_ROOM_HEIGHT  = 14
 +
- # Procedural spawn limits: (floor_minimum, value), sorted by floor
+ # Limits by floor: (floor_minimum, value), sorted by floor
 ```
 
 Nine normal floors and the boss floor are enough for a full run that does not take an evening. If you want a longer game later, this is the only number to change, together with the spawn tables of Part 12 (they say what appears on each floor).
@@ -114,10 +113,10 @@ Grakh has no entry in `monster_chances`, so the random spawns of Part 12 never p
 
     | Player (strength / defense / HP) | Hits to kill Grakh | Hits to kill the player |
     |---|---|---|
-    | Level 8, attacker (10 / 3 / 50) | 15 | 6 |
-    | Level 9, balanced (8 / 4 / 90) | 21 | 12 |
-    | Level 10, attacker (11 / 3 / 70) | 14 | 9 |
-    | Level 10, defender (7 / 5 / 110) | 25 | 15 |
+    | Level 8, attacker (11 / 3 / 50) | 14 | 6 |
+    | Level 9, balanced (9 / 4 / 90) | 18 | 12 |
+    | Level 10, attacker (12 / 3 / 70) | 12 | 9 |
+    | Level 10, defender (8 / 5 / 110) | 21 | 15 |
 
     In every row, Grakh needs fewer hits than the player does. A player who only uses melee loses. The way to win is the one the Background talks about: keep a few lightning, fireball or confusion scrolls for this fight.
 
@@ -128,7 +127,7 @@ Grakh has no entry in `monster_chances`, so the random spawns of Part 12 never p
 
 ## A floor with one room
 
-The normal generator digs up to 30 rooms, fills them with the spawn tables, and puts the down stairs in the last one. The final floor needs none of that. It is one room, with the player and the up stairs at one end and Grakh at the other.
+The normal generator digs many rooms, fills them with the spawn tables, and puts the down stairs in the last one. The final floor needs none of that. It is one room, with the player and the up stairs at one end and Grakh at the other.
 
 Add a new function to `game/map/map_generator.py`, just before `generate_dungeon()`:
 
@@ -184,7 +183,6 @@ Now `GameWorld.generate_floor()` must choose the generator. In `game/game_world.
      def generate_floor(self) -> None:
          self.current_floor += 1
 -        self.engine.game_map = generate_dungeon(
--            max_rooms     = self.max_rooms,
 -            room_min_size = self.room_min_size,
 -            room_max_size = self.room_max_size,
 -            map_width     = self.map_width,
@@ -202,7 +200,6 @@ Now `GameWorld.generate_floor()` must choose the generator. In `game/game_world.
 +            )
 +        else:
 +            game_map = generate_dungeon(
-+                max_rooms     = self.max_rooms,
 +                room_min_size = self.room_min_size,
 +                room_max_size = self.room_max_size,
 +                map_width     = self.map_width,
@@ -356,7 +353,7 @@ Every item needs a consumable, and a durum is food, so `HealingConsumable` fits.
 +    char       = sprites.DURUM,
 +    color      = colors.DURUM,
 +    name       = "Durum",
-+    consumable = HealingConsumable(amount=10.0),
++    consumable = HealingConsumable(fraction=0.5),
 +    # Part-8. Exercise 3: Persistent item keys
 +    key        = None,
 +)

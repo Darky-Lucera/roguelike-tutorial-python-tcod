@@ -8,7 +8,7 @@ By the end of this part, deeper dungeon floors will feel harder in a way the pla
 
 In this part we will:
 
-- Replace fixed per-room spawn limits with floor-keyed tables
+- Replace the fixed room and spawn limits with floor-keyed tables
 - Turn the flat weighted spawn table from Part 5 into a depth-aware encounter table
 - Add the ogre, a heavy monster for the deep floors
 - Make both monster variety and item variety scale with dungeon depth
@@ -38,15 +38,15 @@ You already used weighted random selection in Part 5 Exercise 2: given a list of
 ```text
 Item              Weight   Cumulative
 ─────────────────────────────────────
-Health Potion       35         35
-Confusion Scroll    10         45
-Lightning Scroll    25         70
-Fireball Scroll     25         95
+Health Potion       15         15
+Confusion Scroll    10         25
+Lightning Scroll    15         40
+Fireball Scroll     15         55
 
-Random 0-94:   0-34  → Health Potion
-              35-44  → Confusion Scroll
-              45-69  → Lightning Scroll
-              70-94  → Fireball Scroll
+Random 0-54:   0-14  → Health Potion
+              15-24  → Confusion Scroll
+              25-39  → Lightning Scroll
+              40-54  → Fireball Scroll
 ```
 
 Note that "spawn nothing" is not an entry in the table. The number of items per room is rolled first (and can be zero); the table only decides *which* items spawn once that count is known.
@@ -73,19 +73,19 @@ A **floor-keyed table** is a list of `(floor, value)` pairs meaning "from this f
 - On floor 4: weight 15 (entry `(3, 15)` is the last one ≤ 4).
 - On floor 7: weight 60.
 
-The same format works for things that are not weights at all. A table like `[(1, 2), (4, 3), (6, 5)]` can describe "at most 2 monsters per room on floors 1-3, at most 3 on floors 4-5, at most 5 from floor 6". One format, one helper function, many uses.
+The same format works for things that are not weights at all. A table like `[(1, 2), (3, 3), (5, 4), (7, 6)]` can describe "at most 2 monsters per room on floors 1-2, at most 3 on floors 3-4, at most 4 on floors 5-6, at most 6 from floor 7". One format, one helper function, many uses.
 
 ---
 
-## config.py: spawn limits become tables
+## config.py: limits become tables
 
-The four per-room constants from Part 5 turn into floor-keyed tables. Update `game/data/config.py`:
+`MAX_ROOMS` and the four per-room constants from Part 5 turn into floor-keyed tables. Update `game/data/config.py`:
 
 ```diff
  # Map generation
  MAP_WIDTH             = 80
  MAP_HEIGHT            = 44
- MAX_ROOMS             = 30
+-MAX_ROOMS             = 30
  ROOM_MIN_SIZE         = 7
  ROOM_MAX_SIZE         = 12
 -MIN_MONSTERS_PER_ROOM = 0
@@ -93,12 +93,15 @@ The four per-room constants from Part 5 turn into floor-keyed tables. Update `ga
 -MIN_ITEMS_PER_ROOM    = 0
 -MAX_ITEMS_PER_ROOM    = 2
 +
-+# Procedural spawn limits: (floor_minimum, value), sorted by floor
++# Limits by floor: (floor_minimum, value), sorted by floor
++MAX_ROOMS_BY_FLOOR    = [(1, 6), (2, 8), (3, 11), (5, 30)]
 +MIN_MONSTERS_BY_FLOOR = [(1, 0)]
-+MAX_MONSTERS_BY_FLOOR = [(1, 2), (4, 3), (6, 5)]
++MAX_MONSTERS_BY_FLOOR = [(1, 2), (3, 3), (5, 4), (7, 6)]
 +MIN_ITEMS_BY_FLOOR    = [(1, 0)]
-+MAX_ITEMS_BY_FLOOR    = [(1, 1), (4, 2)]
++MAX_ITEMS_BY_FLOOR    = [(1, 1), (7, 2)]
 ```
+
+The first floors are now small. Every room can hold monsters, so fewer rooms mean fewer fights while the player is still weak, and the first stairs down are close. From floor 5 the limit is 30 again, more rooms than the map can usually hold, so the floors are full size.
 
 The minimum tables keep their old behavior (always 0), but now they can scale too: change `MIN_MONSTERS_BY_FLOOR` to `[(1, 0), (6, 1)]` and from floor 6 onward every room tries to place at least one monster. It is an attempt, not a promise: the first room still gets none, and a monster that lands on an occupied tile is skipped. Even so, empty rooms, the safe places to rest, become rare just when the dungeon gets dangerous.
 
@@ -190,19 +193,19 @@ And `item_chances`:
 -]
 +# Spawn weights by floor: (floor_minimum, weight), sorted by floor
 +item_chances = {
-+    health_potion:    [(1, 35)],
++    health_potion:    [(1, 15)],
 +    chest:            [(1, 25)],
 +    confusion_scroll: [(2, 10)],
 +    mapping_scroll:   [(3, 10)],   # Part-9. Exercise 1: Scroll of mapping
 +    backpack_scroll:  [(3, 10)],   # Part-8. Exercise 2: Backpack growing scroll
 +    drain_scroll:     [(4, 10)],   # Part-9. Exercise 2: Drain scroll
-+    lightning_scroll: [(5, 25)],
++    lightning_scroll: [(5, 15)],
 +    teleport_scroll:  [(6, 10)],   # Part-9. Exercise 3: Teleport scroll
-+    fireball_scroll:  [(7, 25)],
++    fireball_scroll:  [(7, 15)],
 +}
 ```
 
-Floor 1 now offers only potions and chests. New scrolls then arrive about one floor at a time, weakest and most general first: crowd control from floor 2, utility from floor 3, the first attack scroll on floor 4, and the Fireball saved for floor 7. Some weights change too (the chest drops from 60 to 25, the potion from 40 to 35). Scrolls join the pool floor by floor, so the early-game entries no longer need to fill most of the table.
+Floor 1 now offers only potions and chests. New scrolls then arrive about one floor at a time, weakest and most general first: crowd control from floor 2, utility from floor 3, the first attack scroll on floor 4, and the Fireball saved for floor 7. Some weights change too (the chest drops from 60 to 25, the potion from 40 to 15). Scrolls join the pool floor by floor, so the early-game entries no longer need to fill most of the table. The potion has one more reason to be rare: it heals half of the player's maximum HP, so if potions were common, taking damage would not matter.
 
 !!! info "Items from earlier exercises"
     The backpack scroll comes from Part 8 Exercise 2, and the mapping, drain and teleport scrolls from Part 9 Exercises 1-3. If you skipped any of them, omit that line: the table works with any subset of entries.
@@ -326,13 +329,13 @@ The min/max parameters are gone: counts now come from the config tables, scaled 
 
 ---
 
-## generate_dungeon() loses four parameters
+## generate_dungeon() loses five parameters
 
-`generate_dungeon` no longer needs the per-room limit parameters. Note what does *not* change: `current_floor` has arrived here since Part 11 (the up stairs need it), the first room still spawns nothing (your starting room stays safe), and the stairs placement at the end is untouched.
+`generate_dungeon` no longer needs the room limit or the per-room limits as parameters. Note what does *not* change: `current_floor` has arrived here since Part 11 (the up stairs need it), the first room still spawns nothing (your starting room stays safe), and the stairs placement at the end is untouched.
 
 ```diff
  def generate_dungeon(
-     max_rooms: int,
+-    max_rooms: int,
      room_min_size: int,
      room_max_size: int,
      map_width: int,
@@ -345,6 +348,13 @@ The min/max parameters are gone: counts now come from the config tables, scaled 
      seed: int,
      current_floor: int,
  ) -> GameMap:
+```
+
+It reads the room limit from the table, just before the line that uses it:
+
+```diff
++    max_rooms = get_value_for_floor(config.MAX_ROOMS_BY_FLOOR, current_floor)
+     max_room_attempts = max_rooms * 2
 ```
 
 And the call inside the room loop:
@@ -368,13 +378,13 @@ This is the architectural payoff of the chapter: adding new floor-scaled content
 
 ## GameWorld and setup_game slim down
 
-`GameWorld` stores four per-room limits only so it can pass them to
+`GameWorld` stores the room limit and the four per-room limits only so it can pass them to
 `generate_dungeon`. Now that the generator derives those limits from the current
 floor, `GameWorld` no longer needs to own or forward them. Removing them keeps the
 difficulty rules in the module that uses them and shortens the path from `new_game()`
 to dungeon generation.
 
-Remove the four limits from `game/game_world.py`:
+Remove the five limits from `game/game_world.py`:
 
 ```diff
      def __init__(
@@ -383,7 +393,7 @@ Remove the four limits from `game/game_world.py`:
          engine: Engine,
          map_width: int,
          map_height: int,
-         max_rooms: int,
+-        max_rooms: int,
          room_min_size: int,
          room_max_size: int,
 -        min_monsters_per_room: int,
@@ -396,7 +406,7 @@ Remove the four limits from `game/game_world.py`:
          self.engine                = engine
          self.map_width             = map_width
          self.map_height            = map_height
-         self.max_rooms             = max_rooms
+-        self.max_rooms             = max_rooms
          self.room_min_size         = room_min_size
          self.room_max_size         = room_max_size
 -        self.min_monsters_per_room = min_monsters_per_room
@@ -424,7 +434,6 @@ Remove the four limits from `game/game_world.py`:
 -            player                = self.engine.player,
 -            seed                  = self.seed + self.current_floor,
 -            current_floor         = self.current_floor,
-+            max_rooms     = self.max_rooms,
 +            room_min_size = self.room_min_size,
 +            room_max_size = self.room_max_size,
 +            map_width     = self.map_width,
@@ -438,7 +447,7 @@ Remove the four limits from `game/game_world.py`:
 
 The other arguments keep their values; only their `=` signs move to the new, shorter column. The `self.floors.append(...)` line stays exactly where it is: floor persistence from Part 11 is not affected by any of this.
 
-Finally, remove the four arguments from `new_game()` in `game/setup_game.py`, and realign the rest in the same way:
+Finally, remove the five arguments from `new_game()` in `game/setup_game.py`, and realign the rest in the same way:
 
 ```diff
      engine.game_world = GameWorld(
@@ -454,7 +463,6 @@ Finally, remove the four arguments from `new_game()` in `game/setup_game.py`, an
 -        max_items_per_room    = config.MAX_ITEMS_PER_ROOM,
 -        seed                  = seed,
 +        engine        = engine,
-+        max_rooms     = config.MAX_ROOMS,
 +        room_min_size = config.ROOM_MIN_SIZE,
 +        room_max_size = config.ROOM_MAX_SIZE,
 +        map_width     = config.MAP_WIDTH,
@@ -464,7 +472,7 @@ Finally, remove the four arguments from `new_game()` in `game/setup_game.py`, an
 ```
 
 !!! info "Old saves keep working this time"
-    Part 11b warned that adding the Level component broke old save files. This chapter makes the opposite kind of change, and it is harmless. Pickle restores whatever attributes the saved object had, so an old `GameWorld` loads with `min_monsters_per_room` and the other three limits still attached. The new code never reads them.
+    Part 11b warned that adding the Level component broke old save files. This chapter makes the opposite kind of change, and it is harmless. Pickle restores whatever attributes the saved object had, so an old `GameWorld` loads with `max_rooms` and the other four limits still attached. The new code never reads them.
 
     As a general rule: *adding* required state breaks old saves, *removing* reads does not.
 
@@ -476,23 +484,23 @@ Here is how the monster mix changes across floors with the tables above:
 
 ![Monster Chances](images/monster_chances.png)
 
-From floor 6, rooms can hold up to 5 monsters. By floor 7 the early calm is gone: orcs make up just over half of the monsters, trolls have dropped below half, and ogres appear now and then as a rare, heavy threat.
+Rooms can hold up to 3 monsters from floor 3, up to 4 from floor 5, and up to 6 from floor 7. The minimum is still 0, so some rooms are empty and some hold a dangerous group. By floor 7 the early calm is gone: orcs make up just over half of the monsters, trolls have dropped below half, and ogres appear now and then as a rare, heavy threat.
 
 Items follow their own schedule. What matters for them is not a per-floor mix but *when* each one unlocks, and *why*. The table gives a reason for each one:
 
 | Item | Unlocks at floor | Weight | Why |
 | --- | --- | --- | --- |
-| Health Potion | 1 | 35 | Survival, needed from turn one |
+| Health Potion | 1 | 15 | Survival, needed from turn one |
 | Chest | 1 | 25 | A plain reward, available from the start |
 | Confusion Scroll | 2 | 10 | First crowd-control tool |
 | Mapping Scroll | 3 | 10 | Utility, never urgent |
 | Backpack Scroll | 3 | 10 | Convenience, can wait |
-| Drain Scroll | 4 | 10 | First offensive scroll, modest damage |
-| Lightning Scroll | 5 | 25 | Strong single-target burst |
+| Drain Scroll | 4 | 10 | First offensive scroll, hurts and heals at once |
+| Lightning Scroll | 5 | 15 | Strong single-target burst |
 | Teleport Scroll | 6 | 10 | Escape, as crowds start to form |
-| Fireball Scroll | 7 | 25 | Strongest tool, AoE, saved for last |
+| Fireball Scroll | 7 | 15 | Strongest tool, AoE, saved for last |
 
-The maximum items per room also goes up, from 1 to 2 at floor 4. The order is the real lesson here. New tools do not arrive all at once, but one at a time: the weakest and most general first, the strongest and most situational last. Each tool arrives at about the same time as the fights that need it.
+The maximum items per room also goes up, from 1 to 2 at floor 7. The order is the real lesson here. New tools do not arrive all at once, but one at a time: the weakest and most general first, the strongest and most situational last. Each tool arrives at about the same time as the fights that need it.
 
 ![Item Chances](images/item_chances.png)
 
@@ -505,13 +513,13 @@ The maximum items per room also goes up, from 1 to 2 at floor 4. The order is th
 
 Run the game multiple times with `uv run main.py` (or `python main.py`) and descend to different floors:
 
-- [ ] Floor 1: mostly trolls with the occasional orc; at most 2 monsters and 1 item per room; only potions and chests on the ground
+- [ ] Floor 1: a small floor, with 6 rooms at most; mostly trolls with the occasional orc; at most 2 monsters and 1 item per room; only potions and chests on the ground
 - [ ] Floor 2: confusion scrolls join the item pool
-- [ ] Floor 3: orcs show up more often than on floor 1; backpack and mapping scrolls join the item pool (if you did those exercises)
-- [ ] Floor 4: up to 3 monsters and 2 items per room; drain scrolls appear (if you did that exercise)
-- [ ] Floor 5: lightning scrolls appear
-- [ ] Floor 6: up to 5 monsters per room; ogres begin to appear; teleport scrolls appear (if you did that exercise)
-- [ ] Floor 7+: orcs lead the mix; fireball scrolls appear; combat is noticeably harder
+- [ ] Floor 3: up to 3 monsters per room; orcs show up more often than on floor 1; backpack and mapping scrolls join the item pool (if you did those exercises)
+- [ ] Floor 4: drain scrolls appear (if you did that exercise)
+- [ ] Floor 5: the floor fills the whole map again; up to 4 monsters per room; lightning scrolls appear
+- [ ] Floor 6: ogres begin to appear; teleport scrolls appear (if you did that exercise)
+- [ ] Floor 7+: up to 6 monsters and 2 items per room; orcs lead the mix; fireball scrolls appear; combat is noticeably harder
 - [ ] Revisiting a floor through the stairs still restores it exactly as you left it
 
 ---
@@ -522,14 +530,14 @@ Spawn rates now scale with dungeon depth. Key additions:
 
 - **`get_value_for_floor`**: reads a floor-keyed table and returns the value currently in force
 - **`get_entities_at_random`**: weighted random selection using the weights of the current floor
-- **Floor-keyed tables**: `MIN/MAX_MONSTERS_BY_FLOOR` and `MIN/MAX_ITEMS_BY_FLOOR` in `config.py`; `monster_chances` and `item_chances` in `factories.py`
+- **Floor-keyed tables**: `MAX_ROOMS_BY_FLOOR`, `MIN/MAX_MONSTERS_BY_FLOOR` and `MIN/MAX_ITEMS_BY_FLOOR` in `config.py`; `monster_chances` and `item_chances` in `factories.py`
 - **The ogre**: a third monster, kept for the deep floors
 
 **Current architecture**:
 
 - `game/entities/factories.py`: owns the spawn data (templates and their floor-keyed weights)
 - `game/map/map_generator.py`: owns the selection algorithm and entity placement
-- `GameWorld`: passes `current_floor` into generation (since Part 11); spawn limits no longer travel through it
+- `GameWorld`: passes `current_floor` into generation (since Part 11); room and spawn limits no longer travel through it
 - Adding new floor-scaled content means editing data tables, not changing signatures
 
 **File structure**:
@@ -701,7 +709,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
          monster_chances = {
              troll: [(1, 80), (6, 50), (9, 40)],
              orc:   [(1, 10), (3, 20), (5, 40), (7, 60), (9, 80)],
-        -    ogre:  [(6,  5), (8, 15), (10, 30)],
+        -    ogre:  [(6,  5), (8, 15), (9, 30)],
         +    ogre:  [(7,  15), (9,  30)],
         +    ghoul: [(6,  5), (8, 15), (9, 30)],  # Part-12. Exercise 2: New monster: Ghoul
          }

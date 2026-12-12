@@ -238,8 +238,8 @@ bow = Item(
 Give the player a little dexterity, so the bow is useful from the first floor where it appears:
 
 ```diff
--    fighter   = Fighter(hp=30.0, defense=2.0, strength=5.0),
-+    fighter   = Fighter(hp=30.0, defense=2.0, strength=5.0, dexterity=3.0),
+-    fighter   = Fighter(hp=30.0, defense=2.0, strength=6.0),
++    fighter   = Fighter(hp=30.0, defense=2.0, strength=6.0, dexterity=3.0),
 ```
 
 And make it a guaranteed spawn, in the same band as the leather armor:
@@ -258,9 +258,9 @@ The numbers explain the choice. Against an orc (defense 1), each weapon does thi
 
 | Weapon | Stat | Damage |
 |---|---|---|
-| Dagger | strength 5 + 2 | 6.1 |
+| Dagger | strength 6 + 2 | 7.1 |
 | Bow | dexterity 3 + 2 | 4.2 |
-| Sword | strength 5 + 4 | 8.1 |
+| Sword | strength 6 + 4 | 9.1 |
 
 The bow does less damage than the dagger, but it hits first: an orc that walks four tiles to you takes three or four arrows on the way. With a few levels in dexterity, the bow does as much damage as the sword.
 
@@ -690,7 +690,7 @@ monster_chances = {
     troll:  [(1, 80), (6, 50), (9, 40)],
     orc:    [(1, 10), (3, 20), (5, 40), (7, 60), (9, 80)],
     archer: [(3, 15), (6, 25)],
-    ogre:   [(7,  15), (9,  30)],
+    ogre:   [(6, 15), (7, 30), (8, 45), (9, 60)],
     ghoul:  [(6,  5), (8, 15), (9, 30)],  # Part-12. Exercise 2: New monster: Ghoul
 }
 ```
@@ -699,7 +699,7 @@ If you skipped Part 8 Exercise 2, `Inventory` has no `max_capacity`. Do not dele
 
 `Equipment(weapon=bow)` puts the template bow in the archer's hand. `spawn()` makes a deep copy of the archer, and the bow inside it is copied too, so every archer carries its own bow. This is the "equipment for monsters" idea from the Part 13 Exercise 4 challenge, in its smallest form.
 
-The stats make the archer fragile and annoying. With dexterity 2 and the bow's +2, it does 16 / (4 + defense) per arrow: 2.7 against your starting defense, 2.3 with leather armor. It has 10 HP and no defense, so two sword hits or two arrows kill it. It gives 60 XP, a little more than an orc, because reaching it costs hit points.
+The stats make the archer fragile and annoying. With dexterity 2 and the bow's +2, it does 16 / (4 + defense) per arrow: 2.7 against your starting defense, 2.3 with leather armor. It has 10 HP and no defense, so one sword hit or two arrows kill it. It gives 60 XP, a little more than an orc, because reaching it costs hit points.
 
 !!! tip "Run it now"
     If you run the game now, go down to floor 3 and look for a yellow-brown `a`. When it sees you, an arrow flies at you every turn, and the log shows each hit. Step behind a wall: the archer stops. If an orc walks between you and the archer, watch the orc take an arrow in the back.

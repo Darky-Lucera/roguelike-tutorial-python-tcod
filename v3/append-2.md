@@ -483,7 +483,7 @@ Each effect in this appendix changes damage in its own way, so it is hard to tel
 
 A 10% critical hit with a `2.0` multiplier adds 10% to the average damage. A 20% dodge chance removes 20% of the damage the enemy deals. Now the two can be compared on the same scale.
 
-The average is only half of the story. Take the player (`attack = 5.0`) against an Orc (`defense = 1.0`, `hp = 18.0`). Each hit deals `25 / 6`, about `4.17` damage, so the Orc always dies on the fifth hit. Now compare two upgrades with the same average:
+The average is only half of the story. Take an attacker with `attack = 5.0` against an Orc (`defense = 1.0`, `hp = 18.0`). Each hit deals `25 / 6`, about `4.17` damage, so the Orc always dies on the fifth hit. Now compare two upgrades with the same average:
 
 - **A weapon that adds 10% to every hit** (about `4.58` per hit): the Orc always dies on the fourth hit.
 - **A 10% critical hit with a `2.0` multiplier**: the Orc dies on the third hit 2.8% of the time, on the fourth 31.6%, and on the fifth 65.6%. That is 4.6 hits on average.

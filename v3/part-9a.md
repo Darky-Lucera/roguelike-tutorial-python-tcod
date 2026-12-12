@@ -531,13 +531,13 @@ lightning_scroll = Item(
     char       = sprites.LIGHTNING_SCROLL,
     color      = colors.LIGHTNING_SCROLL,
     name       = "Lightning Scroll",
-    consumable = LightningDamageConsumable(damage=20.0),
+    consumable = LightningDamageConsumable(damage=30.0),
     # Part-8. Exercise 3: Persistent item keys
     key        = keys.LIGHTNING_SCROLL,      # Part-8. Exercise 4: Item hotkey constants and key_label
 )
 ```
 
-Each scroll pairs a sprite and color constant with its consumable. The parameters set the default difficulty values: confusion lasts 10 turns, lightning deals 20 damage.
+Each scroll pairs a sprite and color constant with its consumable. The parameters set the default difficulty values: confusion lasts 10 turns, lightning deals 30 damage.
 
 `item_chances` already exists from Part 8 with `health_potion`, `chest`, and `backpack_scroll`. Extend it with the two new scroll types:
 

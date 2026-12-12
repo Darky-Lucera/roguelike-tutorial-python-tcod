@@ -384,13 +384,13 @@ The formula is part of the game's progression model. Revisit it whenever you cha
 
 ### What This Tutorial Uses
 
-It helps to see the three formulas side by side with the numbers this tutorial actually uses. These are the base stats of the player and the main-path monsters (Parts 6 and 12). Level-ups (Part 11b) and equipment (Part 13) change them, and so can you: if you change a stat, the tables below change with it.
+It helps to see the three formulas side by side with the numbers this tutorial actually uses. These are the base stats of the player and the main-path monsters (Parts 6 and 12). Level-ups (Part 11b) and equipment (Part 13) change them, Part 13a makes the ogre stronger, and so can you: if you change a stat, the tables below change with it.
 
 **Initial stats**:
 
 | Actor | HP | Attack | Defense |
 | --- | ---: | ---: | ---: |
-| Player | 30 | 5 | 2 |
+| Player | 30 | 6 | 2 |
 | Troll | 12 | 3 | 0 |
 | Orc | 18 | 4 | 1 |
 | Ogre | 30 | 6 | 1 |
@@ -401,11 +401,11 @@ Players do not feel the damage of a single hit; they feel how many hits a fight 
 
 | Fight | Linear | Fixed-`K` (`K = 10`) | Attacker-scaled |
 | --- | ---: | ---: | ---: |
-| Player vs Troll | 3 | 3 | 3 |
-| Player vs Orc | 5 | 4 | 5 |
-| Player vs Ogre | 8 | 7 | 8 |
+| Player vs Troll | 2 | 2 | 2 |
+| Player vs Orc | 4 | 4 | 4 |
+| Player vs Ogre | 6 | 6 | 6 |
 
-When the player attacks, the three formulas barely disagree: the hit counts differ by one at most.
+When the player attacks, the three formulas agree: these monsters have so little defense that the formula hardly matters.
 
 **HP cost for the player**:
 
@@ -413,11 +413,11 @@ This is the HP the player loses while killing each monster, assuming the player 
 
 | Fight | Linear | Fixed-`K` (`K = 10`) | Attacker-scaled |
 | --- | ---: | ---: | ---: |
-| Player vs Troll | 2 | 5 | 3.6 |
-| Player vs Orc | 8 | 10 | 10.7 |
-| Player vs Ogre | 28 | dies | dies |
+| Player vs Troll | 1 | 2.5 | 1.8 |
+| Player vs Orc | 6 | 10 | 8 |
+| Player vs Ogre | 20 | 25 | 22.5 |
 
-With base stats, an ogre kills the player under both smoothed formulas. That is intended: ogres only appear from floor 7, when the player has gained levels and found better equipment.
+With base stats, one ogre takes most of the player's HP under every formula. That is intended: ogres only appear from floor 6, when the player has gained levels.
 
 Tables like this one help with balance: add up the HP cost of the monsters on a floor to see whether the player can clear it, or whether it needs more health potions.
 
