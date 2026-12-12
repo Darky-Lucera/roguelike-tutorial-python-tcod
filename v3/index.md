@@ -20,6 +20,7 @@ A complete, playable roguelike with:
 - Spells and targeting
 - Multiple dungeon levels with XP
 - A final boss and a way to win
+- A summary of every run, on screen and in a morgue file
 - Equipment
 - Animated spells
 - Ranged combat: a bow, dexterity, and archers
@@ -106,6 +107,8 @@ Lines starting with `-` are removed. Lines starting with `+` are added.
 - [Part 12a: Procedural Difficulty](part-12a.md): Scale encounter difficulty with floor-keyed weighted spawn tables.
 
 - [Part 12b: An Ending](part-12b.md): Add a final floor with a boss, let monsters drop loot, and win the game by picking up the prize.
+
+- [Part 12c: The Run Summary](part-12c.md): Count turns and kills, show the run on the final screen, and write a morgue file for every run.
 
 - [Part 13a: Weapons and Armor](part-13a.md): Add weapons and armor with attack and defense bonuses, each piece placed once per run.
 
