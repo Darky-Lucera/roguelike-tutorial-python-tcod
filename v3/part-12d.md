@@ -16,7 +16,6 @@ In this part we will:
 
 - Separate two kinds of position: where something is on the map, and where it is on the screen
 - Draw the whole map on a console of its own, and copy the visible part to the screen
-- Give the rows of the panel a single source in the configuration
 - Write a small `Camera` class that follows the player
 - Convert the mouse position from the screen to the map, in one single place
 - Keep the targeting cursor inside the view
@@ -225,100 +224,6 @@ This is the rule of the whole part: **what is in the world is drawn on the world
     If you run the game now, it looks exactly the same as before, and that is what we want. We changed how the frame is built, not what it shows.
 
     Open the inventory, and aim a scroll if you have one, to check that the windows, the cursor and the area still appear. A change that should not be visible is easy to check now, and much harder after the next step.
-
----
-
-## The panel in one place
-
-The camera will need to know how many rows of the screen belong to the map. Today that number is not written anywhere. It hides in the rows of the panel: `hud.py` and `Engine.render_hud()` use `44`, `45`, `46` and `49` directly, and the message log has a height of `5`. They agree only because we wrote them that way.
-
-So the panel gets two constants, in `game/data/config.py`:
-
-```diff
- # HUD layout
-+HUD_HEIGHT     = 6
-+HUD_Y          = SCREEN_HEIGHT - HUD_HEIGHT  # the first row of the panel
- BAR_WIDTH      = 24
- XP_LEVEL_WIDTH = 4
-```
-
-In `game/hud.py`, each function of the panel has a default row, and those rows now come from `HUD_Y`. First `render_panel()`, which paints the background of the panel:
-
-```diff
--def render_panel(console: Console, y: int = 44, height: int = 6) -> None:
-+def render_panel(
-+    console: Console,
-+    y: int      = config.HUD_Y,
-+    height: int = config.HUD_HEIGHT,
-+) -> None:
-```
-
-`render_bar()`, the health bar, one row lower:
-
-```diff
-     total_width: int = config.BAR_WIDTH,
--    y: int           = 45,
-+    y: int           = config.HUD_Y + 1,
- ) -> None:
-```
-
-`render_xp_bar()`, the experience bar, one row lower again:
-
-```diff
-     total_width: int      = config.BAR_WIDTH,
--    y: int                = 46,
-+    y: int                = config.HUD_Y + 2,
- ) -> None:
-```
-
-Last, `render_gold()` and `render_dungeon_level()`, both on the first row:
-
-```diff
-     total_width: int = config.BAR_WIDTH,
--    y: int           = 44,
-+    y: int           = config.HUD_Y,
- ) -> None:
-```
-
-```diff
-     dungeon_floor: int,
--    y: int = 44,
-+    y: int = config.HUD_Y,
- ) -> None:
-```
-
-`Engine.render_hud()` places three more things on the panel. The message log starts on the second row and fills the rest:
-
-```diff
-         MessageLog.render(
-             console = console,
-             x       = config.BAR_WIDTH + 1,
--            y       = 45,
-+            y       = config.HUD_Y + 1,
-             width   = 40,
--            height  = 5,
-+            height  = config.HUD_HEIGHT - 1,
-         )
-```
-
-The names under the mouse go on the first row:
-
-```diff
-             x              = config.BAR_WIDTH + 1,
--            y              = 44,
-+            y              = config.HUD_Y,
-             mouse_location = self.mouse_location,
-```
-
-and the turn counter on the last row of the screen, like the help hint on the other side:
-
-```diff
-         # Part-1. Exercise 3: Add a wait action
--        console.print(x=0, y=49, text=f"Turns: {self.run_stats.turns}")
-+        console.print(x=0, y=console.height - 1, text=f"Turns: {self.run_stats.turns}")
-```
-
-Each row is now the first row of the panel plus its place inside it.
 
 ---
 
@@ -851,7 +756,7 @@ The dungeon no longer depends on the size of the window. Key additions:
 
 - **Map and screen coordinates** are now two different things: the game uses the first, the window uses the second
 - **A console for the world**, as large as the map: the engine keeps it between frames and leaves it out of the save file with `__getstate__()`; `on_render_world()` draws on it, `blit()` copies the visible part, and `Engine.render_hud()` draws the panel
-- **`HUD_HEIGHT` and `HUD_Y`**: the rows of the panel in one place, and an `assert` that the view and the panel fit on the screen
+- **`VIEW_WIDTH` and `VIEW_HEIGHT`**: the size of the view, and an `assert` that the view and the panel fit on the screen
 - **`Camera`**: follows the player, stops at the edges of the map, and centers the maps that are smaller than the view
 - **`Camera.visible_area()`**: the part of the map inside the view, as two slices; the copy uses it, and `GameMap.render()` calculates only those tiles
 - **`Camera.screen_to_map()`**: the only place that converts a position, for the mouse and the clicks
@@ -875,7 +780,7 @@ game/
 ├── engine.py                   ← modified
 ├── exceptions.py
 ├── game_world.py               ← modified
-├── hud.py                      ← modified
+├── hud.py
 ├── game_states.py              ← modified
 ├── message_log.py
 ├── morgue.py

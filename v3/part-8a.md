@@ -938,7 +938,7 @@ Add a one-line gold display above the HP bar:
 def render_gold(
     console: Console,
     gold: int,
-    y: int = 44,
+    y: int = HUD_Y,
 ) -> None:
     console.print(
         x    = 0,

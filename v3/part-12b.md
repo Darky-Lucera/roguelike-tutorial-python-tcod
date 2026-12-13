@@ -679,7 +679,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
          def render_dungeon_level(
              console: Console,
              dungeon_floor: int,
-             y: int = 44,
+             y: int = config.HUD_Y,
          ) -> None:
         +    # Part-12b. Exercise 2: Final floor label
         +    if dungeon_floor == config.FINAL_FLOOR:
