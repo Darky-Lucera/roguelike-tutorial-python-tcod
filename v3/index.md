@@ -110,6 +110,8 @@ Lines starting with `-` are removed. Lines starting with `+` are added.
 
 - [Part 12c: The Run Summary](part-12c.md): Count turns and kills, show the run on the final screen, and write a morgue file for every run.
 
+- [Part 12d: A Camera for Bigger Maps](part-12d.md): Let floors grow larger than the window, with a view that follows the player.
+
 - [Part 13a: Weapons and Armor](part-13a.md): Add weapons and armor with attack and defense bonuses, each piece placed once per run.
 
 - [Part 13b: The Inventory Screen](part-13b.md): Group the inventory into equipped gear, spare gear, and items, with number keys for gear, and add a character screen.
