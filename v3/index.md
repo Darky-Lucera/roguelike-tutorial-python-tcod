@@ -112,6 +112,8 @@ Lines starting with `-` are removed. Lines starting with `+` are added.
 
 - [Part 12d: A Camera for Bigger Maps](part-12d.md): Let floors grow larger than the window, with a view that follows the player.
 
+- [Part 12e: A Window of Any Size](part-12e.md): Show more of the map in a larger window, let the player choose the zoom, and open a window that fits the monitor.
+
 - [Part 13a: Weapons and Armor](part-13a.md): Add weapons and armor with attack and defense bonuses, each piece placed once per run.
 
 - [Part 13b: The Inventory Screen](part-13b.md): Group the inventory into equipped gear, spare gear, and items, with number keys for gear, and add a character screen.
