@@ -221,7 +221,7 @@ class Inventory(ActorComponent):
             return False
 
         if game_map is not None:
-            game_map.entities.discard(item)
+            game_map.entities.remove(item)
 
         item.owner = self
         self.items.append(item)
@@ -240,7 +240,7 @@ class Inventory(ActorComponent):
 
 `self.gold: int = 0` stores the treasure the player has collected. Gold is something the player carries, so it lives here next to the item list instead of as a separate attribute on `Actor`.
 
-`add_item()` checks capacity, makes the inventory the item's owner, and appends the item to `items`. When the item comes from the dungeon floor, the caller passes the current `game_map`, and `add_item()` removes the item from the map's entity set with `game_map.entities.discard()`. When the item was never placed on a map, for example a starting item, the caller can pass `None`.
+`add_item()` checks capacity, makes the inventory the item's owner, and appends the item to `items`. When the item comes from the dungeon floor, the caller passes the current `game_map`, and `add_item()` removes the item from the map's entity list with `game_map.entities.remove()`. When the item was never placed on a map, for example a starting item, the caller can pass `None`.
 
 `game_map` accepts `None`, but it has no default value. This makes each call say what it means: `inventory.add_item(item, engine.game_map)` means "take this item from the map", while `inventory.add_item(item, None)` means "add an item that is not on any map". Because the argument is always written out, it is hard to forget it and leave a floor item both on the map and in the inventory.
 
@@ -335,7 +335,7 @@ class TreasureConsumable(Consumable):
             f"You found {self.value} gold!",
             colors.GOLD,
         )
-        engine.game_map.entities.discard(self.entity)
+        engine.game_map.entities.remove(self.entity)
         self.entity.owner = None
 ```
 
@@ -410,7 +410,7 @@ Add `owner` as the first parameter of `__init__`, and auto-register the entity w
          ...
          self.render_order    = render_order
 +        if owner is not None:
-+            owner.entities.add(self)
++            owner.entities.append(self)
 ```
 
 Every entity tracks its owner. The class-level annotation covers all values the field holds over its lifetime, while the `__init__` parameter is intentionally narrower.
@@ -435,7 +435,7 @@ The constructor parameter is `GameMap | None`: entities start on the map or unow
 
 ### Step 3: Update `spawn()`
 
-`spawn()` has existed since Part 5. It creates a deep copy and adds it to the map's entity set. Now it also sets `owner` on the clone:
+`spawn()` has existed since Part 5. It creates a deep copy and adds it to the map's entity list. Now it also sets `owner` on the clone:
 
 ```diff
      def spawn(self, game_map: GameMap, x: int, y: int) -> Entity:
@@ -443,7 +443,7 @@ The constructor parameter is `GameMap | None`: entities start on the map or unow
          clone.x     = x
          clone.y     = y
 +        clone.owner = game_map
-         game_map.entities.add(clone)
+         game_map.entities.append(clone)
          return clone
 ```
 
@@ -459,15 +459,15 @@ The constructor parameter is `GameMap | None`: entities start on the map or unow
 +        self.y = y
 +        if game_map is not None:
 +            if isinstance(self.owner, GameMap):
-+                self.owner.entities.discard(self)
++                self.owner.entities.remove(self)
 +
 +            self.owner = game_map
-+            game_map.entities.add(self)
++            game_map.entities.append(self)
 +
      def set_position(self, x: int, y: int) -> None:
 ```
 
-The local import makes `GameMap` available at runtime without introducing a module-level circular import. `isinstance(self.owner, GameMap)` checks whether the entity is registered directly with the map and must be removed from it. It is `False` in the other two cases, so the discard is skipped: a fresh template entity placed for the first time has `owner = None`, and an item dropped from the inventory has `owner = Inventory`.
+The local import makes `GameMap` available at runtime without introducing a module-level circular import. `isinstance(self.owner, GameMap)` checks whether the entity is registered directly with the map and must be removed from it. It is `False` in the other two cases, so the removal is skipped: a fresh template entity placed for the first time has `owner = None`, and an item dropped from the inventory has `owner = Inventory`.
 
 ### Step 5: Add `inventory` to `Actor` and fix the `ai` annotation
 

@@ -305,7 +305,7 @@ class Entity:
         clone = copy.deepcopy(self)
         clone.x = x
         clone.y = y
-        game_map.entities.add(clone)
+        game_map.entities.append(clone)
 
         return clone
 

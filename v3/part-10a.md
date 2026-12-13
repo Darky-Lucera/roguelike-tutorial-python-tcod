@@ -204,25 +204,25 @@ In `game/engine.py`, remove the event-loop and game-state imports (now unused), 
  import tcod.map
  from tcod.console import Console
 -from tcod.context import Context
- 
+
  from game import hud
 +from game.data import config
  from game.entities.entity import Actor
 -from game.game_states import GameState, MainGameState
  from game.map.game_map import GameMap
  from game.message_log import MessageLog
- 
+
  class Engine:
- 
+
      def __init__(
          self,
          game_map: GameMap,
          player: Actor,
- 
+
          # Part-4. Exercise 1: Variable torch radius
 -        fov_radius: int = 8,
 +        fov_radius: int = config.FOV_RADIUS,
- 
+
          # Part-4. Exercise 4: Fading memory
          fading_memory: bool  = False,
          memory_duration: int = 10,
@@ -230,7 +230,7 @@ In `game/engine.py`, remove the event-loop and game-state imports (now unused), 
          ...
 -        self.game_state: GameState = MainGameState(self)
          self.update_fov()
- 
+
 -    def handle_events(self, events: Iterable[tcod.event.Event]) -> None:
 -        for event in events:
 -            self.game_state.handle_events(event)
@@ -365,7 +365,7 @@ Three methods in `game_states.py` still assign to `self.engine.game_state`. Repl
          if key == keys.KEY_INVENTORY:
 -            self.engine.game_state = InventoryUseState(self.engine)
 +            return InventoryUseState(self.engine)
- 
+
          if key == keys.KEY_DROP:
 -            self.engine.game_state = InventoryDropState(self.engine)
 +            return InventoryDropState(self.engine)
@@ -403,6 +403,7 @@ import copy
 import os
 import random
 
+from game import dice
 from game.data import colors, config
 from game.engine import Engine
 from game.entities import factories
@@ -416,6 +417,7 @@ def new_game() -> Engine:
 
     seed = int(os.environ.get("GAME_SEED", random.getrandbits(64)))
     print(f"Game seed: {seed}")
+    dice.rng.seed(f"{seed}:dice")
 
     player = copy.deepcopy(factories.player)
 
@@ -529,7 +531,7 @@ if __name__ == "__main__":
     main()
 ```
 
-`main.py` no longer generates a seed or adds the welcome message. Both belong in `new_game()`: the seed decides the map layout, and the welcome message is part of the initial game state, not app setup.
+`main.py` no longer generates a seed or adds the welcome message. Both belong in `new_game()`: the seed decides the map layout and the dice, and the welcome message is part of the initial game state, not app setup. Seeding the dice here also means every new game started from the menu begins with fresh, reproducible rolls.
 
 The local variables `screen_width`, `screen_height`, `title`, `version`, and `app_id` that were defined inline inside `main()` are gone. They now live in `config.py` as `SCREEN_WIDTH`, `SCREEN_HEIGHT`, `TITLE`, `VERSION`, and `APP_ID`, and `main.py` reads them through `config`.
 
@@ -583,7 +585,7 @@ The menu also needs the image loader, the config constants, `key_label`, and `ne
 ```diff
  import tcod
 +from tcod.image import Image
- 
+
  from game.actions import (
 @@
 -from game.data import colors, keys

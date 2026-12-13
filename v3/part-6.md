@@ -637,10 +637,10 @@ Wire it into `Engine` now, so `handle_enemy_turns` gives each AI an `Actor` (the
          ...
 
      def handle_enemy_turns(self) -> None:
--        for entity in set(self.game_map.entities) - {self.player}:
+-        for entity in list(self.game_map.entities):
 -            if entity.ai:
 -                entity.ai.perform(self, entity)
-+        for actor in set(self.game_map.actors) - {self.player}:
++        for actor in list(self.game_map.actors):
 +            if actor.ai:
 +                actor.ai.perform(self, actor)
 +
@@ -900,25 +900,55 @@ The next parts assume you did these exercises. Try each one on your own first. I
     ```python
     base_damage = (self.attack * self.attack) / (self.attack + target.fighter.defense)
 
-    if random() < self.critical_chance:
+    if dice.rng.random() < self.critical_chance:
         damage = base_damage * self.critical_multiplier
 
     else:
         damage = base_damage
     ```
 
-    You will want a small `critical_hit` bool alongside `damage`: once the calculation is done, the number alone no longer tells you whether it was a crit. Import the function with `from random import random`, and print `"critical hit!"` whenever the crit triggers. `base_damage` is never `0` with this formula, so unlike a subtraction-based formula there is no absorbed-crit edge case to special-case.
+    You will want a small `critical_hit` bool alongside `damage`: once the calculation is done, the number alone no longer tells you whether it was a crit. Print `"critical hit!"` whenever the crit triggers. `base_damage` is never `0` with this formula, so unlike a subtraction-based formula there is no absorbed-crit edge case to special-case.
+
+    The roll does not use Python's shared `random` module. It uses a generator of our own, so a run stays reproducible from its seed. Create `game/dice.py` with one module-level generator, `rng = random.Random()`, import it with `from game import dice`, and seed it in `main.py` right after the seed is printed: `dice.rng.seed(f"{seed}:dice")`. Later parts use the same `dice.rng` for every random event during play.
 
     With only the default values, every creature has the same chance and multiplier. If you want more variety, pass your own values to some templates in `factories.py`, for example a troll that rarely lands a critical hit and an orc whose critical hits hurt more.
 
     ??? note "Reference implementation"
-        In `game/entities/components/fighter.py`, import `random` at the top:
+        Create `game/dice.py`:
+
+        ```python
+        from __future__ import annotations
+
+        import random
+
+        rng = random.Random()
+        ```
+
+        Seed it in `main.py`:
 
         ```diff
-         from __future__ import annotations
+         import tcod
 
-        +from random import random
+        +from game import dice
+         from game.engine import Engine
+        ```
+
+        ```diff
+             print(f"Game seed: {seed}")
+        +    dice.rng.seed(f"{seed}:dice")  # Part-6. Exercise 2: Combat effect: critical hits
+        ```
+
+        `game/dice.py` holds one generator for everything random that happens during play. The map generator keeps its own `random.Random(seed)` from Part 4. If both used the same generator, one extra critical hit would change every floor generated after it, and the same seed would no longer build the same dungeon.
+
+        `random.seed()` also accepts a string, and it always turns the same string into the same number. `f"{seed}:dice"` gives the dice their own seed, taken from the game seed. Seeding them with `seed` itself would make them repeat the map generator's numbers. So the seed printed at startup is still the only number you need: with it, and the same keys, a run plays again exactly. This also needs the entity list from Part 2: the monsters always act in the same order, so they use the dice in the same order.
+
+        In `game/entities/components/fighter.py`, import the dice:
+
+        ```diff
          from typing import TYPE_CHECKING
+
+        +from game import dice
+         from game.data import colors, sprites
         ```
 
         Extend `Fighter.__init__()`:
@@ -948,7 +978,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
                 base_damage = (self.attack * self.attack) / (self.attack + target.fighter.defense)
 
                 # Part-6. Exercise 2: Combat effect: critical hits
-                if random() < self.critical_chance:
+                if dice.rng.random() < self.critical_chance:
                     damage = base_damage * self.critical_multiplier
                     critical_hit = True
                 else:

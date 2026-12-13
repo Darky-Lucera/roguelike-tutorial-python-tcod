@@ -218,7 +218,7 @@ class GameMap:
     ) -> None:
         self.width = width
         self.height = height
-        self.entities: set[Entity] = set(entities)
+        self.entities: list[Entity] = list(entities)
         self.tiles = np.full((width, height), fill_value=tile_types.wall, order="F")
         self.visible = np.full((width, height), fill_value=False, order="F")
         self.explored = np.full((width, height), fill_value=False, order="F")
@@ -253,7 +253,7 @@ This replaces the entire map in one vectorized call: no Python loop needed.
 
 Entity rendering now only shows entities in the player's current FOV (`if self.visible[entity.x, entity.y]`). Enemies that have walked out of sight disappear from view until the player sees them again.
 
-Update `game/map/map_generator.py` to add the player to the map's entity set. In `generate_dungeon`, change:
+Update `game/map/map_generator.py` to add the player to the map's entity list. In `generate_dungeon`, change:
 
 ```diff
 -    dungeon = GameMap(map_width, map_height)
@@ -736,7 +736,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
         +            if len(rooms) == 1:
         +                # Part-4. Exercise 2: Add a debug marker entity
         +                debug_x, debug_y = new_room.center
-        +                dungeon.entities.add(
+        +                dungeon.entities.append(
         +                    Entity(
         +                        x     = debug_x,
         +                        y     = debug_y,
@@ -796,7 +796,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
                          )
         +
         +                # Part-4. Exercise 3: Remember a discovered marker
-        +                dungeon.entities.add(
+        +                dungeon.entities.append(
         +                    Entity(
         +                        x             = debug_x + 1,
         +                        y             = debug_y,

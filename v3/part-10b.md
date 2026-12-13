@@ -33,7 +33,7 @@ Engine
   │     ├── fighter (Fighter)   ← component back-reference to player
   │     └── inventory (Inventory)
   ├── game_map (GameMap)
-  │     └── entities: set[Entity]
+  │     └── entities: list[Entity]
   │           └── orc (Actor)
   │                 └── ai (HostileEnemy)  ← back-reference to the orc
 Static state
@@ -92,6 +92,7 @@ import pickle
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from game import dice
 from game.message_log import MessageLog
 
 if TYPE_CHECKING:
@@ -107,6 +108,7 @@ class Engine:
                 {
                     "state": active_state,
                     "message_log": MessageLog.messages,
+                    "dice": dice.rng.getstate(),
                 }
             )
         )
@@ -118,7 +120,7 @@ class Engine:
         tmp_path.replace(path)
 ```
 
-`pickle.dumps(...)` serializes `active_state` (which transitively includes the engine and everything it references) plus the static message log. `lzma.compress` shrinks it. `path.parent.mkdir(parents=True, exist_ok=True)` creates the `savegames/` directory if it does not exist yet.
+`pickle.dumps(...)` serializes `active_state` (which transitively includes the engine and everything it references) plus the static message log and the state of the dice. `lzma.compress` shrinks it. `path.parent.mkdir(parents=True, exist_ok=True)` creates the `savegames/` directory if it does not exist yet.
 
 The write uses a temporary file first: `savegame.tmp` is written completely, then `tmp_path.replace(path)` replaces `savegame.sav`. This is much safer than writing directly to the final file. If the process dies halfway through `write_bytes`, the old save is still intact. The replacement step is atomic on most filesystems when both files are in the same directory.
 
@@ -141,10 +143,13 @@ Loading is the inverse:
             raise TypeError(f"The save file holds {type(state).__name__}, not a game state.")
 
         MessageLog.messages = data["message_log"]
+        dice.rng.setstate(data["dice"])
         return state
 ```
 
 `MessageLog.messages` is stored explicitly because it is class-level state, not an instance attribute of `Engine`. Without this extra field, loading would restore the map and entities but lose the visible message history.
+
+The dice are module-level state too. `getstate()` returns the exact point the generator has reached, and `setstate()` puts it back there. After a load, the next rolls are the ones the saved game would have made, so a loaded game plays on exactly as if you had never quit.
 
 `load()` checks the state before it touches the message log. A file can unpickle without errors and still hold something else, for example `None`. Then `load()` raises, the current message log stays as it is, and `load_game()` (next section) moves the file aside like any other broken save. `getattr(state, "engine", None)` reads the attribute if it exists and gives `None` if it does not, so the check never crashes on a strange object.
 
@@ -165,6 +170,7 @@ The active state is now the root of the saved object graph. Any state that inher
 +from pathlib import Path
 +from typing import TYPE_CHECKING
  
+ from game import dice
  from game.data import colors, config
  from game.engine import Engine
  from game.entities import factories
@@ -578,6 +584,7 @@ import pickle
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from game import dice
 from game.message_log import MessageLog
 
 if TYPE_CHECKING:
@@ -592,6 +599,7 @@ class Engine:
                 {
                     "state": active_state,
                     "message_log": MessageLog.messages,
+                    "dice": dice.rng.getstate(),
                 }
             )
         )
@@ -613,6 +621,7 @@ class Engine:
             raise TypeError(f"The save file holds {type(state).__name__}, not a game state.")
 
         MessageLog.messages = data["message_log"]
+        dice.rng.setstate(data["dice"])
         return state
 ```
 
