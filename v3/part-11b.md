@@ -604,7 +604,7 @@ def render_xp_bar(
     current_xp: int,
     xp_to_next_level: int,
     total_width: int      = config.BAR_WIDTH,
-    y: int                = 46,
+    y: int                = config.HUD_Y + 2,
 ) -> None:
     xp_ratio  = min(1.0, float(current_xp) / xp_to_next_level)
     bar_width = int(xp_ratio * total_width)
@@ -809,7 +809,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
             xp_to_next_level: int,
             current_level: int,
             total_width: int      = config.BAR_WIDTH,
-            y: int                = 46,
+            y: int                = config.HUD_Y + 2,
         ) -> None:
             # Part-11. Exercise 1: XP display
             xp_ratio  = min(1.0, float(current_xp) / xp_to_next_level)

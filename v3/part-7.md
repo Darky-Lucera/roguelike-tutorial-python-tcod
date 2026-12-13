@@ -257,8 +257,15 @@ if TYPE_CHECKING:
 
     from game.map.game_map import GameMap
 
+HUD_HEIGHT = 6
+HUD_Y      = 50 - HUD_HEIGHT  # the first row of the panel; the screen has 50 rows
 
-def render_panel(console: Console, y: int = 44, height: int = 6) -> None:
+
+def render_panel(
+    console: Console,
+    y: int      = HUD_Y,
+    height: int = HUD_HEIGHT,
+) -> None:
     console.draw_rect(
         x      = 0,
         y      = y,
@@ -274,7 +281,7 @@ def render_bar(
     current_value: float,
     maximum_value: float,
     total_width: int,
-    y: int = 45,
+    y: int = HUD_Y + 1,
 ) -> None:
     bar_width = math.ceil(float(current_value) / maximum_value * total_width)
 
@@ -323,6 +330,7 @@ def render_names_at_mouse_location(
         console.print(x=x, y=y, text=names)
 ```
 
+- `HUD_HEIGHT` and `HUD_Y` are the size and the first row of the panel. Each row of the panel is `HUD_Y` plus its place inside the panel, so a taller or shorter panel means changing one number.
 - `render_panel` fills the six-row HUD area with `HUD_BG`, before anything else is drawn on top of it.
 - `render_bar` first draws the whole bar in the empty color, then draws the filled part over it, and finally prints the text `"HP: N/M"` on top. Both the bar and the text round up with `math.ceil()`: HP are floats, and rounding down would show `HP: 0/30` and an empty bar while the player still has 0.6 HP left.
 - `render_names_at_mouse_location` collects the names of all entities on the cursor's tile and joins them with commas. It only does this when the tile is in view, so the mouse cannot reveal monsters you cannot see.
@@ -627,9 +635,9 @@ Replace the existing `render()` method. It no longer receives `context` or contr
         MessageLog.render(
             console = console,
             x       = 21,
-            y       = 45,
+            y       = hud.HUD_Y + 1,
             width   = 40,
-            height  = 5,
+            height  = hud.HUD_HEIGHT - 1,
         )
 
         hud.render_bar(
@@ -642,13 +650,13 @@ Replace the existing `render()` method. It no longer receives `context` or contr
         hud.render_names_at_mouse_location(
             console        = console,
             x              = 21,
-            y              = 44,
+            y              = hud.HUD_Y,
             mouse_location = self.mouse_location,
             game_map       = self.game_map,
         )
 ```
 
-These coordinates map directly onto the panel layout from the start of the chapter. The HP bar fills columns `0-19` of row `45` (`total_width=20`), so the message log and the hover names start one column past it, at `x=21`. Row `44` (the panel's top row) holds the names under the cursor; rows `45-49` hold the five wrapped message lines (`y=45`, `height=5`).
+These coordinates map directly onto the panel layout from the start of the chapter. The HP bar fills columns `0-19` of the panel's second row (`total_width=20`), so the message log and the hover names start one column past it, at `x=21`. The panel's top row, `HUD_Y`, holds the names under the cursor; the five rows below it hold the wrapped message lines.
 
 !!! note "If you kept the Part 1 turn counter"
     Part 1, Exercise 3 added a `turn_count` counter, and since Part 2 `Engine.render()` prints it with `console.print(x=0, y=44, text=f"Turns: {self.turn_count}")`. Row `44` now belongs to the panel: it shows hover names, so the old print would land on top of them.
@@ -659,16 +667,16 @@ These coordinates map directly onto the panel layout from the start of the chapt
              hud.render_names_at_mouse_location(
                  console        = console,
                  x              = 21,
-                 y              = 44,
+                 y              = hud.HUD_Y,
                  mouse_location = self.mouse_location,
                  game_map       = self.game_map,
              )
     +
     +        # Part-1. Exercise 3: Add a wait action
-    +        console.print(x=0, y=49, text=f"Turns: {self.turn_count}")
+    +        console.print(x=0, y=console.height - 1, text=f"Turns: {self.turn_count}")
     ```
 
-    Row `49` is the panel's last row (`y=44`, `height=6`, so rows `44` through `49`). Later parts add more HUD pieces (the gold counter in Part 8, the floor display and the XP bar in Part 11), but they all sit on rows `44` to `46`, so the counter keeps its place.
+    `console.height - 1` is the last row of the screen, which is also the last row of the panel. Later parts add more HUD pieces (the gold counter in Part 8, the floor display and the XP bar in Part 11), but they all sit on the first three rows of the panel, so the counter keeps its place.
 
 Update `run()` to delegate rendering to the active game state and to capture the result of `context.convert_event`:
 

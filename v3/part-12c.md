@@ -195,8 +195,8 @@ An action that fails with `Impossible`, such as a pickup where there is nothing 
 
     ```diff
              # Part-1. Exercise 3: Add a wait action
-    -        console.print(x=0, y=49, text=f"Turns: {self.turn_count}")
-    +        console.print(x=0, y=49, text=f"Turns: {self.run_stats.turns}")
+    -        console.print(x=0, y=console.height - 1, text=f"Turns: {self.turn_count}")
+    +        console.print(x=0, y=console.height - 1, text=f"Turns: {self.run_stats.turns}")
     ```
 
     The line stays on screen. It is still the easiest way to see that waiting costs a turn.

@@ -579,8 +579,8 @@ HELP_HINT           = Color(112, 112, 160)
 In `game/hud.py`, import `keys`:
 
 ```diff
--from game.data import colors
-+from game.data import colors, keys
+-from game.data import colors, config
++from game.data import colors, config, keys
 ```
 
 and add this function at the end of the file:

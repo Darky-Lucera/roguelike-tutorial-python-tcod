@@ -487,15 +487,14 @@ Floor: 1             $ 0
 [      HP: 30/30       ]
 ```
 
-**Step 1.** Add the `config` and `Color` imports and a contrast-aware text helper to `game/hud.py`.
+**Step 1.** Add the `Color` import and a contrast-aware text helper to `game/hud.py`.
 
 Part 10a already set `config.BAR_WIDTH` to 24 (wider than the old 20). The wider bar leaves room for the XP bar that Part 11b adds below the HP bar, with the level number inside it. `BAR_TEXT_DARK` (added in Step 2) is used when the bar's fill color is so light that white text would be hard to read.
 
 `_print_bar_text` draws a string one character at a time. For each character it checks whether that column is inside the filled part of the bar, picks the matching fill or empty color, and then chooses a light or dark text color by contrast. The text stays readable wherever the edge of the bar is:
 
 ```diff
--from game.data import colors, keys
-+from game.data import colors, config, keys
+ from game.data import colors, config, keys
 +from game.data.colors import Color
 ```
 
@@ -543,9 +542,9 @@ Also give `render_bar` a default width:
      current_value: float,
      maximum_value: float,
 -    total_width: int,
--    y: int = 45,
+-    y: int = config.HUD_Y + 1,
 +    total_width: int = config.BAR_WIDTH,
-+    y: int           = 45,
++    y: int           = config.HUD_Y + 1,
  ) -> None:
 ```
 
@@ -593,7 +592,7 @@ def render_gold(
     console: Console,
     gold: int,
     total_width: int = config.BAR_WIDTH,
-    y: int           = 44,
+    y: int           = config.HUD_Y,
 ) -> None:
     text = f"$ {gold}"
     console.print(
@@ -607,7 +606,7 @@ def render_gold(
 def render_dungeon_level(
     console: Console,
     dungeon_floor: int,
-    y: int = 44,
+    y: int = config.HUD_Y,
 ) -> None:
     console.print(
         x    = 0,

@@ -64,6 +64,8 @@ VERSION       = "0.1.0"
 APP_ID        = "com.tutorial.roguelike"
 
 # HUD layout
+HUD_HEIGHT     = 6
+HUD_Y          = SCREEN_HEIGHT - HUD_HEIGHT  # the first row of the panel
 BAR_WIDTH      = 24
 XP_LEVEL_WIDTH = 4
 
@@ -96,6 +98,8 @@ DEFAULT_CRITICAL_MULTIPLIER = 2.0
 
 `FOV_RADIUS` replaces the hardcoded `8` in `Engine.__init__`. `FADING_MEMORY` and `MEMORY_DURATION` hold the Part 4 fading memory settings that `main.py` used to pass to `Engine` as literals. `BAR_WIDTH` (widened from the old `20` to `24`) and `XP_LEVEL_WIDTH` are staged here for the Part 11 HUD rework; nothing in Part 10 reads them yet. `DEFAULT_CRITICAL_CHANCE` and `DEFAULT_CRITICAL_MULTIPLIER` name the `0.1` and `2.0` values that the Part 6 critical-hit exercise added to `Fighter.__init__`.
 
+`HUD_HEIGHT` and `HUD_Y` move here from `hud.py`. `HUD_Y` now comes from `SCREEN_HEIGHT`, so the screen height is written in one place, and the panel stays at the bottom if it changes.
+
 !!! note "Exercise-derived constants in `config.py`"
     Some of these only matter if you did the matching exercise.
 
@@ -116,9 +120,46 @@ from game.data import config
 
 Then uses qualified names at every site: `config.MAP_WIDTH`, `config.FOV_RADIUS`, `config.RES_DIR`. The qualifier makes the origin explicit without a long destructured import list.
 
+In `game/hud.py`, import `config` and remove the two panel constants:
+
+```diff
+-from game.data import colors
++from game.data import colors, config
+
+ if TYPE_CHECKING:
+     from tcod.console import Console
+
+     from game.map.game_map import GameMap
+
+-HUD_HEIGHT = 6
+-HUD_Y      = 50 - HUD_HEIGHT  # the first row of the panel; the screen has 50 rows
+-
+
+ def render_panel(
+     console: Console,
+-    y: int      = HUD_Y,
+-    height: int = HUD_HEIGHT,
++    y: int      = config.HUD_Y,
++    height: int = config.HUD_HEIGHT,
+ ) -> None:
+```
+
+The default rows of `render_bar()` and `render_gold()` read them from `config` too:
+
+```diff
+-    y: int = HUD_Y + 1,
++    y: int = config.HUD_Y + 1,
+```
+
+```diff
+-    y: int = HUD_Y,
++    y: int = config.HUD_Y,
+```
+
 The files that gain an import and lose or avoid local definitions:
 
 - `game/engine.py`: `fov_radius: int = 8` becomes `fov_radius: int = config.FOV_RADIUS`. This change is part of Step 1 of the refactor below.
+- `game/hud.py`: the panel constants move to `config.py` (see below).
 - `game/entities/components/fighter.py` (Part 6 critical-hit exercise only): if your `Fighter` has them, `critical_chance: float = 0.1` becomes `critical_chance: float = config.DEFAULT_CRITICAL_CHANCE`, and similarly for `critical_multiplier`. Skip this line if you did not do that exercise.
 
 ---
@@ -251,6 +292,29 @@ It also matters for the main menu. Later in this part, `game_states.py` imports 
 
 !!! note "Constructor parameters shown as context"
     `fov_radius`, `fading_memory`, and `memory_duration` are Part 4 exercise carry-overs (Variable torch radius and Fading memory), shown here as unchanged context. The one edit inside the signature is the `fov_radius` default: the literal `8` becomes `config.FOV_RADIUS`. If you skipped those exercises and your `Engine` has no `fov_radius` parameter, swap the hardcoded `8` for `config.FOV_RADIUS` wherever your FOV radius lives instead.
+
+`render()` reads the panel rows from `config` now, in the message log:
+
+```diff
+         MessageLog.render(
+             console = console,
+             x       = 21,
+-            y       = hud.HUD_Y + 1,
++            y       = config.HUD_Y + 1,
+             width   = 40,
+-            height  = hud.HUD_HEIGHT - 1,
++            height  = config.HUD_HEIGHT - 1,
+         )
+```
+
+and in the names under the mouse:
+
+```diff
+             x              = 21,
+-            y              = hud.HUD_Y,
++            y              = config.HUD_Y,
+             mouse_location = self.mouse_location,
+```
 
 ### Step 2: replace `GameState` with the new version
 
@@ -808,7 +872,7 @@ game/
 ├── actions.py
 ├── engine.py                   ← modified
 ├── exceptions.py
-├── hud.py
+├── hud.py                      ← modified
 ├── game_states.py              ← modified
 ├── message_log.py
 ├── setup_game.py               ← new
