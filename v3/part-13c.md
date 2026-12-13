@@ -358,16 +358,19 @@ In `main.py`, import `time`:
  from collections.abc import Callable
 ```
 
-Then replace `run()`:
+Then replace `run()`. The zoom and the window lines from Part 12e stay as they are; if you did the exercises of Part 12e, keep their lines too:
 
 ```python
 def run(
     state: BaseGameState,
     context: tcod.context.Context,
-    console: tcod.console.Console,
+    tileset: tcod.tileset.Tileset,
     on_exit: Callable[[BaseGameState], None] | None = None,
 ) -> None:
     """Drive the game state machine until SystemExit. Calls on_exit(state) before re-raising."""
+    preferred_zoom = fit_window(context, tileset)
+    zoom           = min(preferred_zoom, max_zoom(context, tileset))
+    console        = new_console(context, zoom)
     try:
         previous_time = time.monotonic()
         while True:
@@ -384,6 +387,18 @@ def run(
             timeout = state.frame_timeout
             for event in tcod.event.wait(timeout=timeout):
                 event = context.convert_event(event)
+                if isinstance(event, tcod.event.WindowResized):
+                    zoom    = min(preferred_zoom, max_zoom(context, tileset))
+                    console = new_console(context, zoom)
+                    continue
+
+                change = zoom_change(event)
+                if change:
+                    preferred_zoom = max(config.ZOOM_MIN, min(zoom + change, max_zoom(context, tileset)))
+                    zoom           = preferred_zoom
+                    console        = new_console(context, zoom)
+                    continue
+
                 state = state.handle_events(event)
 
             # Time spent waiting for the player must not count as animation time
