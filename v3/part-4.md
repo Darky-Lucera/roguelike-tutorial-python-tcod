@@ -410,7 +410,7 @@ def main() -> None:
     )
     tcod.lib.SDL_SetHint(
         b"SDL_RENDER_SCALE_QUALITY",
-        b"0",   # Nearest pixel sampling
+        b"1",   # Pixel Sampling: 0 Nearest, 1 Linear
     )
 
     with tcod.context.new(
