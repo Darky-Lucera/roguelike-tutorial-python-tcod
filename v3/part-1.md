@@ -101,7 +101,7 @@ def main() -> None:
     )
     tcod.lib.SDL_SetHint(
         b"SDL_RENDER_SCALE_QUALITY",
-        b"0",   # Nearest pixel sampling
+        b"1",   # Pixel Sampling: 0 Nearest, 1 Linear
     )
 
     with tcod.context.new(
@@ -178,16 +178,21 @@ tcod.lib.SDL_SetAppMetadata(
 )
 tcod.lib.SDL_SetHint(
     b"SDL_RENDER_SCALE_QUALITY",
-    b"0",   # Nearest pixel sampling
+    b"1",   # Pixel Sampling: 0 Nearest, 1 Linear
 )
 ```
 
 `tcod.lib` exposes low-level SDL functions. `SDL_SetAppMetadata` gives SDL the application name, version, and identifier as UTF-8 bytes. This lets the operating system and window manager identify the application more consistently.
 
-`SDL_SetHint` with `SDL_RENDER_SCALE_QUALITY` set to `0` requests nearest-neighbor scaling. That keeps the bitmap font sharp when the window is resized, instead of smoothing the tiles.
+`SDL_SetHint` with `SDL_RENDER_SCALE_QUALITY` chooses how SDL scales the tiles when the window is resized. There are two modes:
+
+- `0`, **nearest-neighbor**: each screen pixel takes the color of the closest pixel in the tile. Edges stay hard, but at scales that are not whole numbers (such as 1.5) some lines come out thicker than others.
+- `1`, **linear**: each screen pixel blends the nearby pixels of the tile. The text looks a little softer, but even at any scale.
+
+We use linear, because the player can give the window any size.
 
 !!! note "A legacy hint that still works"
-    This hint belongs to SDL2. SDL3 removed it, replacing it with a scale mode set directly on each texture. libtcod still reads this older hint internally and applies the same nearest-pixel behavior, so the call above keeps working unchanged and needs no lower-level SDL code on our side.
+    This hint belongs to SDL2. SDL3 removed it, replacing it with a scale mode set directly on each texture. libtcod still reads this older hint internally and applies the scale mode it asks for, so the call above keeps working unchanged and needs no lower-level SDL code on our side.
 
 ### The context (window)
 
@@ -473,7 +478,7 @@ def main() -> None:
     )
     tcod.lib.SDL_SetHint(
         b"SDL_RENDER_SCALE_QUALITY",
-        b"0",   # Nearest pixel sampling
+        b"1",   # Pixel Sampling: 0 Nearest, 1 Linear
     )
 
     with tcod.context.new(
