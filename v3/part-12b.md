@@ -280,10 +280,9 @@ The drop writes a message in its own color. Add it to `game/data/colors.py`, nex
 Now the drop itself, in `Fighter.die()` (`game/entities/components/fighter.py`). The new `drop_loot()` method puts each item on a random free tile, or under the corpse if every neighbor is taken:
 
 ```diff
--from random import random
-+from random import choice, random
  from typing import TYPE_CHECKING
 
++from game import dice
  from game.data import colors, config, sprites
  from game.entities.components.base_component import ActorComponent
  from game.entities.render_order import RenderOrder
@@ -303,18 +302,18 @@ Now the drop itself, in `Fighter.die()` (`game/entities/components/fighter.py`).
 +
 +        for item in self.entity.drops:
 +            free_tiles = game_map.free_tiles_around(self.entity.x, self.entity.y)
-+            x, y = choice(free_tiles) if free_tiles else (self.entity.x, self.entity.y)
++            x, y = dice.rng.choice(free_tiles) if free_tiles else (self.entity.x, self.entity.y)
 +            item.spawn(game_map, x, y)
 +            MessageLog.add_message(f"The {item.name} falls to the ground.", colors.LOOT)
 ```
 
-The `random` import comes from Part 6 Exercise 2 (critical hits). If you skipped it, the line to add is just `from random import choice`.
+The tile comes from `dice.rng`, the generator for every random event during play, so the same seed drops the loot on the same tile. If you did Part 6 Exercise 2, `fighter.py` already imports `dice`.
 
 The free tiles are computed again for every item, because each item we spawn takes a tile. `item.spawn()` makes a copy of the template, as it does for every other item, so the same `drops` list can be used by every orc in the dungeon.
 
 `self.entity.owner` is the map the actor stands on. Its type allows an `Inventory` too, so the `assert` tells the type checker (and the reader) that an actor who dies is always on a map.
 
-Dropping loot breaks one older piece of code: the fireball. `FireballDamageConsumable.activate()` loops over `engine.game_map.actors`, which reads the map's `entities` set while the loop runs. If the fireball kills a monster that has drops, `drop_loot()` adds an item to that set in the middle of the loop, and Python stops with `RuntimeError: Set changed size during iteration`. Loop over a copy instead, in `game/entities/components/consumable.py`:
+Dropping loot breaks one older piece of code: the fireball. `FireballDamageConsumable.activate()` loops over `engine.game_map.actors`, which reads the map's `entities` list while the loop runs. If the fireball kills a monster that has drops, `drop_loot()` adds an item to that list in the middle of the loop. Python does not complain, but changing a list while you loop over it is a classic source of bugs: the loop can skip elements or visit new ones. Loop over a copy instead, in `game/entities/components/consumable.py`:
 
 ```diff
          targets_hit = False

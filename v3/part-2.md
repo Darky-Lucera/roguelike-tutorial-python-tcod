@@ -243,7 +243,7 @@ class Engine:
 
     def __init__(
         self,
-        entities: set[Entity],
+        entities: list[Entity],
         event_handler: EventHandler,
         game_map: GameMap,
         player: Entity,
@@ -287,6 +287,8 @@ class Engine:
 
 `run()` is the loop we extracted as `game_loop` in Part 1, now living on `Engine` as a method. This is the idea previewed in Part 1: the player's position is now part of the `Engine` state, not a pair of local loop variables, so the loop changes state that the engine owns.
 
+`entities` is a list. A list keeps its elements in a fixed order, so the entities are drawn, and later take their turns, always in the same order. That matters when we want to replay a game from its seed: the same order gives the same results.
+
 The collision check in `handle_events` computes the destination, then looks it up in the tile array:
 
 ```python
@@ -310,7 +312,7 @@ This is the change Part 1, Exercise 2 asked for. We no longer check whether the 
 
          def __init__(
              self,
-             entities: set[Entity],
+             entities: list[Entity],
              event_handler: EventHandler,
              game_map: GameMap,
              player: Entity,
@@ -363,7 +365,7 @@ This is the change Part 1, Exercise 2 asked for. We no longer check whether the 
 
 ## Updating main.py
 
-Replace `main.py` with this cleaner version. It also adds a second entity, a yellow `N`, only to check that the entity set and the renderer work with more than one object. It has no AI, and we remove it in Part 3.
+Replace `main.py` with this cleaner version. It also adds a second entity, a yellow `N`, only to check that the entity list and the renderer work with more than one object. It has no AI, and we remove it in Part 3.
 
 ```python
 from __future__ import annotations
@@ -407,7 +409,7 @@ def main() -> None:
         color = (255, 255, 0),
     )
 
-    entities = {npc, player}
+    entities = [npc, player]
 
     game_map = GameMap(map_width, map_height)
 

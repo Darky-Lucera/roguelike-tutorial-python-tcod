@@ -761,7 +761,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
         Tick it in `handle_enemy_turns()` (`game/engine.py`), around the AI's turn:
 
         ```diff
-         for actor in set(self.game_map.actors) - {self.player}:
+         for actor in list(self.game_map.actors):
              if actor.ai:
         +        last_position = (actor.x, actor.y)  # Part-12. Exercise 3: The regenerating troll
                  actor.ai.perform(self, actor)

@@ -925,7 +925,7 @@ Try each one on your own first. If one is too hard for now, do not let it stop y
 
         ```diff
         -    def handle_enemy_turns(self) -> None:
-        -        for actor in set(self.game_map.actors) - {self.player}:
+        -        for actor in list(self.game_map.actors):
         +    # Part-13. Exercise 7: One enemy at a time
         +    def handle_enemy_turns(self, waiting: list[Actor]) -> None:
         +        while waiting:

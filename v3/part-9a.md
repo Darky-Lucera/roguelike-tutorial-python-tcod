@@ -324,16 +324,38 @@ Its parameters are unused, but they keep the names `engine` and `entity`, as in 
 
 ## ConfusedEnemy AI
 
-`ConfusedEnemy` picks a random direction, so `game/entities/components/ai.py` needs `random`. It also writes to the message log, so it needs `MessageLog`, below the other `game` imports (if Part 7's flee exercise already added it, keep a single copy):
+`ConfusedEnemy` picks a random direction. Like the critical hits of Part 6 Exercise 2, it rolls with `dice.rng`, the generator for everything random during play, so a run can be played again from its seed.
+
+!!! note "If you skipped Part 6 Exercise 2"
+    Create `game/dice.py`:
+
+    ```python
+    from __future__ import annotations
+
+    import random
+
+    rng = random.Random()
+    ```
+
+    And seed it in `main.py`, right after the seed is printed:
+
+    ```diff
+    +from game import dice
+     from game.data import colors
+    ```
+
+    ```diff
+         print(f"Game seed: {seed}")
+    +    dice.rng.seed(f"{seed}:dice")
+    ```
+
+    The map generator keeps its own generator, so a seed always builds the same dungeon. `f"{seed}:dice"` gives the dice a seed of their own, taken from the game seed: `random.seed()` always turns the same string into the same number.
+
+`game/entities/components/ai.py` needs the dice. `ConfusedEnemy` also writes to the message log, so it needs `MessageLog` (if Part 7's flee exercise already added it, keep a single copy):
 
 ```diff
- from __future__ import annotations
-
-+import random
- from typing import TYPE_CHECKING
-```
-
-```diff
++from game import dice
+ from game.actions import BumpAction, MovementAction
  from game.entities.components.base_component import ActorComponent
 +from game.message_log import MessageLog
 ```
@@ -362,7 +384,7 @@ class ConfusedEnemy(BaseAI):
             entity.ai = self.previous_ai
 
         else:
-            direction_x, direction_y = random.choice(
+            direction_x, direction_y = dice.rng.choice(
                 [
                     (-1, -1), (0, -1), (1, -1),
                     (-1,  0),          (1,  0),

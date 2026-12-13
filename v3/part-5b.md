@@ -198,14 +198,14 @@ After the player acts, each living enemy takes one turn. Add a `handle_enemy_tur
              self.update_fov()  # recompute after every action
 
 +    def handle_enemy_turns(self) -> None:
-+        for entity in set(self.game_map.entities) - {self.player}:
++        for entity in list(self.game_map.entities):
 +            if entity.ai:
 +                entity.ai.perform(self, entity)
 ```
 
 If your `handle_events` also has the turn counter from Part 1 or the fading memory lines from Part 4, keep them. The only new line there is the `handle_enemy_turns()` call right after `action.perform(...)`.
 
-Two things happen in `set(self.game_map.entities) - {self.player}`. First, `set(...)` takes a snapshot of the entities so we can iterate safely: from Part 6 on, enemies can die and be removed from the set during their turn, and Python raises a `RuntimeError` if a set changes size while you iterate over it. Second, `- {self.player}` removes the player from that snapshot, so the loop steps through enemies only.
+`list(...)` takes a snapshot of the entities, so we can iterate safely: in later parts, entities are added to the map or removed from it during the enemies' turn, and changing a list while you loop over it makes the loop skip or repeat elements. The player is in the list too, but has no `ai`, so `if entity.ai` skips it.
 
 !!! info "What costs a turn, and why this order"
     `MovementAction.perform()` returns without doing anything when the destination is a wall, but `handle_events` still runs `handle_enemy_turns()` afterwards: bumping into a wall costs a turn. And `handle_enemy_turns()` runs before `update_fov()`, so each enemy decides whether it sees you with the field of view from the start of the turn, and then moves toward where you are now. An enemy can still take one step in the turn you leave its sight.

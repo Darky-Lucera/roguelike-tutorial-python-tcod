@@ -441,7 +441,7 @@ Then replace the entities and the test map:
 -        color = (255, 255, 0),
 -    )
 -
--    entities = {npc, player}
+-    entities = [npc, player]
 
 -    game_map = GameMap(map_width, map_height)
 +    game_map = generate_dungeon(
@@ -455,7 +455,7 @@ Then replace the entities and the test map:
 
      engine = Engine(
 -        entities      = entities,
-+        entities      = {player},
++        entities      = [player],
          event_handler = event_handler,
          game_map      = game_map,
          player        = player,

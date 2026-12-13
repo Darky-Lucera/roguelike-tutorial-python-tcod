@@ -567,12 +567,12 @@ Three small changes to `main.py`. First, name a free codepoint for the hero. Bot
 ```diff
  from game.actions import EscapeAction, MovementAction
  from game.input_handlers import EventHandler
- 
+
 +# 0xE000 starts the Unicode Private Use Area: a range of codepoints that
 +# never map to a real character, so a sprite there can never clash.
 +PUA = 0xE000
 +
- 
+
  def game_loop(
 ```
 
