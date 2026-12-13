@@ -12,6 +12,9 @@
 
 **👉 Read it here: <https://darky-lucera.github.io/roguelike-tutorial-python-tcod/>**
 
+> [!WARNING]
+> **Work in progress.** This tutorial is not finished. Chapters, code and numbering may change at any time without notice.
+
 ---
 
 ## What makes this tutorial different

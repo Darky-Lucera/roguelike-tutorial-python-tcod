@@ -15,6 +15,7 @@ use_directory_urls: false   # generates part-1.html instead of part-1/index.html
 
 theme:
   name: material
+  custom_dir: overrides         # announce bar shown on every page
   palette:
     - media: "(prefers-color-scheme: dark)"
       scheme: slate
