@@ -533,9 +533,9 @@ class AnimationState(GameState):
 
         return self
 
-    def on_render(self, console: tcod.console.Console) -> None:
-        super().on_render(console)
-        Animations.render(console, self.engine.game_map)
+    def on_render_world(self, world: tcod.console.Console) -> None:
+        super().on_render_world(world)
+        Animations.render(world, self.engine.game_map)
 ```
 
 This is the only state that overrides the two new hooks:
@@ -545,7 +545,7 @@ This is the only state that overrides the two new hooks:
 
 `handle_events()` ignores every key and every mouse event. Only `Quit` (closing the window) still works. A key pressed during an animation is dropped, not stored for later, so the player never acts on a screen that does not show the result of the last turn yet.
 
-`on_render()` calls `GameState.on_render()`, which draws the map and the HUD, and then the animations on top. It does not draw the screen of the state that started the turn: if the player reads a scroll from the inventory, the inventory closes while the spell plays.
+`on_render_world()` calls `GameState.on_render_world()`, which draws the map, and then the animations on top. The animations use map coordinates, so they go on the world console, like the targeting cursor in Part 12d. The camera then copies them to the screen with the rest of the view. `AnimationState` does not draw the screen of the state that started the turn: if the player reads a scroll from the inventory, the inventory closes while the spell plays.
 
 `GameState.play_animations()` uses `AnimationState`, which is defined further down in the same file. That works for the same reason that `handle_events()` can already create a `LevelUpState`: Python looks up the name when the method runs, not when the class is defined.
 
