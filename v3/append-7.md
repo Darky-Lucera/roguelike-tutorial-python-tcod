@@ -10,11 +10,11 @@ This appendix turns that trick into a small, switchable system.
 
 ## How a tilesheet maps to the screen
 
-A tileset is an image cut into a grid. Each cell is one tile. tcod never thinks in "letters": it thinks in **codepoints**, and a codepoint is just an index into the tileset. `CHARMAP_TCOD` is the table that says "codepoint 64 (`@`) lives at this cell, codepoint 35 (`#`) at that cell", and so on, for the ASCII characters plus the box-drawing, block, and arrow glyphs tcod's classic layout includes.
+A tileset is an image cut into a grid. Each cell is one tile. tcod never thinks in "letters": it thinks in **codepoints**, and a codepoint is just an index into the tileset. `CHARMAP_CP437` is the table that says "codepoint 64 (`@`) lives at this cell, codepoint 35 (`#`) at that cell", and so on, for the 256 characters of Code Page 437.
 
-`tileset.remap(codepoint, column, row)` rewrites one entry of that table: it makes a codepoint draw the tile at `(column, row)` of the sheet, counted from the top-left and zero-based. Because `CHARMAP_TCOD` only maps the characters a game prints (ASCII plus a handful of box-drawing, block, and arrow glyphs, the highest around `0x2611`), most codepoints are unused.
+`tileset.remap(codepoint, column, row)` rewrites one entry of that table: it makes a codepoint draw the tile at `(column, row)` of the sheet, counted from the top-left and zero-based. Because `CHARMAP_CP437` only maps 256 characters, most codepoints are unused.
 
-Rather than hunt for gaps, take the sprite ids from the Unicode **Private Use Area** (`U+E000..U+F8FF`): a block Unicode reserves for custom glyphs and never assigns to real characters, so a sprite there can never collide with `CHARMAP_TCOD` or with text the game prints.
+Rather than hunt for gaps, take the sprite ids from the Unicode **Private Use Area** (`U+E000..U+F8FF`): a block Unicode reserves for custom glyphs and never assigns to real characters, so a sprite there can never collide with `CHARMAP_CP437` or with text the game prints.
 
 !!! info "Running out of private codepoints"
     The main Private Use Area, in Unicode's BMP (Basic Multilingual Plane), runs `U+E000..U+F8FF` and holds 6400 codepoints, much more than a roguelike usually needs.
@@ -23,12 +23,12 @@ Rather than hunt for gaps, take the sprite ids from the Unicode **Private Use Ar
 
     Each range stops at `...FFFD` because its final two codepoints (`...FFFE` and `...FFFF`) are permanent *noncharacters*: reserved forever and never meant for interchange, which is why the private ranges end just before them.
 
-!!! info "Filling free cells vs. extending the sheet"
-    `CHARMAP_TCOD` does not fill all 256 cells: the lower rows of the original DejaVu sheet are empty. The extended sheet from Part 1 paints its first sprites into those free cells, so nothing from the base font is lost. When you need more sprites than the free cells can hold, make the sheet *taller*: keep the original rows untouched, add new rows below, and raise the row count passed to `load_tilesheet` to match.
+!!! info "Extending the sheet"
+    `CHARMAP_CP437` fills all 256 cells of the base sheet, so a sprite cannot go there without replacing a character. The extended sheet from Part 1 makes the sheet *taller* instead: it keeps the original rows untouched, adds new rows below, and raises the row count passed to `load_tilesheet` to match.
 
-    Taller, never wider. `load_tilesheet` numbers tiles left to right, top to bottom, and assigns the codepoints in `CHARMAP_TCOD` to the tiles in that same order. `CHARMAP_TCOD` has 160 entries, enough for the first five rows of a 32-column sheet, which is exactly why the three rows below them were free in the first place. Any tile numbered past the end of the list gets no character, so rows added at the bottom leave the whole font intact, and the new tiles sit unassigned until `remap` points something at them. Widen the sheet instead and the numbering shifts under the charmap: with 40 columns, tile 32 is no longer the first cell of the second row (`@` in this layout) but the 33rd cell of the first, so every character past the first row lands on the wrong art.
+    Taller, never wider. `load_tilesheet` numbers tiles left to right, top to bottom, and assigns the codepoints in `CHARMAP_CP437` to the tiles in that same order. `CHARMAP_CP437` has 256 entries, exactly the sixteen rows of a 16-column sheet. Any tile numbered past the end of the list gets no character, so rows added at the bottom leave the whole font intact, and the new tiles sit unassigned until `remap` points something at them. Widen the sheet instead and the numbering shifts under the charmap: with 20 columns, tile 16 is no longer the first cell of the second row but the 17th cell of the first, so every character past the first row lands on the wrong art.
 
-    The tutorial's sheet already does both safe moves: rows 5 to 7 fill free cells, and five extra rows of directional art sit below the original eight, 13 in total. The facing sections at the end of this appendix put those rows to work.
+    The tutorial's sheet has eight extra rows below the original sixteen, 24 in total. Rows 16 to 18 hold the actors, their mirrored art and the items; rows 19 to 23 hold the directional art that the facing sections at the end of this appendix put to work.
 
 ---
 
@@ -56,13 +56,13 @@ POTION = PUA + 5
 
 def init_sprites(tileset: tcod.tileset.Tileset) -> None:
     """Point each sprite codepoint at its tile (column, row) in the sheet."""
-    tileset.remap(PLAYER, 0, 5)
-    tileset.remap(ORC,    1, 5)
-    tileset.remap(TROLL,  2, 5)
+    tileset.remap(PLAYER, 0, 16)
+    tileset.remap(ORC,    1, 16)
+    tileset.remap(TROLL,  2, 16)
 
-    tileset.remap(DAGGER, 0, 7)
-    tileset.remap(SWORD,  1, 7)
-    tileset.remap(POTION, 2, 7)
+    tileset.remap(DAGGER, 0, 18)
+    tileset.remap(SWORD,  1, 18)
+    tileset.remap(POTION, 2, 18)
 ```
 
 !!! tip "Define the id first, then remap"
@@ -172,17 +172,18 @@ Load the right sheet for the current mode, with its matching row count, and call
 
 ```diff
      tileset = tcod.tileset.load_tilesheet(
--        config.RES_DIR / "dejavu12x12_gs_tc.png",
-+        config.RES_DIR / ("dejavu12x12_gs_tc_ex.png" if sprites.USE_SPRITES else "dejavu12x12_gs_tc.png"),
-         32,
--        8,
-+        (13 if sprites.USE_SPRITES else 8), # 5 Monster rows
-         tcod.tileset.CHARMAP_TCOD,
+-        config.RES_DIR / "curses_12x12.png",
++        config.RES_DIR / ("curses_12x12_ex.png" if sprites.USE_SPRITES else "curses_12x12.png"),
+         16,
+-        16,
++        (24 if sprites.USE_SPRITES else 16), # 8 sprite rows
+         tcod.tileset.CHARMAP_CP437,
      )
-+    sprites.init_sprites(tileset)
++    if sprites.USE_SPRITES:
++        sprites.init_sprites(tileset)
 ```
 
-The row count follows the same flag as the filename: the original sheet is 8 rows tall, the extended one is 13, and passing a count that does not match the image leaves tcod unable to cut it into tiles. The five extra rows hold directional monster art; the facing sections below put it to work.
+The row count follows the same flag as the filename: the original sheet is 16 rows tall, the extended one is 24, and passing a count that does not match the image leaves tcod unable to cut it into tiles. `init_sprites` follows the flag too: every sprite lives in rows 16 and later, which the plain sheet does not have, and `tileset.remap` raises `IndexError` for a tile that does not exist. Character mode never draws a sprite codepoint, so it has nothing to remap.
 
 !!! warning "Parenthesize the ternary"
     `/` binds tighter than `if ... else`. Without the inner parentheses, `RES_DIR / "a" if flag else "b"` parses as `(RES_DIR / "a") if flag else "b"`: the `False` branch would return the bare string `"b"`, never joined to `RES_DIR`. Wrap the whole conditional before joining it to the path.
@@ -396,7 +397,7 @@ class DirectionalGraphic2(Graphic):
         return chr(self.flipped if self.flip else self.base)
 ```
 
-Before an actor can use it, reserve the mirrored tile in `sprites.py`, in whichever row of the sheet holds the flipped art (row 6, if row 5 holds the upright actors):
+Before an actor can use it, reserve the mirrored tile in `sprites.py`, in whichever row of the sheet holds the flipped art (row 17, if row 16 holds the upright actors):
 
 ```diff
  class SpriteGlyphs:
@@ -416,15 +417,15 @@ Before an actor can use it, reserve the mirrored tile in `sprites.py`, in whiche
 The gap of `10` leaves room for a few more upright entities before their flipped variants would collide with the next block. A larger game can reserve a whole block per category instead, actors, items, equipment, each starting at its own round number, so the roster has room to grow without renumbering anything.
 
 ```diff
-     tileset.remap(SpriteGlyphs.PLAYER, 0, 5)
-     tileset.remap(SpriteGlyphs.ORC,    1, 5)
-     tileset.remap(SpriteGlyphs.TROLL,  2, 5)
+     tileset.remap(SpriteGlyphs.PLAYER, 0, 16)
+     tileset.remap(SpriteGlyphs.ORC,    1, 16)
+     tileset.remap(SpriteGlyphs.TROLL,  2, 16)
 
-+    tileset.remap(SpriteGlyphs.PLAYER_FLIPPED, 0, 6)
-+    tileset.remap(SpriteGlyphs.ORC_FLIPPED,    1, 6)
-+    tileset.remap(SpriteGlyphs.TROLL_FLIPPED,  2, 6)
++    tileset.remap(SpriteGlyphs.PLAYER_FLIPPED, 0, 17)
++    tileset.remap(SpriteGlyphs.ORC_FLIPPED,    1, 17)
++    tileset.remap(SpriteGlyphs.TROLL_FLIPPED,  2, 17)
 +
-     tileset.remap(SpriteGlyphs.DAGGER, 0, 7)
+     tileset.remap(SpriteGlyphs.DAGGER, 0, 18)
 ```
 
 A flipping actor declares its two tiles instead of a single `char`, but only when there is art to flip between: there is no mirrored version of the character `"@"`. Build `DirectionalGraphic2` unconditionally and the failure is silent in character mode: `main.py` loads the plain sheet, but `init_sprites` still remaps `SpriteGlyphs.PLAYER` and its neighbors onto whatever sheet is loaded, since it does not check the flag either, so the actor draws whatever happens to sit at those cells instead of falling back to `"@"`.
@@ -643,34 +644,18 @@ class SpriteGlyphs:
 
 In the full game the corpse moves to `PUA + 1000`, the chest and consumables to the 2000s, weapons and armor to the 3000s, and the stairs to the 4000s. The direction offsets follow the `GraphicDirection` order, and renumbering ids changes nothing on screen: the ids are the game's names for tiles, the cells of the sheet have not moved, and `init_sprites` remains the only bridge between the two.
 
-The sprite sheet grows five new rows for this art, rows 8 through 12: one row per actor (player, orc, troll, ghoul, ogre in the full game), eight columns in `GraphicDirection` order. Those rows are why `load_tilesheet` has been passing `13 if sprites.USE_SPRITES else 8` since the wiring section. `init_sprites` gains one line per tile; the player's row shows the pattern, and each other actor repeats it one row further down:
+This art fills rows 19 through 23 of the sheet: one row per actor (player, orc, troll, ghoul, ogre in the full game), eight columns in `GraphicDirection` order. `init_sprites` gains one line per tile; the player's row shows the pattern, and each other actor repeats it one row further down:
 
 ```python
-    tileset.remap(SpriteGlyphs.PLAYER_DOWN,       0, 8)
-    tileset.remap(SpriteGlyphs.PLAYER_DOWN_RIGHT, 1, 8)
-    tileset.remap(SpriteGlyphs.PLAYER_RIGHT,      2, 8)
-    tileset.remap(SpriteGlyphs.PLAYER_UP_RIGHT,   3, 8)
-    tileset.remap(SpriteGlyphs.PLAYER_UP,         4, 8)
-    tileset.remap(SpriteGlyphs.PLAYER_UP_LEFT,    5, 8)
-    tileset.remap(SpriteGlyphs.PLAYER_LEFT,       6, 8)
-    tileset.remap(SpriteGlyphs.PLAYER_DOWN_LEFT,  7, 8)
+    tileset.remap(SpriteGlyphs.PLAYER_DOWN,       0, 19)
+    tileset.remap(SpriteGlyphs.PLAYER_DOWN_RIGHT, 1, 19)
+    tileset.remap(SpriteGlyphs.PLAYER_RIGHT,      2, 19)
+    tileset.remap(SpriteGlyphs.PLAYER_UP_RIGHT,   3, 19)
+    tileset.remap(SpriteGlyphs.PLAYER_UP,         4, 19)
+    tileset.remap(SpriteGlyphs.PLAYER_UP_LEFT,    5, 19)
+    tileset.remap(SpriteGlyphs.PLAYER_LEFT,       6, 19)
+    tileset.remap(SpriteGlyphs.PLAYER_DOWN_LEFT,  7, 19)
 ```
-
-!!! warning "Guard `init_sprites` against character mode, not just this block"
-    Rows 8 to 12 exist only in the extended, 13-row sheet; the plain one stops at row 7. `init_sprites` runs once, unconditionally, right after `main()` loads whichever sheet `USE_SPRITES` picked, so a run with `USE_SPRITES = False` would still reach these `remap` calls against the 8-row sheet, and `tileset.remap` raises `IndexError: Tile ... is non-existent` the moment it gets to row 8.
-
-    The fix is not to special-case these particular rows: character mode never reads a `SpriteGlyphs` codepoint at all, `CurrentGlyphs` is `CharGlyphs` there, so nothing in `init_sprites` needs to run in the first place. Guard the whole function, once, at the top:
-
-    ```diff
-     def init_sprites(tileset: tcod.tileset.Tileset) -> None:
-         """Point each sprite codepoint at its tile (column, row) in the sheet."""
-    +    if not USE_SPRITES:
-    +        return
-    +
-         tileset.remap(SpriteGlyphs.PLAYER,            0, 5)
-    ```
-
-    Add this once you reach this section, not before: everything `init_sprites` remapped up to row 7 already exists on both sheets, so the crash only becomes possible from here, where the function first reaches past row 7.
 
 ### Wiring the factories
 

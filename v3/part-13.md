@@ -563,10 +563,10 @@ def main() -> None:
     state: BaseGameState = MainGameState(new_game())
 
     tileset = tcod.tileset.load_tilesheet(
-        config.RES_DIR / "dejavu12x12_gs_tc.png",
-        32,
-        8,
-        tcod.tileset.CHARMAP_TCOD,
+        config.RES_DIR / "curses_12x12.png",
+        16,
+        16,
+        tcod.tileset.CHARMAP_CP437,
     )
 
     tcod.lib.SDL_SetAppMetadata(
@@ -865,7 +865,7 @@ If every transition works, Part 13 is complete.
 ```text
 main.py                         ← modified
 res/
-├── dejavu12x12_gs_tc.png
+├── curses_12x12.png
 └── menu_background.png          ← new
 game/
 ├── __init__.py
