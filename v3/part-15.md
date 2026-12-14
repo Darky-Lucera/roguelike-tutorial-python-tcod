@@ -1,10 +1,10 @@
-# Part 10c: Controls
+# Part 15: Controls
 
-In **Part 10b** the game learned to save and load. This part is about something the player touches on every turn: the keys. We turn them into data and show them on a help screen. Near the end of the tutorial, Part 10d lets the player change them without touching the code.
+In **Part 14** the game learned to save and load. This part is about something the player touches on every turn: the keys. We turn them into data and show them on a help screen. Near the end of the tutorial, Part 30 lets the player change them without touching the code.
 
 ## What You Will Build
 
-By the end of Part 10c, pressing `F1` during play opens a help screen that lists every key used during play, grouped by what it does. The list is built from the key definitions themselves, so it never becomes outdated.
+By the end of Part 15, pressing `F1` during play opens a help screen that lists every key used during play, grouped by what it does. The list is built from the key definitions themselves, so it never becomes outdated.
 
 ## Learning goals
 
@@ -24,7 +24,7 @@ This section is for reading; there is nothing to type yet. If you want to start 
 
 ### Keys are data, not code
 
-Since Part 5a, every key lives in `game/data/keys.py`: `KEY_PICKUP`, `KEY_INVENTORY`, `MOVE_KEYS`, and so on. That was already a good step. The code says `keys.KEY_PICKUP`, not `tcod.event.KeySym.G`, so changing a key means changing one line.
+Since Part 5, every key lives in `game/data/keys.py`: `KEY_PICKUP`, `KEY_INVENTORY`, `MOVE_KEYS`, and so on. That was already a good step. The code says `keys.KEY_PICKUP`, not `tcod.event.KeySym.G`, so changing a key means changing one line.
 
 But one piece of information is still missing: **what the key does**, in words a player can read. Today it lives in two places:
 
@@ -33,21 +33,21 @@ But one piece of information is still missing: **what the key does**, in words a
 
 A help screen needs both things together: the key and its description. If they live in different files, sooner or later someone adds a key and forgets the description, and the help screen lies. The fix is to keep them in one object, a **command**: the keys that trigger it, plus a description. The menu and the help screen both read from it, and adding a key without a description becomes impossible.
 
-Once keys are data, one more step is cheap: reading that data from a file. That is how most games let players change their keys, and it is what Part 10d does, near the end of the tutorial.
+Once keys are data, one more step is cheap: reading that data from a file. That is how most games let players change their keys, and it is what Part 30 does, near the end of the tutorial.
 
 ### One key, several meanings
 
-The same key can do different things on different screens. `Esc` saves and returns to the menu during play, quits the game from the main menu, and closes the inventory. `C` continues the last game in the menu, and with Part 8b Exercises 3 and 4 it is the confusion scroll's key during play.
+The same key can do different things on different screens. `Esc` saves and returns to the menu during play, quits the game from the main menu, and closes the inventory. `C` continues the last game in the menu, and with Part 10 Exercises 3 and 4 it is the confusion scroll's key during play.
 
 So a description belongs to a key **in a context**, not to the key alone. Two decisions follow from this:
 
-- `Esc` becomes three different commands: `MAIN_MENU` ("Save and return to the menu") during play, `QUIT` ("Quit") in the main menu, and `EXIT` ("Close the menu or cancel targeting") in the inventory and the targeting cursor. All three use `Esc` by default, and in Part 10d the player can change each one separately.
+- `Esc` becomes three different commands: `MAIN_MENU` ("Save and return to the menu") during play, `QUIT` ("Quit") in the main menu, and `EXIT` ("Close the menu or cancel targeting") in the inventory and the targeting cursor. All three use `Esc` by default, and in Part 30 the player can change each one separately.
 - The help screen covers play only. The main menu and the inventory already show their keys on screen, next to each option.
 
 Two kinds of key constants stay as they are, and they are not commands:
 
 - **Modifiers.** `CURSOR_FAST` and `CURSOR_FASTER` are not keys: they are flags (Shift, Ctrl) that change what another key does, and the code tests them with `event.mod & keys.CURSOR_FAST`, not with the pressed key. The help screen still lists them, as their own lines.
-- **Item keys.** Part 8b Exercise 4 gives each item kind a key (`HEALTH_POTION`, `FIREBALL_SCROLL`, ...), and Part 13a does the same for weapons and armor ([Part 13b](part-24.md#two-kinds-of-keys) explains why gear uses numbers and the rest uses letters). These keys belong to an item, not to an action. The item already has a name, the inventory already shows each key next to its item, and there can be many of them: listing them all would turn the help screen into a second inventory.
+- **Item keys.** Part 10 Exercise 4 gives each item kind a key (`HEALTH_POTION`, `FIREBALL_SCROLL`, ...), and Part 23 does the same for weapons and armor ([Part 24](part-24.md#two-kinds-of-keys) explains why gear uses numbers and the rest uses letters). These keys belong to an item, not to an action. The item already has a name, the inventory already shows each key next to its item, and there can be many of them: listing them all would turn the help screen into a second inventory.
 
 ---
 
@@ -89,7 +89,7 @@ class Command:
         return " ".join(key_label(sym) for sym in self.syms)
 ```
 
-`key_label` is the same function as in Part 10a. `Command` is new, and it has four parts worth a closer look.
+`key_label` is the same function as in Part 13. `Command` is new, and it has four parts worth a closer look.
 
 **`@dataclass`** writes the `__init__` method for us from the two annotated fields. `Command([tcod.event.KeySym.G], "Pick up an item")` sets `self.syms` and `self.description`, as if we had written that `__init__` by hand.
 
@@ -106,7 +106,7 @@ class Command:
 
 Finally, **`label`** builds the text shown to the player, such as `[ . ] [ KP_5 ] [ CLEAR ]`, from the current keys. It is a property, not a stored field, so it is always up to date when the keys change.
 
-!!! note "If you completed Part 8b Exercise 4"
+!!! note "If you completed Part 10 Exercise 4"
     Your `keys.py` also has the item key constants (`HEALTH_POTION`, `FIREBALL_SCROLL`, ...). Keep them at the end of the file as they are: item keys are not commands (see the Background section).
 
 ### Movement as eight commands
@@ -163,7 +163,7 @@ INVENTORY = Command([tcod.event.KeySym.I],      "Use an item")
 DROP      = Command([tcod.event.KeySym.D],      "Drop an item")
 MAIN_MENU = Command([tcod.event.KeySym.ESCAPE], "Save and return to the menu")
 
-# Part-7. Exercise 2: Scroll the message panel
+# Part-8. Exercise 2: Scroll the message panel
 LOG_SCROLL_UP   = Command([tcod.event.KeySym.PAGEUP],   "Scroll the message log up")
 LOG_SCROLL_DOWN = Command([tcod.event.KeySym.PAGEDOWN], "Scroll the message log down")
 
@@ -183,7 +183,7 @@ The names lose their `KEY_` prefix: inside a module called `keys`, `keys.KEY_PIC
 
 `KEY_QUIT_GAME` did several jobs: quit from the menu and from the game-over screen, and save and leave during play. Now those are two commands, `QUIT` and `MAIN_MENU`, each with its own description. `KEY_EXIT` becomes `EXIT`.
 
-!!! note "If you skipped Part 7 Exercise 2"
+!!! note "If you skipped Part 8 Exercise 2"
     You have no message log scrolling. Omit the two `LOG_SCROLL_*` commands here, and their lines in the rest of this part, including the `"Message log"` group of `HELP_SECTIONS`. Your help screen then shows three groups instead of four.
 
 ---
@@ -249,7 +249,7 @@ And the loop that draws them, further down in the same method, reads the label a
              )
 ```
 
-The `zip` from Part 10a is gone: each option is now a command and a flag, and the command already knows its label.
+The `zip` from Part 13 is gone: each option is now a command and a flag, and the command already knows its label.
 
 `MainMenuState.event_keydown` used `match event.sym:` with one `case` per key. A `case keys.X:` pattern compares with `==`, and a key is never equal to a `Command`, so the `match` becomes a chain of `if` statements:
 
@@ -310,7 +310,7 @@ In `MainGameState.event_keydown`, movement asks `move_direction()`, and the othe
      def event_keydown(self, event: tcod.event.KeyDown) -> Action | BaseGameState | None:
          key = event.sym
  
-         # Part-7. Exercise 2: Scroll the message panel
+         # Part-8. Exercise 2: Scroll the message panel
 -        if key == keys.LOG_SCROLL_UP:
 +        if key in keys.LOG_SCROLL_UP:
              MessageLog.scroll_up()
@@ -350,7 +350,7 @@ In `MainGameState.event_keydown`, movement asks `move_direction()`, and the othe
              return InventoryDropState(self.engine)
 ```
 
-If you did Part 8b Exercise 3, the loop over the item keys at the end of this method does not change: item keys are still plain keys.
+If you did Part 10 Exercise 3, the loop over the item keys at the end of this method does not change: item keys are still plain keys.
 
 `GameOverState.event_keydown`:
 
@@ -366,7 +366,7 @@ If you did Part 8b Exercise 3, the loop over the item keys at the end of this me
 +        hint    = f"Press {keys.QUIT.label} to quit"
 ```
 
-!!! note "If you completed Part 10a Exercise 1"
+!!! note "If you completed Part 13 Exercise 1"
     Your `GameOverState.on_render` builds its hint with `key_label(keys.KEY_QUIT_GAME)` instead of the line above. Use the command's label, `hint_key = keys.QUIT.label`, now that `key_label` is no longer imported here.
 
 ### Inventory and targeting
@@ -386,7 +386,7 @@ If you did Part 8b Exercise 3, the loop over the item keys at the end of this me
 -
 ```
 
-The order matters once Part 10d lets the player change the keys. If `exit` gets a letter or a number, the item keys would see it first and use an item instead of closing the overlay.
+The order matters once Part 30 lets the player change the keys. If `exit` gets a letter or a number, the item keys would see it first and use an item instead of closing the overlay.
 
 `SelectIndexState.event_keydown` moves the cursor with the same movement commands as the player, so a player who changes the movement keys also changes the cursor keys:
 
@@ -425,7 +425,7 @@ The order matters once Part 10d lets the player change the keys. If `exit` gets 
 The modifier checks do not change: modifiers are still plain flags.
 
 !!! tip "Run it now"
-    If you run `uv run main.py` now, the game should look and play exactly as at the end of Part 10b. That is the point of this step: we changed how keys are stored, not what they do. Walk in all eight directions, wait with `.`, pick up an item, open the inventory and close it with `Esc`, read a scroll that needs a target and move the cursor, and leave with `Esc`. The menu should show the same three options.
+    If you run `uv run main.py` now, the game should look and play exactly as at the end of Part 14. That is the point of this step: we changed how keys are stored, not what they do. Walk in all eight directions, wait with `.`, pick up an item, open the inventory and close it with `Esc`, read a scroll that needs a target and move the cursor, and leave with `Esc`. The menu should show the same three options.
 
     A refactor that changes nothing visible is the hardest kind to check by eye, so it is a good habit to try every key once now. If one does nothing, search `game_states.py` for a `keys.KEY_` that is still there.
 
@@ -433,7 +433,7 @@ The modifier checks do not change: modifiers are still plain flags.
 
 ## The help screen
 
-The help screen is a popup over the game, so it can reuse `PopupMessageState` from Part 10b. It needs two small changes.
+The help screen is a popup over the game, so it can reuse `PopupMessageState` from Part 14. It needs two small changes.
 
 ### A title for the popup
 
@@ -522,7 +522,7 @@ TARGETING_MODIFIERS = [
 
 `HELP_SECTIONS` maps a group title to its commands. A dictionary keeps the order in which its keys were added, so the groups appear on screen in this order.
 
-`TARGETING_HELP` is the targeting cursor's group. Its two modifier lines are not commands, so they go in `TARGETING_MODIFIERS` as fixed `(label, description)` pairs. Keep `SELECT` and `EXIT` as commands, not as their labels: a label written into a list is computed once, when Python imports the file, and would not change when Part 10d lets the player change the key.
+`TARGETING_HELP` is the targeting cursor's group. Its two modifier lines are not commands, so they go in `TARGETING_MODIFIERS` as fixed `(label, description)` pairs. Keep `SELECT` and `EXIT` as commands, not as their labels: a label written into a list is computed once, when Python imports the file, and would not change when Part 30 lets the player change the key.
 
 This list is the one thing we still maintain by hand: a new in-game command must be added to one of the groups. But it is one line, in the same file, a few lines below the command itself.
 
@@ -548,7 +548,7 @@ def _help_text() -> str:
 
 First it collects rows of `(label, description)`: a title row for each group, one row per command, and an empty row between groups. Then it pads every label to the width of the longest one with `:<{label_width}` (left-aligned in a field of that width), so the descriptions start in the same column.
 
-The labels are read from the commands every time the help opens. When Part 10d lets the player change a key, the help screen will show the new one with no change here.
+The labels are read from the commands every time the help opens. When Part 30 lets the player change a key, the help screen will show the new one with no change here.
 
 ### Open it with F1
 
@@ -616,15 +616,15 @@ Then add this method at the end of `MainGameState`:
 ![Help screen](images/window_help.png)
 
 !!! tip "Run it now"
-    If you run `uv run main.py` now, `[ F1 ] Help` should appear in the bottom right corner during play. Press `F1`: the help screen should open over the dimmed map, with four groups: Movement, Actions, Message log, and Targeting (three without Message log, if you skipped Part 7 Exercise 2). The descriptions should form a straight column. Press any key to close it, and check that no enemy moved while it was open.
+    If you run `uv run main.py` now, `[ F1 ] Help` should appear in the bottom right corner during play. Press `F1`: the help screen should open over the dimmed map, with four groups: Movement, Actions, Message log, and Targeting (three without Message log, if you skipped Part 8 Exercise 2). The descriptions should form a straight column. Press any key to close it, and check that no enemy moved while it was open.
 
     Open and close it a few times, also right after a fight. It is a good habit to check that a screen which should not cost a turn really does not.
 
 ---
 
-## Complete file listing for Part 10c
+## Complete file listing for Part 15
 
-Most of the work in this part is in `game/data/keys.py`. Open the box below to compare your file with the complete version (the item keys at the end come from Part 8b Exercise 4 and Parts 9a and 9b; skip them if you did not do those exercises).
+Most of the work in this part is in `game/data/keys.py`. Open the box below to compare your file with the complete version (the item keys at the end come from Part 10 Exercise 4 and Parts 11 and 12; skip them if you did not do those exercises).
 
 ??? example "Complete game/data/keys.py"
 
@@ -700,7 +700,7 @@ Most of the work in this part is in `game/data/keys.py`. Open the box below to c
     HELP      = Command([tcod.event.KeySym.F1],     "Show this help")
     MAIN_MENU = Command([tcod.event.KeySym.ESCAPE], "Save and return to the menu")
 
-    # Part-7. Exercise 2: Scroll the message panel
+    # Part-8. Exercise 2: Scroll the message panel
     LOG_SCROLL_UP   = Command([tcod.event.KeySym.PAGEUP],   "Scroll the message log up")
     LOG_SCROLL_DOWN = Command([tcod.event.KeySym.PAGEDOWN], "Scroll the message log down")
 
@@ -732,15 +732,15 @@ Most of the work in this part is in `game/data/keys.py`. Open the box below to c
         ("[ Ctrl ] + move",  "Move the cursor 10 tiles"),
     ]
 
-    # Part-8b. Exercise 4: Item hotkey constants and key_label
+    # Part-10. Exercise 4: Item hotkey constants and key_label
     HEALTH_POTION    = tcod.event.KeySym.H
     BACKPACK_SCROLL  = tcod.event.KeySym.B
     CONFUSION_SCROLL = tcod.event.KeySym.C
     FIREBALL_SCROLL  = tcod.event.KeySym.F
     LIGHTNING_SCROLL = tcod.event.KeySym.L
-    MAPPING_SCROLL   = tcod.event.KeySym.M  # Part-9b. Exercise 1: Scroll of mapping
-    DRAIN_SCROLL     = tcod.event.KeySym.R  # Part-9b. Exercise 2: Drain scroll
-    TELEPORT_SCROLL  = tcod.event.KeySym.T  # Part-9b. Exercise 3: Teleport scroll
+    MAPPING_SCROLL   = tcod.event.KeySym.M  # Part-12. Exercise 1: Scroll of mapping
+    DRAIN_SCROLL     = tcod.event.KeySym.R  # Part-12. Exercise 2: Drain scroll
+    TELEPORT_SCROLL  = tcod.event.KeySym.T  # Part-12. Exercise 3: Teleport scroll
     ```
 
 The other changes:
@@ -751,15 +751,15 @@ The other changes:
 
 ---
 
-## Testing Part 10c
+## Testing Part 15
 
 Run the game with `uv run main.py` (or `python main.py`):
 
-- [ ] The main menu shows the same three options as in Part 10b, and `N`, `C`, and `Esc` work
+- [ ] The main menu shows the same three options as in Part 14, and `N`, `C`, and `Esc` work
 - [ ] All eight directions move the player, and `.` waits a turn
 - [ ] `G`, `I`, and `D` pick up, use, and drop items
 - [ ] A targeting scroll moves the cursor with the movement keys, faster with `Shift` and `Ctrl`, and `Enter` confirms
-- [ ] `F1` opens the help screen with four groups (three without Part 7 Exercise 2) and aligned columns, and any key closes it
+- [ ] `F1` opens the help screen with four groups (three without Part 8 Exercise 2) and aligned columns, and any key closes it
 - [ ] Opening the help does not give enemies a turn
 - [ ] `Esc` during play still saves and returns to the menu
 
@@ -837,7 +837,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
         ```diff
          _SPECIAL_KEY_NAMES = {
              tcod.event.KeySym.ESCAPE: "Esc",
-        +    # Part-10c. Exercise 1: Friendlier key names
+        +    # Part-15. Exercise 1: Friendlier key names
         +    tcod.event.KeySym.PAGEUP:   "PgUp",
         +    tcod.event.KeySym.PAGEDOWN: "PgDn",
         +    tcod.event.KeySym.RETURN:   "Enter",

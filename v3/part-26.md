@@ -1,14 +1,14 @@
-# Part 13d: Hits You Can See
+# Part 26: Hits You Can See
 
-In **Part 13c** the lightning bolt learned to fly, but its hit leaves no mark: the line disappears, and only the message log says that something happened. The fireball and the confusion scroll still work at once. This part shows the hits.
+In **Part 25** the lightning bolt learned to fly, but its hit leaves no mark: the line disappears, and only the message log says that something happened. The fireball and the confusion scroll still work at once. This part shows the hits.
 
-**Part 13e** builds on this part: it adds ranged combat, and its arrows flash on their target in the same way.
+**Part 27** builds on this part: it adds ranged combat, and its arrows flash on their target in the same way.
 
 ---
 
 ## What You Will Build
 
-By the end of Part 13d, the lightning bolt flashes on its target before it does damage, and the fireball scroll sends a bolt of fire to the target tile, where it explodes in a disc of light. The confusion scroll throws a small dot, and its target flashes before it starts to stumble. Every melee hit flashes too: white when you attack, red when a monster attacks. As in Part 13c, the scrolls apply their damage and their messages after the animations; a melee hit applies its damage at once, and the flash only shows it.
+By the end of Part 26, the lightning bolt flashes on its target before it does damage, and the fireball scroll sends a bolt of fire to the target tile, where it explodes in a disc of light. The confusion scroll throws a small dot, and its target flashes before it starts to stumble. Every melee hit flashes too: white when you attack, red when a monster attacks. As in Part 25, the scrolls apply their damage and their messages after the animations; a melee hit applies its damage at once, and the flash only shows it.
 
 ## Learning goals
 
@@ -28,7 +28,7 @@ This section is for reading; there is nothing to type yet. If you want to start 
 
 ### When something is hit, show it
 
-This is a rule worth keeping in any game: when something is hit, show it. A hit that the player cannot see feels like nothing happened. At the end of Part 13c, the lightning bolt breaks this rule: the line reaches the orc, the line disappears, and the orc's tile looks exactly as before.
+This is a rule worth keeping in any game: when something is hit, show it. A hit that the player cannot see feels like nothing happened. At the end of Part 25, the lightning bolt breaks this rule: the line reaches the orc, the line disappears, and the orc's tile looks exactly as before.
 
 We show a hit in two ways:
 
@@ -47,7 +47,7 @@ fireball:   fireball ──► explosion  ──► burn()
 confusion:  dot      ──► flash      ──► confuse()
 ```
 
-The rule from Part 13c does not change: **check now, apply on arrival**. Every check happens before the first animation starts; only the effect waits for the last one.
+The rule from Part 25 does not change: **check now, apply on arrival**. Every check happens before the first animation starts; only the effect waits for the last one.
 
 ---
 
@@ -157,7 +157,7 @@ Both `render()` methods use the same formula: they mix the tile's own background
 
 `console.rgb["bg"][self.x, self.y]` is a numpy **view**: it does not copy the three color values, it points at them inside the console. Writing into it with `[:]` changes the console itself, the same in-place assignment that `update_fov()` has used since Part 4.
 
-The explosion takes its weights from `get_aoe_weights_in_radius` (Part 9b), the same array that the fireball uses for its damage. So the explosion has the same shape as the damage: strong in the center, weaker at the edge, and nothing behind a wall that stops the blast. So in `render()`, `alpha` starts at the weight of each tile, not at `1.0` like the flash: full color where the fireball does full damage, less where it does less. Multiplying by `game_map.visible` removes the tiles the player cannot see; without it, the flash would show the shape of rooms the player has not explored yet.
+The explosion takes its weights from `get_aoe_weights_in_radius` (Part 12), the same array that the fireball uses for its damage. So the explosion has the same shape as the damage: strong in the center, weaker at the edge, and nothing behind a wall that stops the blast. So in `render()`, `alpha` starts at the weight of each tile, not at `1.0` like the flash: full color where the fireball does full damage, less where it does less. Multiplying by `game_map.visible` removes the tiles the player cannot see; without it, the flash would show the shape of rooms the player has not explored yet.
 
 !!! tip "Broadcasting: `[..., np.newaxis]`"
     `alpha` has one value per tile, so its shape is `(width, height)`. The background has three values per tile (red, green, blue), so its shape is `(width, height, 3)`. Numpy cannot multiply those two shapes directly.
@@ -205,12 +205,12 @@ In `LightningDamageConsumable`, the bolt no longer calls `strike()` when it arri
      def strike(self, target: Actor, consumer: Actor) -> None:
 ```
 
-`flash()` runs inside `Animations.update()`, and it adds a new animation to the list. The `while` loop of `update()` sees it at once (Part 13c), so the flash starts the moment the bolt arrives.
+`flash()` runs inside `Animations.update()`, and it adds a new animation to the list. The `while` loop of `update()` sees it at once (Part 25), so the flash starts the moment the bolt arrives.
 
 `strike()` does not change. Its `is_alive` guard still matters: the target was alive when the bolt left, and the flash only makes the wait longer.
 
 !!! tip "Run it now"
-    If you run the game now, read a lightning scroll with an orc in sight. The yellow line grows from you to the orc, as in Part 13c, but now the orc's tile flashes pale yellow for a moment, and only then does the message log show the strike and the damage. Read a second scroll if you have one, and watch the order again: bolt, flash, message, enemy turn.
+    If you run the game now, read a lightning scroll with an orc in sight. The yellow line grows from you to the orc, as in Part 25, but now the orc's tile flashes pale yellow for a moment, and only then does the message log show the strike and the damage. Read a second scroll if you have one, and watch the order again: bolt, flash, message, enemy turn.
 
 ---
 
@@ -295,7 +295,7 @@ Then add the two steps after `activate()`:
                 actor.fighter.take_damage(damage, attacker=consumer)
 ```
 
-`burn()` is the old damage loop, unchanged, including the `list()` copy from Part 12b that lets a dying monster drop its loot. It needs no `is_alive` guard of its own: `game_map.actors` only lists living actors, and it reads the map when the explosion ends, not when the scroll was read.
+`burn()` is the old damage loop, unchanged, including the `list()` copy from Part 19 that lets a dying monster drop its loot. It needs no `is_alive` guard of its own: `game_map.actors` only lists living actors, and it reads the map when the explosion ends, not when the scroll was read.
 
 Like `flash()` for the lightning, `explode()` adds its animation from inside a callback, and the explosion starts on the next frame.
 
@@ -304,7 +304,7 @@ Like `flash()` for the lightning, `explode()` adds its animation from inside a c
 !!! tip "Run it now"
     If you run the game now, read a fireball scroll and select a group of monsters. An orange `*` flies from you to the target, the area flashes orange, strongest in the center, and then the damage messages appear. Select an area with no actor in the highlight, not even you: the game says there are no targets, and you keep the scroll.
 
-    For a harder test, stand next to the target tile. Your own fireball hurts you, as it always did since Part 9b. If it kills you, "You died!" appears only after the explosion ends.
+    For a harder test, stand next to the target tile. Your own fireball hurts you, as it always did since Part 12. If it kills you, "You died!" appears only after the explosion ends.
 
 ---
 
@@ -417,7 +417,7 @@ The two colors carry information. A white flash means that you hit something; a 
 
 ---
 
-## Testing Part 13d
+## Testing Part 26
 
 Run the game with `uv run main.py` (or `python main.py`):
 
@@ -430,7 +430,7 @@ Run the game with `uv run main.py` (or `python main.py`):
 - [ ] A fireball that kills you shows "You died!" only after the explosion
 - [ ] Close the window while a fireball flies (aim it so you survive), then continue the game: the damage was applied, and the turn is over. A higher `ANIMATION_DURATION_SCALE` gives you more time to close the window
 
-If all of this works, Part 13d is complete.
+If all of this works, Part 26 is complete.
 
 ---
 
@@ -508,7 +508,7 @@ Try each one on your own first. If one is too hard for now, do not let it stop y
         Add the radius to `game/data/config.py`:
 
         ```python
-        # Part-13d. Exercise 1: Light beyond the radius
+        # Part-26. Exercise 1: Light beyond the radius
         SPELL_LIGHT_RADIUS = 6
         ```
 
@@ -531,7 +531,7 @@ Try each one on your own first. If one is too hard for now, do not let it stop y
         Add a helper above the `Consumable` class:
 
         ```python
-        # Part-13d. Exercise 1: Light beyond the radius
+        # Part-26. Exercise 1: Light beyond the radius
         def light_up(engine: Engine, x: int, y: int) -> None:
             """Mark as explored every tile that a light at (x, y) reaches."""
             game_map = engine.game_map
@@ -554,7 +554,7 @@ Try each one on your own first. If one is too hard for now, do not let it stop y
 
         ```diff
              def flash(self, engine: Engine, target: Actor, consumer: Actor) -> None:
-        +        light_up(engine, target.x, target.y)  # Part-13d. Exercise 1: Light beyond the radius
+        +        light_up(engine, target.x, target.y)  # Part-26. Exercise 1: Light beyond the radius
                  Animations.add(
         ```
 
@@ -562,7 +562,7 @@ Try each one on your own first. If one is too hard for now, do not let it stop y
 
         ```diff
              def explode(self, engine: Engine, center: tuple[int, int], consumer: Actor) -> None:
-        +        light_up(engine, *center)  # Part-13d. Exercise 1: Light beyond the radius
+        +        light_up(engine, *center)  # Part-26. Exercise 1: Light beyond the radius
                  weights = engine.game_map.get_aoe_weights_in_radius(*center, self.radius)
         ```
 

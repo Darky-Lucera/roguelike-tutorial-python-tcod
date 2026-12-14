@@ -1,4 +1,4 @@
-# Part 12c: The Run Summary
+# Part 20: The Run Summary
 
 A run ends, the panel says *GAME OVER* or *VICTORY*, and that is all. How deep did you get? How many orcs fell? What killed you? The game knew all of this a moment ago, and now it is gone. In this part we keep a record of the run, show it on the final screen, and write it to a text file that stays on disk.
 
@@ -41,7 +41,7 @@ So for each number we ask the same question: *which line of code is the one mome
 
 ### A file for people, a file for the program
 
-The game already writes one file: the save, since Part 10b. It is a pickle, a format for the program. Only Python can read it, and only with the same classes that wrote it.
+The game already writes one file: the save, since Part 14. It is a pickle, a format for the program. Only Python can read it, and only with the same classes that wrote it.
 
 The morgue file is for people. It is plain text with aligned columns, so any editor can open it, and it will still make sense in ten years, when the code that wrote it has changed completely. The exercises add a third kind of file: JSON, which a program can read back and a person can still understand.
 
@@ -50,7 +50,7 @@ The morgue file is for people. It is plain text with aligned columns, so any edi
 ## A record of the run
 
 !!! info "Where you stand"
-    This part starts from the end of Part 12b. Some listings show lines from earlier exercises (marked with comments like `# Part-10a. Exercise 1`). If you skipped an exercise, skip its lines too; each one is pointed out where it appears.
+    This part starts from the end of Part 19. Some listings show lines from earlier exercises (marked with comments like `# Part-13. Exercise 1`). If you skipped an exercise, skip its lines too; each one is pointed out where it appears.
 
 We need a place for the numbers of a run. They belong to the player: they describe what *this* player did. So we create a small class for them and attach an instance to the player. Create a new file, `game/run_stats.py`:
 
@@ -84,7 +84,7 @@ class RunStats:
         self.kill_looks[victim.name] = (victim.char, victim.color)
 ```
 
-`@dataclass` writes `__init__()` for us, as in Part 10c, so `RunStats()` creates a record with every counter at its default. The four fields:
+`@dataclass` writes `__init__()` for us, as in Part 15, so `RunStats()` creates a record with every counter at its default. The four fields:
 
 - **`turns`**: the turns the player has played.
 - **`kills`**: how many monsters of each kind the player killed, by name: `{"Orc": 9, "Troll": 6}`.
@@ -92,7 +92,7 @@ class RunStats:
 - **`killed_by`**: what killed the player, or `None` while they are alive (and after a victory).
 
 !!! tip "`field(default_factory=...)`"
-    Part 12b warned about mutable defaults: a default list is created once and shared by every call. Dataclasses have the same trap, and they refuse to run with it: `kills: Counter[str] = Counter()` raises a `ValueError` when Python reads the class. `field(default_factory=Counter)` gives the dataclass a function to call instead, so each new `RunStats` gets its own empty `Counter`.
+    Part 19 warned about mutable defaults: a default list is created once and shared by every call. Dataclasses have the same trap, and they refuse to run with it: `kills: Counter[str] = Counter()` raises a `ValueError` when Python reads the class. `field(default_factory=Counter)` gives the dataclass a function to call instead, so each new `RunStats` gets its own empty `Counter`.
 
 !!! tip "`collections.Counter`"
     A `Counter` is a dictionary made for counting. A missing key counts as `0`, so `kills["Orc"] += 1` works the first time without checking whether `"Orc"` is already there. It also has two methods we use in this part: `most_common()` returns the pairs sorted from the highest count to the lowest, and `total()` adds all the counts.
@@ -154,7 +154,7 @@ Most of the game reaches the player through the engine, so the engine gets a sho
 
 The type of `player.run_stats` is `RunStats | None`, because the player is an `Actor` like any other. But the player always has a record, so the `assert` states that rule, and the type checker knows that the property returns a `RunStats`. Code that reads `engine.run_stats.turns` needs no `None` check.
 
-The save file needs no change. Part 10b pickles the whole engine, the player is part of it, and the record is part of the player. Save in the middle of a run, load it, and the counters are where you left them.
+The save file needs no change. Part 14 pickles the whole engine, the player is part of it, and the record is part of the player. Save in the middle of a run, load it, and the counters are where you left them.
 
 ---
 
@@ -179,7 +179,7 @@ A turn passes when the player's action succeeds. That moment already has a place
                  self.engine.handle_enemy_turns()
 ```
 
-An action that fails with `Impossible`, such as a pickup where there is nothing to pick up, returns before this line, so it does not count. A bump into a wall is different: it raises nothing, so it still costs a turn, as it has since Part 5b. A scroll that opens the targeting screen returns before it too: the turn is counted later, when the target is chosen and the spell really happens.
+An action that fails with `Impossible`, such as a pickup where there is nothing to pick up, returns before this line, so it does not count. A bump into a wall is different: it raises nothing, so it still costs a turn, as it has since Part 6. A scroll that opens the targeting screen returns before it too: the turn is counted later, when the target is chosen and the spell really happens.
 
 !!! note "If you did Part 1 Exercise 3"
     Your engine already counts turns in `turn_count`, and the diff above replaces your line. Now remove the old counter from `Engine.__init__()` in `game/engine.py`:
@@ -204,7 +204,7 @@ An action that fails with `Impossible`, such as a pickup where there is nothing 
     If you skipped the exercise, the diff above has nothing to remove: just add the `run_stats.turns` line.
 
 !!! tip "Run it now"
-    If you did Part 1 Exercise 3 and run the game now, you can watch the new counter at work. Start a new game: saves from Part 12b stop working in this part, as the next section explains. Press the pickup key a few times on an empty tile, and the `Turns:` line does not change. Wait a few turns, and it goes up by one each time. Checking a change like this right away is a good habit: it is still small, and easy to fix.
+    If you did Part 1 Exercise 3 and run the game now, you can watch the new counter at work. Start a new game: saves from Part 19 stop working in this part, as the next section explains. Press the pickup key a few times on an empty tile, and the `Turns:` line does not change. Wait a few turns, and it goes up by one each time. Checking a change like this right away is a good habit: it is still small, and easy to fix.
 
     If you skipped the exercise, there is nothing new to see yet. The final screen shows the turns later in this part.
 
@@ -212,7 +212,7 @@ An action that fails with `Impossible`, such as a pickup where there is nothing 
 
 ## Counting kills
 
-A monster dies in exactly one place: `Fighter.take_damage()`, when its hit points reach zero. Melee, lightning, fireball and drain all end there, and since Part 11b they all pass the `attacker`. So that is where we count kills, and where we learn what killed the player.
+A monster dies in exactly one place: `Fighter.take_damage()`, when its hit points reach zero. Melee, lightning, fireball and drain all end there, and since Part 17 they all pass the `attacker`. So that is where we count kills, and where we learn what killed the player.
 
 In `game/entities/components/fighter.py`:
 
@@ -237,12 +237,12 @@ The two `if` blocks answer two questions:
 The order matters. `die()` turns the actor into a corpse: its name becomes `remains of Orc`, its glyph `%`, and its color red. We read the name and the look before that happens.
 
 !!! info "Can the player kill themselves?"
-    Yes. The fireball of Part 9b burns every actor in the blast, the player too. Throw one at a monster next to you with low HP, and the panel says *Killed by your own hand*.
+    Yes. The fireball of Part 12 burns every actor in the blast, the player too. Throw one at a monster next to you with low HP, and the panel says *Killed by your own hand*.
 
 !!! warning "Old save files break"
-    This part adds an attribute: `run_stats` on actors. A save from Part 12b loads, but its player has no record, and the game crashes with an `AttributeError` the first time it reads the record: on the first turn, or as soon as the screen is drawn if you have the `Turns:` line from Part 1 Exercise 3.
+    This part adds an attribute: `run_stats` on actors. A save from Part 19 loads, but its player has no record, and the game crashes with an `AttributeError` the first time it reads the record: on the first turn, or as soon as the screen is drawn if you have the `Turns:` line from Part 1 Exercise 3.
 
-    Delete `savegames/savegame.sav` before testing, as in Part 11b.
+    Delete `savegames/savegame.sav` before testing, as in Part 17.
 
 ---
 
@@ -288,7 +288,7 @@ def summary_rows(engine: Engine) -> list[tuple[str, str]]:
 
 `summary_rows()` returns pairs of label and value, already as text, so that the screen and the file can lay them out each in their own way.
 
-The deepest floor needs no counter of its own. `GameWorld.floors` (Part 11a) gets a new map each time the player goes down a staircase for the first time, and never loses one. Its length *is* the deepest floor reached, even if the player died after going back up to heal.
+The deepest floor needs no counter of its own. `GameWorld.floors` (Part 16) gets a new map each time the player goes down a staircase for the first time, and never loses one. Its length *is* the deepest floor reached, even if the player died after going back up to heal.
 
 ---
 
@@ -299,7 +299,7 @@ The summary goes on the game-over panel as two **cards**: blocks with a title an
 The cards need two colors on each screen: one for the card background, and a brighter one for the bars. In `game/data/colors.py`:
 
 ```diff
- GAME_OVER_ACCENT    = Color(160,  32,  32)  # Part-10a. Exercise 1: Return to main menu on death
+ GAME_OVER_ACCENT    = Color(160,  32,  32)  # Part-13. Exercise 1: Return to main menu on death
 +GAME_OVER_ROW_BG    = Color( 64,  12,  16)
 +GAME_OVER_KILL_BAR  = Color(112,  26,  34)
 
@@ -310,7 +310,7 @@ The cards need two colors on each screen: one for the card background, and a bri
 +VICTORY_KILL_BAR    = Color(112,  88,  18)
 ```
 
-If you skipped Part 10a Exercise 1, you have no `GAME_OVER_ACCENT`; add the new lines after `GAME_OVER_DIM`.
+If you skipped Part 13 Exercise 1, you have no `GAME_OVER_ACCENT`; add the new lines after `GAME_OVER_DIM`.
 
 In `game/game_states.py`, import the summary functions:
 
@@ -320,7 +320,7 @@ In `game/game_states.py`, import the summary functions:
  from game.setup_game import load_game, new_game
 ```
 
-The colors and the card size go into `GameOverState` as class variables. This is the room that Part 12b left in the alignment. `VictoryState` changes the colors and keeps the rest:
+The colors and the card size go into `GameOverState` as class variables. This is the room that Part 19 left in the alignment. `VictoryState` changes the colors and keeps the rest:
 
 ```diff
  class GameOverState(GameState):
@@ -469,7 +469,7 @@ Now `on_render()` makes room for the new lines and calls the card methods. The p
          title   = f" {self.TITLE} "
          message = self.MESSAGE
 +        outcome = describe_outcome(self.engine)
-         # Part-10a. Exercise 1: Return to main menu on death
+         # Part-13. Exercise 1: Return to main menu on death
          hint_key  = keys.QUIT.label
          hint_text = "Return to menu"
          hint      = f"{hint_key} {hint_text}"
@@ -495,7 +495,7 @@ Now `on_render()` makes room for the new lines and calls the card methods. The p
 
 Both cards get the same height, so they line up: enough rows for the longer of the two lists, and at least one, for the *Nobody* row. The `+ 9` makes room for everything else: the frame, the message, the outcome, the card titles, the hint, and the empty lines between them.
 
-If you skipped Part 10a Exercise 1, you build `hint` in a single line. Keep it as it is, and add everything else as shown.
+If you skipped Part 13 Exercise 1, you build `hint` in a single line. Keep it as it is, and add everything else as shown.
 
 Then draw the outcome under the message, and the two cards under it:
 
@@ -527,13 +527,13 @@ Then draw the outcome under the message, and the two cards under it:
 +            kills,
 +        )
 +
-         # Part-10a. Exercise 1: Return to main menu on death
+         # Part-13. Exercise 1: Return to main menu on death
 ```
 
 The hint keeps its place at `y + height - 2`, so it moves down with the taller panel on its own.
 
 !!! tip "Run it now"
-    If you run the game now, you can see both panels. The shortcut from Part 12b makes it quick: give Grakh `hp=1.0`, set `FINAL_FLOOR = 2`, and play. Kill a few monsters on floor 1, go down, and kill Grakh. Pick up the Durum: the victory panel shows your cards in gold. Start a new game and let a monster kill you: the red panel names it.
+    If you run the game now, you can see both panels. The shortcut from Part 19 makes it quick: give Grakh `hp=1.0`, set `FINAL_FLOOR = 2`, and play. Kill a few monsters on floor 1, go down, and kill Grakh. Pick up the Durum: the victory panel shows your cards in gold. Start a new game and let a monster kill you: the red panel names it.
 
     Then die once without killing anything. The *Kills* card says *Nobody*, and the panel still lines up.
 
@@ -660,7 +660,7 @@ def write_morgue(engine: Engine) -> Path:
 
 Mode `"x"` opens a new file for writing, but fails with `FileExistsError` if the file is already there. Two runs get the same name only if they end in the same second, which does not happen in normal play, but a report should never replace another one. `FileExistsError` is a kind of `OSError`, so the next step handles it like any other failed write.
 
-The file is written when the run ends. `GameOverState.on_enter()` already runs at that moment to delete the save (Part 10b), and `VictoryState` inherits it. In `game/game_states.py`, import the new function:
+The file is written when the run ends. `GameOverState.on_enter()` already runs at that moment to delete the save (Part 14), and `VictoryState` inherits it. In `game/game_states.py`, import the new function:
 
 ```diff
 -from game.morgue import describe_outcome, summary_rows
@@ -686,7 +686,7 @@ and add the morgue to `on_enter()`:
 +
 ```
 
-Writing a file can fail: the disk is full, or the folder is read-only. The morgue file is a nice extra, not a reason to crash at the end of a run, so we catch `OSError`, log it with the `logger` from Part 10b, and continue. The final screen appears either way.
+Writing a file can fail: the disk is full, or the folder is read-only. The morgue file is a nice extra, not a reason to crash at the end of a run, so we catch `OSError`, log it with the `logger` from Part 14, and continue. The final screen appears either way.
 
 !!! tip "`try`, `except`, `else`"
     The `else` block runs only if the `try` block raised nothing. We could put the message inside the `try`, after `write_morgue()`, but then an error in the message itself would also be caught and reported as a failed write. `else` keeps the `try` block to the one line that can really fail.
@@ -834,19 +834,19 @@ The four exercises build on each other. The first one keeps a record of every ru
     Why JSON and not pickle? Think about what happens to the file when you change a class next month.
 
     ??? note "Reference implementation"
-        A pickle stores Python objects, so it breaks when their classes change (you saw it in Part 10b, Exercise 1). JSON stores only plain data: numbers, strings, booleans, lists and dictionaries. Any program can read it, and a person can open it in an editor.
+        A pickle stores Python objects, so it breaks when their classes change (you saw it in Part 14, Exercise 1). JSON stores only plain data: numbers, strings, booleans, lists and dictionaries. Any program can read it, and a person can open it in an editor.
 
         Add the path to `game/data/config.py`:
 
         ```diff
          MORGUE_DIR = SAVE_DIR / "morgue"
-        +GRAVEYARD_PATH = SAVE_DIR / "graveyard.json"  # Part-12c. Exercise 1: Graveyard
+        +GRAVEYARD_PATH = SAVE_DIR / "graveyard.json"  # Part-20. Exercise 1: Graveyard
         ```
 
         Create `game/graveyard.py`:
 
         ```python
-        # Part-12c. Exercise 1: Graveyard
+        # Part-20. Exercise 1: Graveyard
         from __future__ import annotations
 
         import json
@@ -949,7 +949,7 @@ The four exercises build on each other. The first one keeps a record of every ru
 
         ```diff
          from game.exceptions import Impossible
-        +from game.graveyard import (  # Part-12c. Exercise 1: Graveyard
+        +from game.graveyard import (  # Part-20. Exercise 1: Graveyard
         +    load_runs,
         +    make_record,
         +    save_runs,
@@ -963,7 +963,7 @@ The four exercises build on each other. The first one keeps a record of every ru
                  else:
                      MessageLog.add_message(f"Morgue file saved as {path.name}.")
         +
-        +        # Part-12c. Exercise 1: Graveyard
+        +        # Part-20. Exercise 1: Graveyard
         +        try:
         +            runs   = load_runs()
         +            record = make_record(self.engine)
@@ -988,7 +988,7 @@ The four exercises build on each other. The first one keeps a record of every ru
         ```diff
          MORGUE_LAST_MESSAGES = 10
 
-        +# Part-12c. Exercise 2: Hall of fame
+        +# Part-20. Exercise 2: Hall of fame
         +HALL_OF_FAME_SIZE = 5
         +
         ```
@@ -996,13 +996,13 @@ The four exercises build on each other. The first one keeps a record of every ru
         The order is a sort key. In `game/graveyard.py`:
 
         ```python
-        # Part-12c. Exercise 2: Hall of fame
+        # Part-20. Exercise 2: Hall of fame
         def _score(run: RunRecord) -> tuple[bool, int, int, int]:
             # A win beats any death; then deeper is better, then more kills, then fewer turns
             return (run["won"], run["deepest_floor"], run["kills"], -run["turns"])
 
 
-        # Part-12c. Exercise 2: Hall of fame
+        # Part-20. Exercise 2: Hall of fame
         def best_runs(runs: list[RunRecord], count: int) -> list[RunRecord]:
             return sorted(runs, key=_score, reverse=True)[:count]
         ```
@@ -1012,16 +1012,16 @@ The four exercises build on each other. The first one keeps a record of every ru
         In `game/game_states.py`, add `best_runs` and `RunRecord` to the import:
 
         ```diff
-         from game.graveyard import (  # Part-12c. Exercise 1: Graveyard
+         from game.graveyard import (  # Part-20. Exercise 1: Graveyard
         +    RunRecord,
-        +    best_runs,  # Part-12c. Exercise 2: Hall of fame
+        +    best_runs,  # Part-20. Exercise 2: Hall of fame
              load_runs,
         ```
 
         A function for one line of the list, just before `MainMenuState`:
 
         ```python
-        # Part-12c. Exercise 2: Hall of fame
+        # Part-20. Exercise 2: Hall of fame
         def _hall_of_fame_line(rank: int, run: RunRecord) -> str:
             return f"{rank}. {run['outcome']:<32} {run['kills']:>4} kills  {run['date']}"
         ```
@@ -1032,14 +1032,14 @@ The four exercises build on each other. The first one keeps a record of every ru
              def __init__(self, author: str = "by caragones") -> None:
                  self.author = author
                  self._bg = Image.from_file(config.RES_DIR / "menu_background.png")
-        +        # Part-12c. Exercise 2: Hall of fame
+        +        # Part-20. Exercise 2: Hall of fame
         +        self.best_runs = best_runs(load_runs(), config.HALL_OF_FAME_SIZE)
         ```
 
         In `on_render()`, before the author credit:
 
         ```diff
-        +        # Part-12c. Exercise 2: Hall of fame
+        +        # Part-20. Exercise 2: Hall of fame
         +        if self.best_runs:
         +            self._render_hall_of_fame(console, y + height + 3)
         +
@@ -1049,7 +1049,7 @@ The four exercises build on each other. The first one keeps a record of every ru
         And the panel, as a new method of `MainMenuState`:
 
         ```python
-            # Part-12c. Exercise 2: Hall of fame
+            # Part-20. Exercise 2: Hall of fame
             def _render_hall_of_fame(self, console: tcod.console.Console, y: int) -> None:
                 lines = [_hall_of_fame_line(rank, run) for rank, run in enumerate(self.best_runs, start=1)]
 
@@ -1097,7 +1097,7 @@ The four exercises build on each other. The first one keeps a record of every ru
         In `game/graveyard.py`, add `Literal` to the `typing` import, and the records to check:
 
         ```python
-        # Part-12c. Exercise 3: New records
+        # Part-20. Exercise 3: New records
         RECORDS: list[tuple[Literal["deepest_floor", "kills", "gold"], str]] = [
             ("deepest_floor", "deepest floor"),
             ("kills",         "most kills"),
@@ -1105,7 +1105,7 @@ The four exercises build on each other. The first one keeps a record of every ru
         ]
 
 
-        # Part-12c. Exercise 3: New records
+        # Part-20. Exercise 3: New records
         def new_records(record: RunRecord, runs: list[RunRecord]) -> list[str]:
             # With no earlier runs there is nothing to beat
             if not runs:
@@ -1124,7 +1124,7 @@ The four exercises build on each other. The first one keeps a record of every ru
 
         ```diff
              make_record,
-        +    new_records,  # Part-12c. Exercise 3: New records
+        +    new_records,  # Part-20. Exercise 3: New records
              save_runs,
         ```
 
@@ -1133,7 +1133,7 @@ The four exercises build on each other. The first one keeps a record of every ru
         ```diff
              CARD_GAP     = 2
 
-        +    # Part-12c. Exercise 3: New records
+        +    # Part-20. Exercise 3: New records
         +    def __init__(self, engine: Engine) -> None:
         +        super().__init__(engine)
         +        self.new_records: list[str] = []
@@ -1144,7 +1144,7 @@ The four exercises build on each other. The first one keeps a record of every ru
         ```diff
                      runs   = load_runs()
                      record = make_record(self.engine)
-        +            self.new_records = new_records(record, runs)  # Part-12c. Exercise 3: New records
+        +            self.new_records = new_records(record, runs)  # Part-20. Exercise 3: New records
                      save_runs([*runs, record])
         ```
 
@@ -1152,24 +1152,24 @@ The four exercises build on each other. The first one keeps a record of every ru
 
         ```diff
          GAME_OVER_KILL_BAR  = Color(112,  26,  34)
-        +NEW_RECORD          = Color(255, 215,  96)  # Part-12c. Exercise 3: New records
+        +NEW_RECORD          = Color(255, 215,  96)  # Part-20. Exercise 3: New records
         ```
 
         In `on_render()`, the line joins the size calculation:
 
         ```diff
                  hint      = f"{hint_key} {hint_text}"
-        +        # Part-12c. Exercise 3: New records
+        +        # Part-20. Exercise 3: New records
         +        records   = f"New record: {', '.join(self.new_records)}!" if self.new_records else ""
         ```
 
         ```diff
                      len(hint) + 6,
-        +            len(records) + 6,  # Part-12c. Exercise 3: New records
+        +            len(records) + 6,  # Part-20. Exercise 3: New records
                      cards_width + 6,
                  )
                  height  = card_height + 9
-        +        # Part-12c. Exercise 3: New records
+        +        # Part-20. Exercise 3: New records
         +        if records:
         +            height += 1
         ```
@@ -1180,7 +1180,7 @@ The four exercises build on each other. The first one keeps a record of every ru
         -        cards_x = x + (width - cards_width) // 2
         -        self._render_stats_card(console, cards_x, y + 5, card_height, stat_rows)
         +        cards_y = y + 5
-        +        # Part-12c. Exercise 3: New records
+        +        # Part-20. Exercise 3: New records
         +        if records:
         +            console.print(
         +                x         = console.width // 2,
@@ -1215,7 +1215,7 @@ The four exercises build on each other. The first one keeps a record of every ru
         The achievements are data. Create `game/data/achievements.py`:
 
         ```python
-        # Part-12c. Exercise 4: Achievements
+        # Part-20. Exercise 4: Achievements
         from __future__ import annotations
 
         from typing import NamedTuple
@@ -1237,23 +1237,23 @@ The four exercises build on each other. The first one keeps a record of every ru
         ]
         ```
 
-        If you skipped Part 12a Exercise 2, you have no ghouls: remove the Ghoul Warden.
+        If you skipped Part 18 Exercise 2, you have no ghouls: remove the Ghoul Warden.
 
         `RunStats.record_kill()` knows the new count, so it can tell which achievements the kill unlocks. In `game/run_stats.py`:
 
         ```diff
          from typing import TYPE_CHECKING
 
-        +from game.data.achievements import ACHIEVEMENTS  # Part-12c. Exercise 4: Achievements
+        +from game.data.achievements import ACHIEVEMENTS  # Part-20. Exercise 4: Achievements
         +
          if TYPE_CHECKING:
-        +    from game.data.achievements import Achievement  # Part-12c. Exercise 4: Achievements
+        +    from game.data.achievements import Achievement  # Part-20. Exercise 4: Achievements
              from game.data.colors import Color
         ```
 
         ```diff
         -    def record_kill(self, victim: Actor) -> None:
-        +    # Part-12c. Exercise 4: Achievements
+        +    # Part-20. Exercise 4: Achievements
         +    def record_kill(self, victim: Actor) -> list[Achievement]:
                  self.kills[victim.name] += 1
                  self.kill_looks[victim.name] = (victim.char, victim.color)
@@ -1272,14 +1272,14 @@ The four exercises build on each other. The first one keeps a record of every ru
 
         ```diff
          if TYPE_CHECKING:
-        +    from game.data.achievements import Achievement  # Part-12c. Exercise 4: Achievements
+        +    from game.data.achievements import Achievement  # Part-20. Exercise 4: Achievements
              from game.entities.entity import Actor
         ```
 
         ```diff
                  if self.hp == 0:
                      # die() renames the actor to "remains of ...", so record the death first
-        +            unlocked: list[Achievement] = []  # Part-12c. Exercise 4: Achievements
+        +            unlocked: list[Achievement] = []  # Part-20. Exercise 4: Achievements
                      if attacker.run_stats is not None and attacker is not self.entity:
         -                attacker.run_stats.record_kill(self.entity)
         +                unlocked = attacker.run_stats.record_kill(self.entity)
@@ -1287,7 +1287,7 @@ The four exercises build on each other. The first one keeps a record of every ru
                          ...
                      self.die(attacker)
         +
-        +            # Part-12c. Exercise 4: Achievements
+        +            # Part-20. Exercise 4: Achievements
         +            for achievement in unlocked:
         +                MessageLog.add_message(
         +                    f"Achievement unlocked: {achievement.title}!",
@@ -1299,14 +1299,14 @@ The four exercises build on each other. The first one keeps a record of every ru
 
         ```diff
          WELCOME_TEXT        = Color( 32, 160, 255)
-        +ACHIEVEMENT         = Color(224, 160, 255)  # Part-12c. Exercise 4: Achievements
+        +ACHIEVEMENT         = Color(224, 160, 255)  # Part-20. Exercise 4: Achievements
         ```
 
         The morgue file can compute the earned achievements from the kills, with `>=` this time. In `game/morgue.py`:
 
         ```diff
          from game.data import config
-        +from game.data.achievements import ACHIEVEMENTS  # Part-12c. Exercise 4: Achievements
+        +from game.data.achievements import ACHIEVEMENTS  # Part-20. Exercise 4: Achievements
          from game.message_log import MessageLog
         ```
 
@@ -1314,7 +1314,7 @@ The four exercises build on each other. The first one keeps a record of every ru
              if kills:
                  kills.append(f"{stats.total_kills:4}  Total")
 
-        +    # Part-12c. Exercise 4: Achievements
+        +    # Part-20. Exercise 4: Achievements
         +    achievements = [
         +        f"{achievement.title}: {achievement.description}"
         +        for achievement in ACHIEVEMENTS
@@ -1325,7 +1325,7 @@ The four exercises build on each other. The first one keeps a record of every ru
 
         ```diff
                  *_section("Kills", kills or ["None"]),
-        +        *_section("Achievements", achievements or ["None"]),  # Part-12c. Exercise 4: Achievements
+        +        *_section("Achievements", achievements or ["None"]),  # Part-20. Exercise 4: Achievements
                  *_section("Inventory", inventory or ["Empty"]),
         ```
 

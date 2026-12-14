@@ -1,10 +1,10 @@
-# Part 9b: Area of Effect
+# Part 12: Area of Effect
 
-In **Part 9a** the player got a targeting cursor and two scrolls: lightning strikes the nearest enemy, and confusion makes a chosen enemy stumble around. This part adds the fireball, a spell that hits every actor in an area, and teaches the cursor to show that area before the player commits.
+In **Part 11** the player got a targeting cursor and two scrolls: lightning strikes the nearest enemy, and confusion makes a chosen enemy stumble around. This part adds the fireball, a spell that hits every actor in an area, and teaches the cursor to show that area before the player commits.
 
 ## What You Will Build
 
-By the end of Part 9b, the player can throw a fireball. A red circle follows the cursor and shows the tiles the blast will reach. Walls shield the tiles behind them, and actors near the edge of the blast take less damage than those at its center.
+By the end of Part 12, the player can throw a fireball. A red circle follows the cursor and shows the tiles the blast will reach. Walls shield the tiles behind them, and actors near the edge of the blast take less damage than those at its center.
 
 ## Learning goals
 
@@ -51,7 +51,7 @@ The first version of the fireball works, but it is crude: a square preview, and 
 
 ### AreaRangedTargetingAction
 
-In Part 9a, `SingleRangedTargetingAction` carried a prompt and a callback. An area spell must also tell the targeting state how big the area is and what color to paint it. The new action stores a color, so import `Color` at the top of `game/actions.py`:
+In Part 11, `SingleRangedTargetingAction` carried a prompt and a callback. An area spell must also tell the targeting state how big the area is and what color to paint it. The new action stores a color, so import `Color` at the top of `game/actions.py`:
 
 ```diff
 +from game.data.colors import Color
@@ -200,7 +200,7 @@ class FireballDamageConsumable(Consumable):
 
 ### The fireball scroll
 
-The scroll is registered like the two scrolls of Part 9a. If you skipped Part 8b Exercise 3, leave out the `keys.py` line and the `key=` line; if you did Exercise 3 but not 4, write `key=tcod.event.KeySym.F` instead of the constant.
+The scroll is registered like the two scrolls of Part 11. If you skipped Part 10 Exercise 3, leave out the `keys.py` line and the `key=` line; if you did Exercise 3 but not 4, write `key=tcod.event.KeySym.F` instead of the constant.
 
 `game/data/sprites.py`:
 
@@ -242,8 +242,8 @@ fireball_scroll = Item(
     color      = colors.FIREBALL_SCROLL,
     name       = "Fireball Scroll",
     consumable = FireballDamageConsumable(damage=20.0, radius=3),
-    # Part-8b. Exercise 3: Persistent item keys
-    key        = keys.FIREBALL_SCROLL,       # Part-8b. Exercise 4: Item hotkey constants and key_label
+    # Part-10. Exercise 3: Persistent item keys
+    key        = keys.FIREBALL_SCROLL,       # Part-10. Exercise 4: Item hotkey constants and key_label
 )
 ```
 
@@ -258,7 +258,7 @@ The fireball deals 20 damage over radius 3. That is less than the 30 of the ligh
 
 ### Dispatch the AoE state
 
-The targeting branch that Part 9a added to `GameState.handle_events()` gets a second case:
+The targeting branch that Part 11 added to `GameState.handle_events()` gets a second case:
 
 ```diff
                  if isinstance(action, SingleRangedTargetingAction):
@@ -559,7 +559,7 @@ def on_render(self, console: tcod.console.Console) -> None:
                 console.bg[grid_x, grid_y] = self.color.scale(alpha)
 ```
 
-The bounds `min_x/max_x/min_y/max_y` are precomputed to avoid iterating the entire map on every render frame. `Color.scale(factor)` multiplies each RGB channel by `factor` and rounds to the nearest integer; it is the method we added to `Color` back in Part 5a. At `factor = 1.0` the color is unchanged; at `factor = 0.5` it is half as bright.
+The bounds `min_x/max_x/min_y/max_y` are precomputed to avoid iterating the entire map on every render frame. `Color.scale(factor)` multiplies each RGB channel by `factor` and rounds to the nearest integer; it is the method we added to `Color` back in Part 5. At `factor = 1.0` the color is unchanged; at `factor = 0.5` it is half as bright.
 
 ![Fireball smooth](images/fireball_3.png)
 
@@ -593,18 +593,18 @@ Actors within the radius receive the full `damage`; actors in the outer ring rec
 
 ---
 
-## Testing Part 9b
+## Testing Part 12
 
 Run the game with `uv run main.py` (or `python main.py`):
 
-- [ ] Red `~` fireball scrolls appear on the floor, next to the purple and yellow scrolls of Part 9a
+- [ ] Red `~` fireball scrolls appear on the floor, next to the purple and yellow scrolls of Part 11
 - [ ] Using a fireball scroll opens AoE targeting: a red circle with a soft edge follows the cursor
 - [ ] Tiles behind a wall are not highlighted, and enemies standing there are not hit
 - [ ] Enemies well inside the circle take 20 damage; enemies on the faded edge take less
 - [ ] The fireball damages all actors in the area, including the player
 - [ ] Confirming where no actor would be hit shows a message and keeps the scroll
 - [ ] Pressing Escape during targeting cancels and keeps the scroll
-- [ ] Lightning and confusion still work as in Part 9a
+- [ ] Lightning and confusion still work as in Part 11
 
 !!! danger "Fireball can hit you"
     The fireball does not exempt the player from its AoE, this is intentional. Don't stand in the blast radius.
@@ -681,82 +681,82 @@ game/
 
 The next parts assume you did these exercises. Try each one on your own first. If one is too hard for now, do not let it stop you: where a reference solution is given, read it and type it in, and when a later part builds on an exercise, it points out the code that comes from it.
 
-Each exercise adds a new scroll. Register it the same way Parts 9a and 9b registered the spell scrolls: a sprite, a color, a template in `factories.py`, and an entry in `item_chances`. If you did Part 8b Exercises 3 and 4, give it a hotkey too. Name the templates `mapping_scroll`, `drain_scroll`, and `teleport_scroll`: Part 12a refers to them by those names when it rebuilds the item table.
+Each exercise adds a new scroll. Register it the same way Parts 11 and 12 registered the spell scrolls: a sprite, a color, a template in `factories.py`, and an entry in `item_chances`. If you did Part 10 Exercises 3 and 4, give it a hotkey too. Name the templates `mapping_scroll`, `drain_scroll`, and `teleport_scroll`: Part 18 refers to them by those names when it rebuilds the item table.
 
 ??? note "Reference: registering the three scrolls"
-    The listings register all three scrolls at once. Register each one after you write its class, so `factories.py` never imports a class that does not exist yet. Without Part 8b Exercise 3, leave out the `key` lines. With Exercise 3 but not Exercise 4, write the raw key instead of the constant, for example `key = tcod.event.KeySym.M`.
+    The listings register all three scrolls at once. Register each one after you write its class, so `factories.py` never imports a class that does not exist yet. Without Part 10 Exercise 3, leave out the `key` lines. With Exercise 3 but not Exercise 4, write the raw key instead of the constant, for example `key = tcod.event.KeySym.M`.
 
     `game/data/sprites.py`:
 
     ```diff
      LIGHTNING_SCROLL = "~"
-    +MAPPING_SCROLL   = "~"  # Part-9b. Exercise 1: Scroll of mapping
-    +DRAIN_SCROLL     = "~"  # Part-9b. Exercise 2: Drain scroll
-    +TELEPORT_SCROLL  = "~"  # Part-9b. Exercise 3: Teleport scroll
+    +MAPPING_SCROLL   = "~"  # Part-12. Exercise 1: Scroll of mapping
+    +DRAIN_SCROLL     = "~"  # Part-12. Exercise 2: Drain scroll
+    +TELEPORT_SCROLL  = "~"  # Part-12. Exercise 3: Teleport scroll
     ```
 
     `game/data/colors.py`:
 
     ```diff
      LIGHTNING_SCROLL    = Color(255, 255,   0)
-    +MAPPING_SCROLL      = Color(127, 191, 255)  # Part-9b. Exercise 1: Scroll of mapping
-    +DRAIN_SCROLL        = Color(127, 255,  63)  # Part-9b. Exercise 2: Drain scroll
-    +TELEPORT_SCROLL     = Color(255,  63, 191)  # Part-9b. Exercise 3: Teleport scroll
+    +MAPPING_SCROLL      = Color(127, 191, 255)  # Part-12. Exercise 1: Scroll of mapping
+    +DRAIN_SCROLL        = Color(127, 255,  63)  # Part-12. Exercise 2: Drain scroll
+    +TELEPORT_SCROLL     = Color(255,  63, 191)  # Part-12. Exercise 3: Teleport scroll
     ```
 
-    `game/data/keys.py` (only with Part 8b Exercises 3 and 4). `D` already drops items, so the drain scroll uses `R`:
+    `game/data/keys.py` (only with Part 10 Exercises 3 and 4). `D` already drops items, so the drain scroll uses `R`:
 
     ```diff
      LIGHTNING_SCROLL = tcod.event.KeySym.L
-    +MAPPING_SCROLL   = tcod.event.KeySym.M  # Part-9b. Exercise 1: Scroll of mapping
-    +DRAIN_SCROLL     = tcod.event.KeySym.R  # Part-9b. Exercise 2: Drain scroll
-    +TELEPORT_SCROLL  = tcod.event.KeySym.T  # Part-9b. Exercise 3: Teleport scroll
+    +MAPPING_SCROLL   = tcod.event.KeySym.M  # Part-12. Exercise 1: Scroll of mapping
+    +DRAIN_SCROLL     = tcod.event.KeySym.R  # Part-12. Exercise 2: Drain scroll
+    +TELEPORT_SCROLL  = tcod.event.KeySym.T  # Part-12. Exercise 3: Teleport scroll
     ```
 
     `game/entities/factories.py`, the imports:
 
     ```diff
          ConfusionConsumable,
-    +    DrainConsumable,  # Part-9b. Exercise 2: Drain scroll
+    +    DrainConsumable,  # Part-12. Exercise 2: Drain scroll
          FireballDamageConsumable,
          HealingConsumable,
          LightningDamageConsumable,
-    +    MappingConsumable,  # Part-9b. Exercise 1: Scroll of mapping
-    +    TeleportConsumable,  # Part-9b. Exercise 3: Teleport scroll
+    +    MappingConsumable,  # Part-12. Exercise 1: Scroll of mapping
+    +    TeleportConsumable,  # Part-12. Exercise 3: Teleport scroll
          TreasureConsumable,
     ```
 
     The templates, after `lightning_scroll`:
 
     ```python
-    # Part-9b. Exercise 1: Scroll of mapping
+    # Part-12. Exercise 1: Scroll of mapping
     mapping_scroll = Item(
         char       = sprites.MAPPING_SCROLL,
         color      = colors.MAPPING_SCROLL,
         name       = "Mapping Scroll",
         consumable = MappingConsumable(),
-        # Part-8b. Exercise 3: Persistent item keys
-        key        = keys.MAPPING_SCROLL,       # Part-8b. Exercise 4: Item hotkey constants and key_label
+        # Part-10. Exercise 3: Persistent item keys
+        key        = keys.MAPPING_SCROLL,       # Part-10. Exercise 4: Item hotkey constants and key_label
     )
 
-    # Part-9b. Exercise 2: Drain scroll
+    # Part-12. Exercise 2: Drain scroll
     drain_scroll = Item(
         char       = sprites.DRAIN_SCROLL,
         color      = colors.DRAIN_SCROLL,
         name       = "Drain Scroll",
         consumable = DrainConsumable(damage=20.0),
-        # Part-8b. Exercise 3: Persistent item keys
-        key        = keys.DRAIN_SCROLL,         # Part-8b. Exercise 4: Item hotkey constants and key_label
+        # Part-10. Exercise 3: Persistent item keys
+        key        = keys.DRAIN_SCROLL,         # Part-10. Exercise 4: Item hotkey constants and key_label
     )
 
-    # Part-9b. Exercise 3: Teleport scroll
+    # Part-12. Exercise 3: Teleport scroll
     teleport_scroll = Item(
         char       = sprites.TELEPORT_SCROLL,
         color      = colors.TELEPORT_SCROLL,
         name       = "Teleport Scroll",
         consumable = TeleportConsumable(),
-        # Part-8b. Exercise 3: Persistent item keys
-        key        = keys.TELEPORT_SCROLL,      # Part-8b. Exercise 4: Item hotkey constants and key_label
+        # Part-10. Exercise 3: Persistent item keys
+        key        = keys.TELEPORT_SCROLL,      # Part-10. Exercise 4: Item hotkey constants and key_label
     )
     ```
 
@@ -764,9 +764,9 @@ Each exercise adds a new scroll. Register it the same way Parts 9a and 9b regist
 
     ```diff
          (lightning_scroll, 15),
-    +    (mapping_scroll,   15),  # Part-9b. Exercise 1: Scroll of mapping
-    +    (drain_scroll,     15),  # Part-9b. Exercise 2: Drain scroll
-    +    (teleport_scroll,  15),  # Part-9b. Exercise 3: Teleport scroll
+    +    (mapping_scroll,   15),  # Part-12. Exercise 1: Scroll of mapping
+    +    (drain_scroll,     15),  # Part-12. Exercise 2: Drain scroll
+    +    (teleport_scroll,  15),  # Part-12. Exercise 3: Teleport scroll
      ]
     ```
 
@@ -782,7 +782,7 @@ Each exercise adds a new scroll. Register it the same way Parts 9a and 9b regist
         ```diff
          self.explored = np.full((width, height), fill_value = False, order="F")
 
-        +# Part-9b. Exercise 1: Scroll of mapping
+        +# Part-12. Exercise 1: Scroll of mapping
         +self.mapped_tiles = np.full((width, height), fill_value=False, order="F")
         +self.revealed     = np.full((width, height), fill_value=False, order="F")
         ```
@@ -790,7 +790,7 @@ Each exercise adds a new scroll. Register it the same way Parts 9a and 9b regist
         An `outer` property on `RectangularRoom` (`game/map/map_generator.py`), the room's bounding box including its surrounding walls:
 
         ```python
-        # Part-9b. Exercise 1: Scroll of mapping
+        # Part-12. Exercise 1: Scroll of mapping
         @property
         def outer(self) -> tuple[slice, slice]:
             """The room's bounding box including surrounding walls as numpy slices."""
@@ -801,14 +801,14 @@ Each exercise adds a new scroll. Register it the same way Parts 9a and 9b regist
 
         ```diff
          dungeon.tiles[new_room.inner] = tile_types.floor
-        +dungeon.mapped_tiles[new_room.outer] = True  # Part-9b. Exercise 1: Scroll of mapping
+        +dungeon.mapped_tiles[new_room.outer] = True  # Part-12. Exercise 1: Scroll of mapping
         ```
 
         ...and in the tunnel loop, the tile plus its eight neighbors, so the tunnel walls show too:
 
         ```diff
          dungeon.tiles[x, y] = tile_types.floor
-        +dungeon.mapped_tiles[x-1:x+2, y-1:y+2] = True  # Part-9b. Exercise 1: Scroll of mapping
+        +dungeon.mapped_tiles[x-1:x+2, y-1:y+2] = True  # Part-12. Exercise 1: Scroll of mapping
         ```
 
         `open_diagonal_gaps` digs tiles too, so it marks the same 3x3 area around each one:
@@ -816,16 +816,16 @@ Each exercise adds a new scroll. Register it the same way Parts 9a and 9b regist
         ```diff
          if top_left and bottom_right and not top_right and not bottom_left:
              dungeon.tiles[x + 1, y] = tile_types.floor
-        +    dungeon.mapped_tiles[x:x+3, y-1:y+2] = True  # Part-9b. Exercise 1: Scroll of mapping
+        +    dungeon.mapped_tiles[x:x+3, y-1:y+2] = True  # Part-12. Exercise 1: Scroll of mapping
          elif top_right and bottom_left and not top_left and not bottom_right:
              dungeon.tiles[x + 1, y + 1] = tile_types.floor
-        +    dungeon.mapped_tiles[x:x+3, y:y+3] = True  # Part-9b. Exercise 1: Scroll of mapping
+        +    dungeon.mapped_tiles[x:x+3, y:y+3] = True  # Part-12. Exercise 1: Scroll of mapping
         ```
 
         The consumable in `game/entities/components/consumable.py`. No targeting is needed, so the base `get_action()` works as-is:
 
         ```python
-        # Part-9b. Exercise 1: Scroll of mapping
+        # Part-12. Exercise 1: Scroll of mapping
         class MappingConsumable(Consumable):
 
             def activate(self, _action: ItemAction, engine: Engine, _consumer: Actor) -> None:
@@ -846,7 +846,7 @@ Each exercise adds a new scroll. Register it the same way Parts 9a and 9b regist
              # Part-4. Exercise 4: Fading memory
              self.game_map.memory[self.game_map.visible] = self.memory_duration
         -    self.game_map.explored[:] = self.game_map.memory > 0
-        +    # Part-9b. Exercise 1: Scroll of mapping
+        +    # Part-12. Exercise 1: Scroll of mapping
         +    self.game_map.explored[:] = (self.game_map.memory > 0) | self.game_map.revealed
         ```
 
@@ -869,7 +869,7 @@ Each exercise adds a new scroll. Register it the same way Parts 9a and 9b regist
         In `game/entities/components/consumable.py`:
 
         ```python
-        # Part-9b. Exercise 2: Drain scroll
+        # Part-12. Exercise 2: Drain scroll
         class DrainConsumable(Consumable):
 
             def __init__(self, damage: float) -> None:
@@ -927,7 +927,7 @@ Each exercise adds a new scroll. Register it the same way Parts 9a and 9b regist
         In `game/entities/components/consumable.py`:
 
         ```python
-        # Part-9b. Exercise 3: Teleport scroll
+        # Part-12. Exercise 3: Teleport scroll
         class TeleportConsumable(Consumable):
 
             def get_action(self, _consumer: Actor, _engine: Engine) -> Action:

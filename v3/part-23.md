@@ -1,16 +1,16 @@
-# Part 13a: Weapons and Armor
+# Part 23: Weapons and Armor
 
 This part and the next give the player weapons and armor.
 
 This part builds the equipment system and the gear itself: two new components, an action to equip and remove gear, four pieces of equipment, and a guaranteed place in the dungeon for each piece.
 
-**Part 13b** reworks the inventory screen so the player sees at a glance what they are wearing.
+**Part 24** reworks the inventory screen so the player sees at a glance what they are wearing.
 
 ---
 
 ## What You Will Build
 
-By the end of Part 13a, the player can find, equip, and swap weapons and armor, and their combat stats will reflect what they are carrying. Equipment does not come from the random loot tables: each piece appears exactly once per run, starting with a dagger waiting in your first room.
+By the end of Part 23, the player can find, equip, and swap weapons and armor, and their combat stats will reflect what they are carrying. Equipment does not come from the random loot tables: each piece appears exactly once per run, starting with a dagger waiting in your first room.
 
 ## Learning goals
 
@@ -20,11 +20,11 @@ In this part we will:
 - Define equipment slots (weapon, armor) as an enum
 - Layer equipment bonuses on top of `Fighter` base stats through the existing properties
 - Route inventory selection to an `EquipAction`
-- Place guaranteed, once-per-run equipment by floor, in contrast with Part 12a's weighted tables
+- Place guaranteed, once-per-run equipment by floor, in contrast with Part 18's weighted tables
 - Make the deep floors harder again, now that the player is stronger
 
 !!! info "Where you stand"
-    This part touches files that earlier exercises also modified. If you did Part 8b Exercise 3 (persistent item keys), the new equipment templates take fixed number keys instead of letters; the factories section shows them. If you did Part 9b Exercise 3 (teleport scroll), one extra guard applies to it; the section that adds it says where. If you did Part 11b Exercise 2 or Part 12a Exercise 1, the equipment placement goes in a slightly different spot; a note next to it says where. Readers without those exercises can ignore these notes.
+    This part touches files that earlier exercises also modified. If you did Part 10 Exercise 3 (persistent item keys), the new equipment templates take fixed number keys instead of letters; the factories section shows them. If you did Part 12 Exercise 3 (teleport scroll), one extra guard applies to it; the section that adds it says where. If you did Part 17 Exercise 2 or Part 18 Exercise 1, the equipment placement goes in a slightly different spot; a note next to it says where. Readers without those exercises can ignore these notes.
 
 ---
 
@@ -59,7 +59,7 @@ Effective defense = 2 + 3 = 5
 
 ### Where equipment comes from
 
-Part 12a made random loot scale with depth. Equipment gets the opposite treatment, for a simple reason: with only two slots and items that never break, a second dagger is useless. So equipment does not join the weighted item table. Each piece appears **exactly once per run**, on a floor chosen at random from a small range of floors (a band). The bands follow the difficulty curve, and the band of an upgrade always comes after the band of the piece it replaces.
+Part 18 made random loot scale with depth. Equipment gets the opposite treatment, for a simple reason: with only two slots and items that never break, a second dagger is useless. So equipment does not join the weighted item table. Each piece appears **exactly once per run**, on a floor chosen at random from a small range of floors (a band). The bands follow the difficulty curve, and the band of an upgrade always comes after the band of the piece it replaces.
 
 !!! info "Guaranteed loot is a classic tool"
     Pure random tables can leave a run without the basics. A roguelike where you fight bare-handed for five floors because the dice said so is not difficult, just unfair.
@@ -85,7 +85,7 @@ class EquipmentType(Enum):
     ARMOR  = auto()
 ```
 
-A two-member enum may look like too much when a pair of strings would do, but it gives the same guarantees as `RenderOrder` did in Part 6: a typo becomes an immediate `AttributeError` instead of a silent bug, and your editor can autocomplete the slots.
+A two-member enum may look like too much when a pair of strings would do, but it gives the same guarantees as `RenderOrder` did in Part 7: a typo becomes an immediate `AttributeError` instead of a silent bug, and your editor can autocomplete the slots.
 
 ---
 
@@ -113,7 +113,7 @@ class Equippable(ItemComponent):
         self.defense_bonus  = defense_bonus
 ```
 
-That is the whole file. An `Equippable` is pure data: which slot it occupies and what it adds. The concrete numbers (a dagger gives +2, chain mail gives +3) do not live here; they go in `factories.py` later in this chapter, next to the templates, exactly where `Fighter(hp=30.0, defense=2.0, strength=6.0)` and the Part 12a spawn tables already live. One file tells you everything about an item.
+That is the whole file. An `Equippable` is pure data: which slot it occupies and what it adds. The concrete numbers (a dagger gives +2, chain mail gives +3) do not live here; they go in `factories.py` later in this chapter, next to the templates, exactly where `Fighter(hp=30.0, defense=2.0, strength=6.0)` and the Part 18 spawn tables already live. One file tells you everything about an item.
 
 !!! info "Why not a subclass per item?"
     The older tutorials define `class Dagger(Equippable)` and similar classes, one subclass per item type. It works, but every new weapon then needs edits in two files, and none of those subclasses add behavior; they only store different parameters.
@@ -196,7 +196,7 @@ Next, a way to ask what is equipped, and the single entry point for putting gear
             self.equip_to_slot(slot, equippable_item)
 ```
 
-`toggle_equip` is the single entry point. Select an equipped item and it is removed; select an unequipped one and it is equipped, replacing whatever was in that slot. `equip_to_slot` unequips the previous item first, so swapping a dagger for a sword logs both messages. The `assert` at the top narrows `equippable` from `Equippable | None` to `Equippable` for the type checker, the same trick the actions have used with `isinstance` since Part 8a.
+`toggle_equip` is the single entry point. Select an equipped item and it is removed; select an unequipped one and it is equipped, replacing whatever was in that slot. `equip_to_slot` unequips the previous item first, so swapping a dagger for a sword logs both messages. The `assert` at the top narrows `equippable` from `Equippable | None` to `Equippable` for the type checker, the same trick the actions have used with `isinstance` since Part 9.
 
 Finally, the two methods that actually move an item into or out of a slot:
 
@@ -227,7 +227,7 @@ Finally, the two methods that actually move an item into or out of a slot:
 
 ## Fighter: bonuses through the existing properties
 
-Part 11b renamed the stored stats to `base_strength` and `base_defense` and kept `attack` and `defense` as properties precisely for this moment. Update the two properties in `game/entities/components/fighter.py`:
+Part 17 renamed the stored stats to `base_strength` and `base_defense` and kept `attack` and `defense` as properties precisely for this moment. Update the two properties in `game/entities/components/fighter.py`:
 
 ```diff
      @property
@@ -241,7 +241,7 @@ Part 11b renamed the stored stats to `base_strength` and `base_defense` and kept
 +        return self.base_strength + self.entity.equipment.attack_bonus
 ```
 
-That is all combat needs. Every read of `fighter.attack` and `fighter.defense`, starting with `melee_attack`, now includes equipment bonuses with no changes at the call sites. This is why we went through properties: the stored data has changed twice (the rename in Part 11b, the bonuses now), and the rest of the game did not have to change.
+That is all combat needs. Every read of `fighter.attack` and `fighter.defense`, starting with `melee_attack`, now includes equipment bonuses with no changes at the call sites. This is why we went through properties: the stored data has changed twice (the rename in Part 17, the bonuses now), and the rest of the game did not have to change.
 
 !!! note "Still red, still fine"
     Like `item.equippable` above, `self.entity.equipment` does not exist yet: `Actor` gains it in the next section. Both references go green once *entity.py* wires in the two new components.
@@ -321,15 +321,15 @@ Making `consumable` optional also changes the base `ItemAction`. Its default imp
 `DropItem` and the `EquipAction` added below override `perform`, so neither reaches this assertion. Besides preventing an invalid direct `ItemAction` from failing with a less useful `AttributeError`, the assertion narrows `Consumable | None` for the type checker.
 
 !!! warning "Old saves break this time"
-    Part 12a brought good news: removing reads does not hurt old save files. This chapter is the other half of that rule: **adding required state breaks them**. A player loaded from an old save has no `equipment` attribute. The first code that reads it (the `Fighter` properties, on every attack) stops with `AttributeError`.
+    Part 18 brought good news: removing reads does not hurt old save files. This chapter is the other half of that rule: **adding required state breaks them**. A player loaded from an old save has no `equipment` attribute. The first code that reads it (the `Fighter` properties, on every attack) stops with `AttributeError`.
 
-    Delete your old save files after this change and start a new game, just as you did when `Level` arrived in Part 11b. A migration would have to add `equipment` to every actor and `equippable` to every item, including the ones on floors already generated; it is not worth it here.
+    Delete your old save files after this change and start a new game, just as you did when `Level` arrived in Part 17. A migration would have to add `equipment` to every actor and `equippable` to every item, including the ones on floors already generated; it is not worth it here.
 
 ---
 
 ## Walking over items: guard the contact hook
 
-Since Part 8a, `MovementAction` lets items react when an actor steps on them; that `on_contact` hook is how chests collect themselves. The loop assumes every item has a consumable, which just stopped being true: walk over a sword lying on the floor and the game would crash. Add a guard in `game/actions.py`:
+Since Part 9, `MovementAction` lets items react when an actor steps on them; that `on_contact` hook is how chests collect themselves. The loop assumes every item has a consumable, which just stopped being true: walk over a sword lying on the floor and the game would crash. Add a guard in `game/actions.py`:
 
 ```diff
          if isinstance(entity, Actor):
@@ -342,7 +342,7 @@ Since Part 8a, `MovementAction` lets items react when an actor steps on them; th
 This is the usual cost of relaxing an invariant (a rule the code assumes is always true). Other code depended on "every item has a consumable", so changing `Consumable` to `Consumable | None` breaks every `.consumable.` access without a guard. The type checker is the fastest way to find them all: `mypy` flags each one as a possible `None` as soon as the annotation changes.
 
 !!! info "Same guard in the teleport scroll"
-    If you did Part 9b Exercise 3, `TeleportConsumable` runs the same auto-collect loop after teleporting. Give it the same `if item.consumable is not None:` guard.
+    If you did Part 12 Exercise 3, `TeleportConsumable` runs the same auto-collect loop after teleporting. Give it the same `if item.consumable is not None:` guard.
 
 ---
 
@@ -410,7 +410,7 @@ Then update `InventoryUseState.on_item_selected`:
 
 The final `return None` covers an item with neither component: no such item exists today, but if one ever does, selecting it does nothing instead of crashing.
 
-!!! note "If you did the persistent-keys exercise (Part 8b Exercise 3)"
+!!! note "If you did the persistent-keys exercise (Part 10 Exercise 3)"
     That exercise also added a direct item-key shortcut to `MainGameState.event_keydown` in `game/game_states.py`. It still calls `item.consumable.get_action()` unconditionally, so update that method with the same component dispatch:
 
     ```diff
@@ -436,7 +436,7 @@ The final `return None` covers an item with neither component: no such item exis
 
 ## Sprites and colors
 
-Each piece of equipment gets its own named sprite and color, even though daggers and swords share `/` and the two armors share `[`. Per the convention from Part 5a, `colors.SWORD` reads better at a call site than a reused `colors.DAGGER` or a hardcoded tuple.
+Each piece of equipment gets its own named sprite and color, even though daggers and swords share `/` and the two armors share `[`. Per the convention from Part 5, `colors.SWORD` reads better at a call site than a reused `colors.DAGGER` or a hardcoded tuple.
 
 Add to `game/data/sprites.py`:
 
@@ -483,7 +483,7 @@ Wire the new components into `game/entities/factories.py`. First the imports:
 +from game.entities.equipment_type import EquipmentType
 ```
 
-Every actor now needs an `Equipment` component. Add the empty default to every actor template (shown for the player; do the same for `orc`, `troll`, the Part 12a `ogre`, the Part 12b boss `grakh`, and any monster you added in the Part 12a exercises):
+Every actor now needs an `Equipment` component. Add the empty default to every actor template (shown for the player; do the same for `orc`, `troll`, the Part 18 `ogre`, the Part 19 boss `grakh`, and any monster you added in the Part 18 exercises):
 
 ```diff
  player = Actor(
@@ -528,23 +528,23 @@ chain_mail = Item(
 )
 ```
 
-!!! note "If you did the persistent-keys exercise (Part 8b Exercise 3)"
-    These templates take their keys by position. With persistent keys, give each piece a fixed **number** key, reserving **1-5 for weapons and 6-0 for armor** so the two ranges never collide. Numbers keep gear apart from the letters your consumables already use, and Part 13b builds the inventory sections on that split. If you did Exercise 4 too, the item keys live in `game/data/keys.py`; add these constants there. Otherwise write the raw `tcod.event.KeySym.N1` values directly in the templates, as you did for the consumables:
+!!! note "If you did the persistent-keys exercise (Part 10 Exercise 3)"
+    These templates take their keys by position. With persistent keys, give each piece a fixed **number** key, reserving **1-5 for weapons and 6-0 for armor** so the two ranges never collide. Numbers keep gear apart from the letters your consumables already use, and Part 24 builds the inventory sections on that split. If you did Exercise 4 too, the item keys live in `game/data/keys.py`; add these constants there. Otherwise write the raw `tcod.event.KeySym.N1` values directly in the templates, as you did for the consumables:
 
     ```python
-    # Part-13a: equipment keys are numbers; weapons 1-5, armor 6-0.
+    # Part-23: equipment keys are numbers; weapons 1-5, armor 6-0.
     DAGGER        = tcod.event.KeySym.N1
     SWORD         = tcod.event.KeySym.N2
     LEATHER_ARMOR = tcod.event.KeySym.N6
     CHAIN_MAIL    = tcod.event.KeySym.N7
     ```
 
-    Then give each template its key, `key = keys.DAGGER`, `key = keys.SWORD`, `key = keys.LEATHER_ARMOR`, and `key = keys.CHAIN_MAIL`, and mark those lines `# Part-8b. Exercise 3: Persistent item keys`, like the consumables. The gap between `2` and `6` leaves room to add more weapons or armor later without renumbering.
+    Then give each template its key, `key = keys.DAGGER`, `key = keys.SWORD`, `key = keys.LEATHER_ARMOR`, and `key = keys.CHAIN_MAIL`, and mark those lines `# Part-10. Exercise 3: Persistent item keys`, like the consumables. The gap between `2` and `6` leaves room to add more weapons or armor later without renumbering.
 
 The whole definition of a dagger fits in one template: sprite, color, name, slot, numbers. Changing the sword's bonus is a one-line edit here, with no other file to update.
 
 !!! tip "Run it now"
-    If you run the game now, it should play as at the end of Part 12e: the equipment exists, but nothing places it in the dungeon yet. Walk around, fight a monster or two, and take the stairs down. If the game starts and combat works, the new components are connected correctly. Do not load an old save; start a new game.
+    If you run the game now, it should play as at the end of Part 22: the equipment exists, but nothing places it in the dungeon yet. Walk around, fight a monster or two, and take the stairs down. If the game starts and combat works, the new components are connected correctly. Do not load an old save; start a new game.
 
 ---
 
@@ -609,17 +609,17 @@ And pass the result to the generator:
 
 The method repeats every roll from the start on every call, with a new `random.Random(self.seed)`. That sounds wasteful, but it is the point: the same seed always produces the same rolls in the same order (dicts keep their insertion order), so when floor 4 asks "is the sword mine?" it gets the answer the run already decided on floor 1.
 
-Each piece also spawns only once, with no extra tracking: floors are persistent since Part 11a, so each floor is generated exactly once.
+Each piece also spawns only once, with no extra tracking: floors are persistent since Part 16, so each floor is generated exactly once.
 
 !!! info "Two random generators, two jobs"
-    This `rng` is separate from the `rng` inside `generate_dungeon` on purpose. This one decides only *which* floor each piece belongs to, and its seed is the run seed (`self.seed`). The one in `generate_dungeon` decides *where* things go on a given floor, and its seed is the per-floor seed (`self.seed + self.current_floor`, from Part 11a).
+    This `rng` is separate from the `rng` inside `generate_dungeon` on purpose. This one decides only *which* floor each piece belongs to, and its seed is the run seed (`self.seed`). The one in `generate_dungeon` decides *where* things go on a given floor, and its seed is the per-floor seed (`self.seed + self.current_floor`, from Part 16).
 
     So we have two local `random.Random` instances, each with one job, instead of one shared or global generator. The same run seed still reproduces the whole dungeon: the layout, the equipment, its floor, and its tile.
 
 !!! warning "Why not just store the rolled floors?"
     The obvious alternative is a dict computed once in `__init__`, something like `self.equipment_floors = {factories.dagger: 1, ...}`. But `GameWorld` is pickled inside every save file, and pickle would store *copies* of those template items.
 
-    After loading, `factories.dagger` and the key in your dict would be two different objects. Every identity-based lookup (the same identity hashing that makes the Part 12a tables work) would then fail without any error. Deriving the rolls from the seed keeps template references out of `GameWorld`, and out of your saves.
+    After loading, `factories.dagger` and the key in your dict would be two different objects. Every identity-based lookup (the same identity hashing that makes the Part 18 tables work) would then fail without any error. Deriving the rolls from the seed keeps template references out of `GameWorld`, and out of your saves.
 
 ### map_generator places the items
 
@@ -682,23 +682,23 @@ And place each piece after the stairs, just before the return:
      return dungeon
 ```
 
-!!! note "If you did Part 11b Exercise 2 or Part 12a Exercise 1"
-    Your `generate_dungeon` has more lines between the stairs and the `return`. Put the equipment loop after the stairs guardian call (Part 12a Exercise 1), so the guardian keeps its place next to the stairs, and before the `explorable_tiles` count (Part 11b Exercise 2).
+!!! note "If you did Part 17 Exercise 2 or Part 18 Exercise 1"
+    Your `generate_dungeon` has more lines between the stairs and the `return`. Put the equipment loop after the stairs guardian call (Part 18 Exercise 1), so the guardian keeps its place next to the stairs, and before the `explorable_tiles` count (Part 17 Exercise 2).
 
     The guardian exercise also turned the entity import into a multi-line block with `Actor`. Add `Item` to that block instead of using the one-line diff above.
 
-The floor 1 special case is deliberate level design. Your starting room spawns no monsters (it never has, since Part 5a), so the dagger sits in a safe spot. There you can practice the whole sequence with no enemy nearby: walk over it, pick it up with `g`, open the inventory, and equip it. The game teaches its own mechanic before the first fight. On deeper floors the rule changes. The arrival room holds the up stairs, and gear there would be loot without exploration, so the piece goes to a random room. That random room can still be the arrival room; Exercise 1 at the end of this part closes that gap.
+The floor 1 special case is deliberate level design. Your starting room spawns no monsters (it never has, since Part 5), so the dagger sits in a safe spot. There you can practice the whole sequence with no enemy nearby: walk over it, pick it up with `g`, open the inventory, and equip it. The game teaches its own mechanic before the first fight. On deeper floors the rule changes. The arrival room holds the up stairs, and gear there would be loot without exploration, so the piece goes to a random room. That random room can still be the arrival room; Exercise 1 at the end of this part closes that gap.
 
 The `if free:` guard mirrors the stairs code above it: a room with no free tile is almost impossible, but the check makes sure generation never crashes on one. The price is that the piece is lost on that floor, so the guarantee of one piece per floor holds only with the room sizes and item limits of this tutorial.
 
 !!! tip "Run it now"
-    If you run the game now and start a new game, a light blue `/` lies in your starting room: the Dagger. Walk over it, press `g`, open the inventory with `i`, and press the Dagger's key to equip it: the letter next to it in the list, or `1` if you did Part 8b Exercise 3. Select it again to remove it, and equip it once more. Then go down the stairs and look for the Leather Armor (`[`), which waits on floor 2 or 3. Equipping and removing gear a few times is the quickest way to check the messages.
+    If you run the game now and start a new game, a light blue `/` lies in your starting room: the Dagger. Walk over it, press `g`, open the inventory with `i`, and press the Dagger's key to equip it: the letter next to it in the list, or `1` if you did Part 10 Exercise 3. Select it again to remove it, and equip it once more. Then go down the stairs and look for the Leather Armor (`[`), which waits on floor 2 or 3. Equipping and removing gear a few times is the quickest way to check the messages.
 
 ---
 
 ## Rebalancing the deep floors
 
-The monsters of Part 12a were balanced for a player with no equipment. Now the same player carries a Sword and Chain Mail by floor 7, and the deep floors have become too easy. Every time you add a new source of power, look at the enemies again.
+The monsters of Part 18 were balanced for a player with no equipment. Now the same player carries a Sword and Chain Mail by floor 7, and the deep floors have become too easy. Every time you add a new source of power, look at the enemies again.
 
 The early floors can stay as they are, because equipment arrives little by little and the player should feel stronger. The changes go where the player has all of it: the ogre and Grakh. In `game/entities/factories.py`:
 
@@ -734,11 +734,11 @@ This is what a fight against one ogre looks like, with the player's starting str
 
 | | Hits to kill the ogre | Damage per ogre hit |
 | --- | ---: | ---: |
-| Part 12a, no equipment | 6 | 4.5 |
+| Part 18, no equipment | 6 | 4.5 |
 | Sword and Chain Mail, old ogre | 4 | 3.3 |
 | Sword and Chain Mail, new ogre | 5 | 5.8 |
 
-!!! note "If you did Part 12a Exercise 2"
+!!! note "If you did Part 18 Exercise 2"
     The ghoul exercise already changed the ogre's line to `[(7,  15), (9,  30)]`. Replace it with the same new line, and leave the ghoul as it is.
 
 !!! tip "Reaching the end should be hard"
@@ -746,7 +746,7 @@ This is what a fight against one ogre looks like, with the player's starting str
 
 ---
 
-## Testing Part 13a
+## Testing Part 23
 
 Run the game with `uv run main.py` (or `python main.py`):
 
@@ -761,7 +761,7 @@ Run the game with `uv run main.py` (or `python main.py`):
 - [ ] Dropping an equipped item unequips it first, and its bonus disappears
 - [ ] Two runs with the same `GAME_SEED` environment variable (Part 4) place every piece on the same floors and tiles
 
-If all of this works, Part 13a is complete. One thing is still missing: the inventory list does not show which items you are wearing, so only the message log tells you. Part 13b fixes that.
+If all of this works, Part 23 is complete. One thing is still missing: the inventory list does not show which items you are wearing, so only the message log tells you. Part 24 fixes that.
 
 ---
 
@@ -771,7 +771,7 @@ The player can now find, equip, and fight with weapons and armor. Key additions:
 
 - **`Equippable` component**: pure data, slot plus stat bonuses, with the numbers defined inline in the templates
 - **`Equipment` component**: tracks the weapon and armor slots and exposes the summed bonuses
-- **`Fighter.attack`/`.defense`**: the Part 11b properties now add equipment bonuses transparently
+- **`Fighter.attack`/`.defense`**: the Part 17 properties now add equipment bonuses transparently
 - **`EquipAction`**: routes inventory selection into `equipment.toggle_equip()`
 - **Guaranteed spawns**: `equipment_spawns` bands in `factories.py`, rolled per run by `GameWorld`, placed by the generator; the dagger waits in the safe starting room of floor 1
 - **Rebalanced deep floors**: a stronger, more common ogre and a stronger Grakh, to match a player with equipment
@@ -841,7 +841,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
         ```diff
              for item_template in equipment:
         -        room = rooms[0] if current_floor == 1 else rng.choice(rooms)
-        +        # Part-13a. Exercise 1: Place guaranteed equipment away from the arrival room
+        +        # Part-23. Exercise 1: Place guaranteed equipment away from the arrival room
         +        room = rooms[0] if current_floor == 1 else rng.choice(rooms[1:] or rooms)
                  free = free_positions(room, dungeon)
         ```
@@ -850,6 +850,6 @@ The next parts assume you did these exercises. Try each one on your own first. I
 
 2. **Challenge: equipment for monsters**:
 
-    Every actor already carries an `Equipment` component, so the machinery for armed monsters is mostly in place. Give one monster template (say the orc) an equipped weapon in `factories.py` (`equipment = Equipment(weapon=...)`). Python runs `factories.py` from top to bottom, so the weapon template must be defined above the orc, or the name does not exist yet. Because `Fighter.attack` reads `entity.equipment`, that orc immediately hits harder, with no other change. Each monster is deep-copied from its template on spawn (Part 5a), so every orc gets its own weapon instance.
+    Every actor already carries an `Equipment` component, so the machinery for armed monsters is mostly in place. Give one monster template (say the orc) an equipped weapon in `factories.py` (`equipment = Equipment(weapon=...)`). Python runs `factories.py` from top to bottom, so the weapon template must be defined above the orc, or the name does not exist yet. Because `Fighter.attack` reads `entity.equipment`, that orc immediately hits harder, with no other change. Each monster is deep-copied from its template on spawn (Part 5), so every orc gets its own weapon instance.
 
     Then make the kill rewarding: in the death logic in `Fighter` (the `die` handler that turns an actor into a corpse), check whether the dying actor has anything in a slot and, if so, drop it onto the corpse's tile (set the item's `x`/`y` and add it to the map's entities) so the player can pick it up and equip it. That turns equipment from a player-only system into a general actor feature.

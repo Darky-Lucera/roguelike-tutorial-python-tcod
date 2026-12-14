@@ -1,4 +1,4 @@
-# Part 12b: An Ending
+# Part 19: An Ending
 
 Our game can be lost, but it cannot be won. The player goes down, floor after floor, until a monster kills them. In this part we give the dungeon a bottom, a boss who lives there, and a prize that ends the run in victory.
 
@@ -49,7 +49,7 @@ Our ending mixes the first two. Grakh guards the last floor; when he dies, he dr
 ## The last floor
 
 !!! info "Where you stand"
-    This part starts from the end of Part 12a. Some listings show lines from earlier exercises (marked with comments like `# Part-9b. Exercise 1`). If you skipped an exercise, skip its lines too; each one is pointed out where it appears.
+    This part starts from the end of Part 18. Some listings show lines from earlier exercises (marked with comments like `# Part-12. Exercise 1`). If you skipped an exercise, skip its lines too; each one is pointed out where it appears.
 
 The dungeon needs a bottom. Add the number of floors and the size of the boss room to `game/data/config.py`, after the map generation settings:
 
@@ -65,7 +65,7 @@ The dungeon needs a bottom. Add the number of floors and the size of the boss ro
  # Limits by floor: (floor_minimum, value), sorted by floor
 ```
 
-Nine normal floors and the boss floor are enough for a full run that does not take an evening. If you want a longer game later, this is the only number to change, together with the spawn tables of Part 12a (they say what appears on each floor).
+Nine normal floors and the boss floor are enough for a full run that does not take an evening. If you want a longer game later, this is the only number to change, together with the spawn tables of Part 18 (they say what appears on each floor).
 
 ---
 
@@ -77,14 +77,14 @@ In `game/data/sprites.py`:
 
 ```diff
  OGRE    = "O"
- GHOUL   = "g"  # Part-12a. Exercise 2: New monster: Ghoul
+ GHOUL   = "g"  # Part-18. Exercise 2: New monster: Ghoul
 +GRAKH   = "G"
 ```
 
 In `game/data/colors.py`:
 
 ```diff
- GHOUL               = Color(127, 191, 127)  # Part-12a. Exercise 2: New monster: Ghoul
+ GHOUL               = Color(127, 191, 127)  # Part-18. Exercise 2: New monster: Ghoul
 +GRAKH               = Color(160,  32,  32)
 ```
 
@@ -98,18 +98,18 @@ grakh = Actor(
     name      = "Grakh",
     ai        = HostileEnemy(),
     fighter   = Fighter(hp=110.0, defense=5.0, strength=10.0),
-    # Part-8b. Exercise 2: Backpack growing scroll
+    # Part-10. Exercise 2: Backpack growing scroll
     inventory = Inventory(capacity=0, max_capacity=0),
     level     = Level(xp_given=500),
 )
 ```
 
-If you skipped Part 8b Exercise 2, write `Inventory(capacity=0)` as in your other monsters.
+If you skipped Part 10 Exercise 2, write `Inventory(capacity=0)` as in your other monsters.
 
-Grakh has no entry in `monster_chances`, so the random spawns of Part 12a never pick him. He appears in one place only, placed by hand.
+Grakh has no entry in `monster_chances`, so the random spawns of Part 18 never pick him. He appears in one place only, placed by hand.
 
 !!! info "How strong is Grakh?"
-    The player's level on floor 10 depends on how much they fought and explored; the table shows a few likely cases. It counts melee hits only, using the damage formula from Part 6 and the average effect of critical hits:
+    The player's level on floor 10 depends on how much they fought and explored; the table shows a few likely cases. It counts melee hits only, using the damage formula from Part 7 and the average effect of critical hits:
 
     | Player (strength / defense / HP) | Hits to kill Grakh | Hits to kill the player |
     |---|---|---|
@@ -121,7 +121,7 @@ Grakh has no entry in `monster_chances`, so the random spawns of Part 12a never 
     In every row, Grakh needs fewer hits than the player does. A player who only uses melee loses. The way to win is the one the Background talks about: keep a few lightning, fireball or confusion scrolls for this fight.
 
 !!! question "Isn't this the boring kind of enemy?"
-    Yes. Part 12a ended by warning about enemies that are only bigger numbers, and Grakh is exactly that: an orc with more of everything. For now that is fine, because this part is about the ending, not about the boss. Later parts make him bigger than one tile and give him an attack the player can see coming.
+    Yes. Part 18 ended by warning about enemies that are only bigger numbers, and Grakh is exactly that: an orc with more of everything. For now that is fine, because this part is about the ending, not about the boss. Later parts make him bigger than one tile and give him an attack the player can see coming.
 
 ---
 
@@ -147,7 +147,7 @@ def generate_final_floor(
         height = config.BOSS_ROOM_HEIGHT,
     )
     dungeon.tiles[room.inner] = tile_types.floor
-    dungeon.mapped_tiles[room.outer] = True  # Part-9b. Exercise 1: Scroll of mapping
+    dungeon.mapped_tiles[room.outer] = True  # Part-12. Exercise 1: Scroll of mapping
 
     _, center_y = room.center
     start = (room.x1 + 2, center_y)
@@ -160,16 +160,16 @@ def generate_final_floor(
     return dungeon
 ```
 
-It reuses the pieces from Parts 3 and 11a: `RectangularRoom` for the shape, `inner` to dig it, and the same `upstairs_location` that `ascend_floor()` and `descend_floor()` already use. The room is centered on the map. The player starts two tiles from the left wall, and Grakh two tiles from the right wall, 20 tiles away. That is farther than the light of the torch, so the player steps into the room before they see him.
+It reuses the pieces from Parts 3 and 16: `RectangularRoom` for the shape, `inner` to dig it, and the same `upstairs_location` that `ascend_floor()` and `descend_floor()` already use. The room is centered on the map. The player starts two tiles from the left wall, and Grakh two tiles from the right wall, 20 tiles away. That is farther than the light of the torch, so the player steps into the room before they see him.
 
 A few things are missing on purpose:
 
 - **No down stairs.** There is nothing below.
 - **No `place_entities()` call.** No random monsters and no items. Grakh is the only thing in the room.
-- **No stairs guardian.** If you did Part 12a Exercise 1, its guardian lives inside `generate_dungeon()`, so this floor does not get one. It has no down stairs to guard anyway.
-- **No exploration XP.** If you did Part 11b Exercise 2, `explorable_tiles` keeps its default of `0` here, and `award_exploration_xp()` returns early. Without that, the player would see the whole room at once and get the XP of four milestones for free, right before the fight.
+- **No stairs guardian.** If you did Part 18 Exercise 1, its guardian lives inside `generate_dungeon()`, so this floor does not get one. It has no down stairs to guard anyway.
+- **No exploration XP.** If you did Part 17 Exercise 2, `explorable_tiles` keeps its default of `0` here, and `award_exploration_xp()` returns early. Without that, the player would see the whole room at once and get the XP of four milestones for free, right before the fight.
 
-If you skipped Part 9b Exercise 1, omit the `mapped_tiles` line.
+If you skipped Part 12 Exercise 1, omit the `mapped_tiles` line.
 
 Now `GameWorld.generate_floor()` must choose the generator. In `game/game_world.py`:
 
@@ -307,7 +307,7 @@ Now the drop itself, in `Fighter.die()` (`game/entities/components/fighter.py`).
 +            MessageLog.add_message(f"The {item.name} falls to the ground.", colors.LOOT)
 ```
 
-The tile comes from `dice.rng`, the generator for every random event during play, so the same seed drops the loot on the same tile. If you did Part 6 Exercise 2, `fighter.py` already imports `dice`.
+The tile comes from `dice.rng`, the generator for every random event during play, so the same seed drops the loot on the same tile. If you did Part 7 Exercise 2, `fighter.py` already imports `dice`.
 
 The free tiles are computed again for every item, because each item we spawn takes a tile. `item.spawn()` makes a copy of the template, as it does for every other item, so the same `drops` list can be used by every orc in the dungeon.
 
@@ -331,7 +331,7 @@ Dropping loot breaks one older piece of code: the fireball. `FireballDamageConsu
 The Durum is an item, so it needs a sprite and a color. In `game/data/sprites.py`, after the scrolls:
 
 ```diff
- TELEPORT_SCROLL  = "~"  # Part-9b. Exercise 3: Teleport scroll
+ TELEPORT_SCROLL  = "~"  # Part-12. Exercise 3: Teleport scroll
 
 +DURUM = "&"
 +
@@ -341,7 +341,7 @@ The Durum is an item, so it needs a sprite and a color. In `game/data/sprites.py
 In `game/data/colors.py`, with the other items:
 
 ```diff
- CHEST               = Color(180, 128,  40)  # Part-5a. Exercise 3: Passive blocking entities
+ CHEST               = Color(180, 128,  40)  # Part-5. Exercise 3: Passive blocking entities
 +DURUM               = Color(220, 170,  80)
 ```
 
@@ -353,7 +353,7 @@ Every item needs a consumable, and a durum is food, so `HealingConsumable` fits.
 +    color      = colors.DURUM,
 +    name       = "Durum",
 +    consumable = HealingConsumable(fraction=0.5),
-+    # Part-8b. Exercise 3: Persistent item keys
++    # Part-10. Exercise 3: Persistent item keys
 +    key        = None,
 +)
 +
@@ -365,7 +365,7 @@ Every item needs a consumable, and a durum is food, so `HealingConsumable` fits.
  )
 ```
 
-If you skipped Part 8b Exercise 3, omit the `key` line.
+If you skipped Part 10 Exercise 3, omit the `key` line.
 
 !!! tip "Run it now"
     To test the drop without a long fight, give Grakh `hp=1.0` for a moment. With `FINAL_FLOOR = 2`, go down, find Grakh and hit him once. The log says *The Grakh is dead!* and then *The Durum falls to the ground.*, and a golden `&` lies on a tile next to his corpse. You can pick it up like any other item. Nothing else happens yet: that is the next step.
@@ -376,7 +376,7 @@ If you skipped Part 8b Exercise 3, omit the `key` line.
 
 ## Picking up the Durum wins
 
-Now the important part: picking up *this* item must end the game. We could check the item's name in `PickupAction`, but then the action would need to know about every special item in the game. A more general tool is a **callback**: a function stored in the item and called when the player picks it up. You used callbacks for targeting in Part 9a. Most items have none; the Durum has one that wins the game. A cursed amulet could have one that summons a monster.
+Now the important part: picking up *this* item must end the game. We could check the item's name in `PickupAction`, but then the action would need to know about every special item in the game. A more general tool is a **callback**: a function stored in the item and called when the player picks it up. You used callbacks for targeting in Part 11. Most items have none; the Durum has one that wins the game. A cursed amulet could have one that summons a monster.
 
 In `game/entities/entity.py`, add the parameter and the attribute to `Item`:
 
@@ -398,14 +398,14 @@ In `game/entities/entity.py`, add the parameter and the attribute to `Item`:
 
 ```diff
          consumable: Consumable,
-         # Part-8b. Exercise 3: Persistent item keys
+         # Part-10. Exercise 3: Persistent item keys
          key: tcod.event.KeySym | None,
 +        on_pickup: Callable[[Engine], None] | None = None,
      ) -> None:
 ```
 
 ```diff
-         # Part-8b. Exercise 3: Persistent item keys
+         # Part-10. Exercise 3: Persistent item keys
          self.key = key
 
 +        self.on_pickup = on_pickup
@@ -419,9 +419,9 @@ In `game/entities/entity.py`, add the parameter and the attribute to `Item`:
 ```diff
                  MessageLog.add_message(f"You picked up the {item.name}!")
 
-                 # Part-8b. Exercise 3: Persistent item keys
+                 # Part-10. Exercise 3: Persistent item keys
                  if item.key is not None:
-                     # Part-8b. Exercise 4: Item hotkey constants and key_label
+                     # Part-10. Exercise 4: Item hotkey constants and key_label
                      MessageLog.add_message(f"Press {key_label(item.key)} to use it.")
 +
 +                if item.on_pickup is not None:
@@ -482,13 +482,13 @@ Now the callback and the Durum's link to it, in `game/entities/factories.py`. Th
 !!! warning "Callbacks in a save file"
     The Durum is saved with the rest of the map when the player presses Esc on floor 10. Its `on_pickup` is saved too. pickle cannot save the *code* of a function; it saves its module and name (`game.entities.factories.win_game`) and finds the function again by that name when it loads. That works for a function defined at the top level of a module.
 
-    A lambda has no name to look up, so `on_pickup=lambda engine: ...` would make every save on floor 10 fail. The callbacks of Part 9a are lambdas, but they live in a targeting screen that is never saved. Keep this rule for anything you store in a game object: functions yes, lambdas no.
+    A lambda has no name to look up, so `on_pickup=lambda engine: ...` would make every save on floor 10 fail. The callbacks of Part 11 are lambdas, but they live in a targeting screen that is never saved. Keep this rule for anything you store in a game object: functions yes, lambdas no.
 
 ---
 
 ## The victory screen
 
-The victory screen looks like the game-over screen with other words and other colors. Part 7 prepared for this: `GameOverState` keeps its title and colors in class variables, so a subclass can change them. The message is still written inside `on_render()`, so move it to a class variable too. In `game/game_states.py`:
+The victory screen looks like the game-over screen with other words and other colors. Part 8 prepared for this: `GameOverState` keeps its title and colors in class variables, so a subclass can change them. The message is still written inside `on_render()`, so move it to a class variable too. In `game/game_states.py`:
 
 ```diff
  class GameOverState(GameState):
@@ -512,7 +512,7 @@ The victory screen looks like the game-over screen with other words and other co
 The victory screen needs its own colors. Add them to `game/data/colors.py`, after the game-over colors:
 
 ```diff
- GAME_OVER_ACCENT    = Color(160,  32,  32)  # Part-10a. Exercise 1: Return to main menu on death
+ GAME_OVER_ACCENT    = Color(160,  32,  32)  # Part-13. Exercise 1: Return to main menu on death
 
 +# Victory screen colors
 +VICTORY_FRAME       = Color(255, 210,  80)
@@ -530,7 +530,7 @@ class VictoryState(GameOverState):
     BG_COLOR     = colors.VICTORY_PANEL_BG
 ```
 
-That is the whole class. Everything else comes from `GameOverState`: the dimmed map, the framed panel, the key that quits, and `on_enter()`, which deletes the save file (Part 10b). A won run must not be continued from the menu any more than a lost one.
+That is the whole class. Everything else comes from `GameOverState`: the dimmed map, the framed panel, the key that quits, and `on_enter()`, which deletes the save file (Part 14). A won run must not be continued from the menu any more than a lost one.
 
 Last, `GameState.handle_events()` checks the flag right after the death check:
 
@@ -552,9 +552,9 @@ Last, `GameState.handle_events()` checks the flag right after the death check:
 Death comes first: if the player picks up the Durum and dies in the same turn, the run is lost. On floor 10 that cannot happen, because Grakh is already dead, but the order makes the rule clear in the code.
 
 !!! warning "Old save files break"
-    This part adds attributes: `won` on the engine, `drops` on actors and `on_pickup` on items. A save from Part 12a loads, but the saved objects do not have them, and the game crashes with an `AttributeError` on the first turn.
+    This part adds attributes: `won` on the engine, `drops` on actors and `on_pickup` on items. A save from Part 18 loads, but the saved objects do not have them, and the game crashes with an `AttributeError` on the first turn.
 
-    Delete `savegames/savegame.sav` before testing, as in Part 11b.
+    Delete `savegames/savegame.sav` before testing, as in Part 17.
 
 !!! tip "Run it now"
     With `FINAL_FLOOR = 2` and Grakh at `hp=1.0`, go down, kill Grakh and pick up the Durum. The map dims and a golden **VICTORY** panel appears. Quit, start the game again: the menu shows *Continue* dimmed, because the save is gone.
@@ -575,7 +575,7 @@ Run the game with `uv run main.py` (or `python main.py`). For the first six chec
 - [ ] When Grakh dies, the Durum appears on a free tile next to his corpse
 - [ ] Picking up the Durum shows the victory screen; with a full inventory it fails until you drop something
 - [ ] After a victory, *Continue* in the main menu is dimmed: there is no save to load
-- [ ] With `FINAL_FLOOR = 10`, floors 1 to 9 play as in Part 12a, and the `>` of floor 9 leads to Grakh
+- [ ] With `FINAL_FLOOR = 10`, floors 1 to 9 play as in Part 18, and the `>` of floor 9 leads to Grakh
 
 ---
 
@@ -650,7 +650,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
                      engine.game_world.descend_floor()
                      MessageLog.add_message("You descend the staircase.", colors.DESCEND)
         +
-        +            # Part-12b. Exercise 1: Final floor warning
+        +            # Part-19. Exercise 1: Final floor warning
         +            if engine.game_world.current_floor == config.FINAL_FLOOR:
         +                MessageLog.add_message(
         +                    "A smell of grilled meat fills the air. Grakh is waiting.",
@@ -663,7 +663,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
 
         ```diff
          LOOT                = Color(220, 170,  80)
-        +FINAL_FLOOR_WARNING = Color(255, 128,  64)  # Part-12b. Exercise 1: Final floor warning
+        +FINAL_FLOOR_WARNING = Color(255, 128,  64)  # Part-19. Exercise 1: Final floor warning
         ```
 
         The message appears every time the player goes down to floor 10, not only the first time. That is a fair reminder after a trip up to heal.
@@ -681,7 +681,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
              dungeon_floor: int,
              y: int = config.HUD_Y,
          ) -> None:
-        +    # Part-12b. Exercise 2: Final floor label
+        +    # Part-19. Exercise 2: Final floor label
         +    if dungeon_floor == config.FINAL_FLOOR:
         +        text = "Final floor"
         +    else:

@@ -1,8 +1,8 @@
-# Part 9a: Targeting
+# Part 11: Targeting
 
 ## What You Will Build
 
-By the end of Part 9a, the player will be able to read two spell scrolls. A lightning bolt strikes the nearest enemy on its own. A confusion scroll opens a targeting cursor: the player picks an enemy with the keyboard or the mouse, and that enemy stumbles around for a few turns. Part 9b adds the fireball, which hits a whole area.
+By the end of Part 11, the player will be able to read two spell scrolls. A lightning bolt strikes the nearest enemy on its own. A confusion scroll opens a targeting cursor: the player picks an enemy with the keyboard or the mouse, and that enemy stumbles around for a few turns. Part 12 adds the fireball, which hits a whole area.
 
 ## Learning goals
 
@@ -23,7 +23,7 @@ This section is for reading; there is nothing to type yet. If you want to start 
 
 So far, every keypress either moves the player or triggers an action. Spells that require targeting need a different mode: the player moves a cursor around the map and confirms a target, or presses Escape to cancel.
 
-This is a job for the game states from Part 8b. When the player uses a targeting scroll, we switch to a new game state. That state:
+This is a job for the game states from Part 10. When the player uses a targeting scroll, we switch to a new game state. That state:
 
 1. Intercepts all keyboard and mouse input
 2. Draws the cursor (and, for an area spell, the area that will be hit) on every frame
@@ -68,14 +68,14 @@ def distance(self, x: int, y: int) -> float:
 !!! tip "`math.hypot` vs manual sqrt"
     `math.hypot(a, b)` computes `sqrt(a² + b²)` in one call. It is more readable than `math.sqrt(a*a + b*b)`, numerically stable, and about as fast.
 
-    When you only need to *compare* a distance against a threshold, you can skip `sqrt` entirely: `dx*dx + dy*dy <= r*r` is equivalent to `hypot(dx, dy) <= r` but avoids any floating-point root. Part 9b uses that trick in `get_aoe_tiles_in_radius` (`aoe` stands for Area of Effect).
+    When you only need to *compare* a distance against a threshold, you can skip `sqrt` entirely: `dx*dx + dy*dy <= r*r` is equivalent to `hypot(dx, dy) <= r` but avoids any floating-point root. Part 12 uses that trick in `get_aoe_tiles_in_radius` (`aoe` stands for Area of Effect).
 
 ---
 
 ## ActionModalState: a marker for auto-closing states
 
 Some states (inventory screens, targeting cursors, ...) should return the player
-to normal gameplay automatically after a successful action. In Part 8b,
+to normal gameplay automatically after a successful action. In Part 10,
 `handle_events` identified these states by listing them explicitly:
 
 ```python
@@ -93,7 +93,7 @@ class ActionModalState(GameState):
 
 Any state that inherits from `ActionModalState` closes automatically after a successful action.
 
-Update `InventoryState` from Part 8b to inherit from it:
+Update `InventoryState` from Part 10 to inherit from it:
 
 ```diff
 -class InventoryState(GameState):
@@ -111,13 +111,13 @@ And update the isinstance check in `GameState.handle_events`:
 Adding a new modal state in the future requires no changes to `handle_events`.
 
 !!! tip "Run it now"
-    If you run the game now, it should play exactly as at the end of Part 8b: this was a refactor, so nothing visible changes. Once an enemy has hurt you, open the inventory with `i`, drink a potion, and check that the overlay still closes by itself. Do it again with `d` to drop an item. Running the game after a refactor like this one is a good habit: if something broke, you know it was this small change.
+    If you run the game now, it should play exactly as at the end of Part 10: this was a refactor, so nothing visible changes. Once an enemy has hurt you, open the inventory with `i`, drink a potion, and check that the overlay still closes by itself. Do it again with `d` to drop an item. Running the game after a refactor like this one is a good habit: if something broke, you know it was this small change.
 
 ---
 
 ## SelectIndexState: cursor base class
 
-This part builds `SingleRangedAttackState`, a cursor that selects a single tile. Part 9b adds `AreaRangedAttackState`, a cursor that highlights the area a spell will hit. Both share cursor movement, keyboard shortcuts, and mouse-click logic. `SelectIndexState` holds that common behavior, so each concrete state only needs to implement `on_index_selected`.
+This part builds `SingleRangedAttackState`, a cursor that selects a single tile. Part 12 adds `AreaRangedAttackState`, a cursor that highlights the area a spell will hit. Both share cursor movement, keyboard shortcuts, and mouse-click logic. `SelectIndexState` holds that common behavior, so each concrete state only needs to implement `on_index_selected`.
 
 Before writing the class, add the cursor navigation constants to `game/data/keys.py`:
 
@@ -130,7 +130,7 @@ Before writing the class, add the cursor navigation constants to `game/data/keys
 +CURSOR_FASTER   = tcod.event.Modifier.LCTRL  | tcod.event.Modifier.RCTRL   # x10
 ```
 
-`KEY_EXIT` already exists from Part 8b and closes any modal overlay (menus, cursors, dialogs), so the cursor reuses it. We only add `KEY_SELECT`, `CURSOR_FAST`, and `CURSOR_FASTER`.
+`KEY_EXIT` already exists from Part 10 and closes any modal overlay (menus, cursors, dialogs), so the cursor reuses it. We only add `KEY_SELECT`, `CURSOR_FAST`, and `CURSOR_FASTER`.
 
 Now add to `game/game_states.py`:
 
@@ -284,7 +284,7 @@ The targeting actions build an `ItemAction` that also carries the chosen tile, s
 +        self.target_pos = target_pos
 ```
 
-`perform` is unchanged from Part 8a: it still asserts `isinstance(entity, Actor)` before calling `activate`. Items that need no target, such as the health potion, simply leave `target_pos` as `None`.
+`perform` is unchanged from Part 9: it still asserts `isinstance(entity, Actor)` before calling `activate`. Items that need no target, such as the health potion, simply leave `target_pos` as `None`.
 
 Then add the targeting actions after `DropItem`:
 
@@ -324,9 +324,9 @@ Its parameters are unused, but they keep the names `engine` and `entity`, as in 
 
 ## ConfusedEnemy AI
 
-`ConfusedEnemy` picks a random direction. Like the critical hits of Part 6 Exercise 2, it rolls with `dice.rng`, the generator for everything random during play, so a run can be played again from its seed.
+`ConfusedEnemy` picks a random direction. Like the critical hits of Part 7 Exercise 2, it rolls with `dice.rng`, the generator for everything random during play, so a run can be played again from its seed.
 
-!!! note "If you skipped Part 6 Exercise 2"
+!!! note "If you skipped Part 7 Exercise 2"
     Create `game/dice.py`:
 
     ```python
@@ -351,7 +351,7 @@ Its parameters are unused, but they keep the names `engine` and `entity`, as in 
 
     The map generator keeps its own generator, so a seed always builds the same dungeon. `f"{seed}:dice"` gives the dice a seed of their own, taken from the game seed: `random.seed()` always turns the same string into the same number.
 
-`game/entities/components/ai.py` needs the dice. `ConfusedEnemy` also writes to the message log, so it needs `MessageLog` (if Part 7's flee exercise already added it, keep a single copy):
+`game/entities/components/ai.py` needs the dice. `ConfusedEnemy` also writes to the message log, so it needs `MessageLog` (if Part 8's flee exercise already added it, keep a single copy):
 
 ```diff
 +from game import dice
@@ -442,7 +442,7 @@ class LightningDamageConsumable(Consumable):
 The search starts with `float("inf")`, a number larger than any distance, so the first visible actor always becomes the first candidate. The scroll has no range of its own: what you can see is already close, because the field of view (Part 4) has a radius of 8 tiles. A range shorter than that would be a hidden rule. The scroll would refuse to strike an orc that is clearly on screen, and the player would have no way to know why.
 
 !!! info "Spells ignore defense"
-    The scroll calls `take_damage()` directly and does not go through `melee_attack()`, so the target's defense has no effect: the number on the scroll is the damage the target takes. The fireball scroll in Part 9b works the same way.
+    The scroll calls `take_damage()` directly and does not go through `melee_attack()`, so the target's defense has no effect: the number on the scroll is the damage the target takes. The fireball scroll in Part 12 works the same way.
 
     This is a deliberate choice, and a common one: in many games magic goes through armor. If you want spells to be resisted, add a separate stat such as magic resistance instead of reusing `defense`, and apply it with one of the formulas in [Appendix 1](append-1.md).
 
@@ -518,14 +518,14 @@ If the target is already confused, a second scroll only restarts its count. Wrap
 
 ## game/entities/factories.py: add scrolls
 
-!!! note "If you skipped Part 8b Exercises 2, 3 or 4"
-    This section reuses Part 8b exercises. **Exercise 2** added `BackpackConsumable` and the `backpack_scroll` template: if you skipped it, omit the `BackpackConsumable` import and the `backpack_scroll` line in `item_chances`. **Exercise 3** added the `key` parameter to `Item`: if you skipped it, omit the `key=` lines on each scroll and the `keys.py` hotkey additions below. **Exercise 4** gave those hotkeys named constants: if you did Exercise 3 but not 4, write raw values (`key=tcod.event.KeySym.C`) instead of the `keys.*` constants.
+!!! note "If you skipped Part 10 Exercises 2, 3 or 4"
+    This section reuses Part 10 exercises. **Exercise 2** added `BackpackConsumable` and the `backpack_scroll` template: if you skipped it, omit the `BackpackConsumable` import and the `backpack_scroll` line in `item_chances`. **Exercise 3** added the `key` parameter to `Item`: if you skipped it, omit the `key=` lines on each scroll and the `keys.py` hotkey additions below. **Exercise 4** gave those hotkeys named constants: if you did Exercise 3 but not 4, write raw values (`key=tcod.event.KeySym.C`) instead of the `keys.*` constants.
 
 Add the scroll hotkeys to `keys.py`:
 
 ```diff
  HEALTH_POTION    = tcod.event.KeySym.H
- BACKPACK_SCROLL  = tcod.event.KeySym.B  # Part-8b. Exercise 2: Backpack growing scroll
+ BACKPACK_SCROLL  = tcod.event.KeySym.B  # Part-10. Exercise 2: Backpack growing scroll
 +CONFUSION_SCROLL = tcod.event.KeySym.C
 +LIGHTNING_SCROLL = tcod.event.KeySym.L
 ```
@@ -533,7 +533,7 @@ Add the scroll hotkeys to `keys.py`:
 ```python
 from game.data import colors, keys, sprites
 from game.entities.components.consumable import (
-    BackpackConsumable,  # Part-8b. Exercise 2: Backpack growing scroll
+    BackpackConsumable,  # Part-10. Exercise 2: Backpack growing scroll
     ConfusionConsumable,
     HealingConsumable,
     LightningDamageConsumable,
@@ -545,8 +545,8 @@ confusion_scroll = Item(
     color      = colors.CONFUSION_SCROLL,
     name       = "Confusion Scroll",
     consumable = ConfusionConsumable(number_of_turns=10),
-    # Part-8b. Exercise 3: Persistent item keys
-    key        = keys.CONFUSION_SCROLL,     # Part-8b. Exercise 4: Item hotkey constants and key_label
+    # Part-10. Exercise 3: Persistent item keys
+    key        = keys.CONFUSION_SCROLL,     # Part-10. Exercise 4: Item hotkey constants and key_label
 )
 
 lightning_scroll = Item(
@@ -554,14 +554,14 @@ lightning_scroll = Item(
     color      = colors.LIGHTNING_SCROLL,
     name       = "Lightning Scroll",
     consumable = LightningDamageConsumable(damage=30.0),
-    # Part-8b. Exercise 3: Persistent item keys
-    key        = keys.LIGHTNING_SCROLL,      # Part-8b. Exercise 4: Item hotkey constants and key_label
+    # Part-10. Exercise 3: Persistent item keys
+    key        = keys.LIGHTNING_SCROLL,      # Part-10. Exercise 4: Item hotkey constants and key_label
 )
 ```
 
 Each scroll pairs a sprite and color constant with its consumable. The parameters set the default difficulty values: confusion lasts 10 turns, lightning deals 30 damage.
 
-`item_chances` already exists from Part 8a with `health_potion`, `chest`, and `backpack_scroll`. Extend it with the two new scroll types:
+`item_chances` already exists from Part 9 with `health_potion`, `chest`, and `backpack_scroll`. Extend it with the two new scroll types:
 
 ```diff
  item_chances = [
@@ -660,7 +660,7 @@ The `return` is placed after the `try/except`, not before. If a `TargetingAction
 
 ---
 
-## Testing Part 9a
+## Testing Part 11
 
 Run the game with `uv run main.py` (or `python main.py`):
 
@@ -673,7 +673,7 @@ Run the game with `uv run main.py` (or `python main.py`):
 - [ ] Pressing Escape during targeting cancels, returns to normal play, and keeps the scroll
 - [ ] Using a scroll removes it from the inventory
 
-If all of this works, Part 9a is complete. The cursor can only point at one tile so far. Part 9b teaches it to show a whole area, and adds a spell that needs one: the fireball.
+If all of this works, Part 11 is complete. The cursor can only point at one tile so far. Part 12 teaches it to show a whole area, and adds a spell that needs one: the fireball.
 
 ---
 

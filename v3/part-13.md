@@ -1,16 +1,16 @@
-# Part 10a: The Main Menu
+# Part 13: The Main Menu
 
 This part and the next give the game a main menu and a save system. Before the game can save anything, it needs a place to start that is not a game: a menu that runs before any dungeon exists. That changes who owns the current screen, so this part is also a refactor of the game states.
 
 This part builds the main menu and the state machine behind it. Nothing is saved yet.
 
-**Part 10b** saves the game to disk, adds Continue to the menu, and deletes the save when the player dies.
+**Part 14** saves the game to disk, adds Continue to the menu, and deletes the save when the player dies.
 
 ---
 
 ## What You Will Build
 
-By the end of Part 10a, the game starts at a main menu with background art. `N` starts a new game, `Esc` during play returns to the menu, and `Esc` in the menu quits. Under the hood, every game state now returns the next state, and the main loop lives in `main.py` again.
+By the end of Part 13, the game starts at a main menu with background art. `N` starts a new game, `Esc` during play returns to the menu, and `Esc` in the menu quits. Under the hood, every game state now returns the next state, and the main loop lives in `main.py` again.
 
 ## Learning goals
 
@@ -31,7 +31,7 @@ This section is for reading; there is nothing to type yet. If you want to start 
 
 Until now, the current screen lived in `engine.game_state`. States switched screens by writing to that attribute: `GameState.handle_events()` changed the engine as a side effect. The engine was both the game model and a shared pointer to the current screen.
 
-The main menu breaks this design. It appears before any game exists, so there is no `Engine` to hold it. A popup over the menu, which Part 10b adds, has the same problem.
+The main menu breaks this design. It appears before any game exists, so there is no `Engine` to hold it. A popup over the menu, which Part 14 adds, has the same problem.
 
 The fix is to turn the switch into a return value. Every state's `handle_events()` returns the next state: itself if nothing changes, another state otherwise. The main loop keeps the current state in a local variable and replaces it with whatever comes back. No object has to store the current screen for everyone else, and the engine goes back to holding only the game.
 
@@ -94,16 +94,16 @@ DEFAULT_CRITICAL_MULTIPLIER = 2.0
 
 `_ROOT` is a private helper: the underscore signals it is not meant to be imported. It walks three `parent` steps from `game/data/config.py` to reach the project root, where `res/` and `savegames/` live.
 
-`RES_DIR` lives here rather than in `setup_game.py` because two unrelated modules need it: `main.py` for the tileset and `MainMenuState` for the background image. With a single definition, the two can never point to different folders. `SAVE_DIR` and `SAVE_PATH` are staged here for Part 10b, where the game starts saving; nothing in this part reads them yet.
+`RES_DIR` lives here rather than in `setup_game.py` because two unrelated modules need it: `main.py` for the tileset and `MainMenuState` for the background image. With a single definition, the two can never point to different folders. `SAVE_DIR` and `SAVE_PATH` are staged here for Part 14, where the game starts saving; nothing in this part reads them yet.
 
-`FOV_RADIUS` replaces the hardcoded `8` in `Engine.__init__`. `FADING_MEMORY` and `MEMORY_DURATION` hold the Part 4 fading memory settings that `main.py` used to pass to `Engine` as literals. `BAR_WIDTH` (widened from the old `20` to `24`) and `XP_LEVEL_WIDTH` are staged here for the Part 11b HUD rework; nothing reads them yet. `DEFAULT_CRITICAL_CHANCE` and `DEFAULT_CRITICAL_MULTIPLIER` name the `0.1` and `2.0` values that the Part 6 critical-hit exercise added to `Fighter.__init__`.
+`FOV_RADIUS` replaces the hardcoded `8` in `Engine.__init__`. `FADING_MEMORY` and `MEMORY_DURATION` hold the Part 4 fading memory settings that `main.py` used to pass to `Engine` as literals. `BAR_WIDTH` (widened from the old `20` to `24`) and `XP_LEVEL_WIDTH` are staged here for the Part 17 HUD rework; nothing reads them yet. `DEFAULT_CRITICAL_CHANCE` and `DEFAULT_CRITICAL_MULTIPLIER` name the `0.1` and `2.0` values that the Part 7 critical-hit exercise added to `Fighter.__init__`.
 
 `HUD_HEIGHT` and `HUD_Y` move here from `hud.py`. `HUD_Y` now comes from `SCREEN_HEIGHT`, so the screen height is written in one place, and the panel stays at the bottom if it changes.
 
 !!! note "Exercise-derived constants in `config.py`"
     Some of these only matter if you did the matching exercise.
 
-    `DEFAULT_CRITICAL_CHANCE` / `DEFAULT_CRITICAL_MULTIPLIER` belong to the Part 6 critical-hit exercise; if you skipped it your `Fighter` has no `critical_chance` / `critical_multiplier`, so leave these defined (they are harmless) and ignore the `fighter.py` change below.
+    `DEFAULT_CRITICAL_CHANCE` / `DEFAULT_CRITICAL_MULTIPLIER` belong to the Part 7 critical-hit exercise; if you skipped it your `Fighter` has no `critical_chance` / `critical_multiplier`, so leave these defined (they are harmless) and ignore the `fighter.py` change below.
 
     `FADING_MEMORY` and `MEMORY_DURATION` belong to Part 4 Exercise 4. If you skipped it, leave them defined and drop the two matching arguments from the `new_game()` call below.
 
@@ -160,7 +160,7 @@ The files that gain an import and lose or avoid local definitions:
 
 - `game/engine.py`: `fov_radius: int = 8` becomes `fov_radius: int = config.FOV_RADIUS`. This change is part of Step 1 of the refactor below.
 - `game/hud.py`: the panel constants move to `config.py` (see below).
-- `game/entities/components/fighter.py` (Part 6 critical-hit exercise only): if your `Fighter` has them, `critical_chance: float = 0.1` becomes `critical_chance: float = config.DEFAULT_CRITICAL_CHANCE`, and similarly for `critical_multiplier`. Skip this line if you did not do that exercise.
+- `game/entities/components/fighter.py` (Part 7 critical-hit exercise only): if your `Fighter` has them, `critical_chance: float = 0.1` becomes `critical_chance: float = config.DEFAULT_CRITICAL_CHANCE`, and similarly for `critical_multiplier`. Skip this line if you did not do that exercise.
 
 ---
 
@@ -396,7 +396,7 @@ class GameState(BaseGameState):
         self.engine.render(console)
 ```
 
-The lines marked `# Part-1. Exercise 3` and `# Part-4. Exercise 4` are the exercise code that Part 8b moved into this method. They stay in the same places; only the early exits change from `return` to `return self`, because the method now returns the next state. If you skipped one of those exercises, omit its lines.
+The lines marked `# Part-1. Exercise 3` and `# Part-4. Exercise 4` are the exercise code that Part 10 moved into this method. They stay in the same places; only the early exits change from `return` to `return self`, because the method now returns the next state. If you skipped one of those exercises, omit its lines.
 
 The death check comes after `update_fov()`. If the player died on the tile they just moved to, the game-over screen then shows the view from that tile, not from the one before.
 
@@ -450,13 +450,13 @@ Three methods in `game_states.py` still assign to `self.engine.game_state`. Repl
 
 After these three changes, `self.engine.game_state` no longer appears anywhere in `game_states.py`.
 
-Parts 9a and 9b already wired this correctly: `ConfusionConsumable` and `FireballDamageConsumable` return `TargetingAction` data classes from `get_action()`, and `handle_events()` dispatches on them. The only migration here is changing the mutation (`engine.game_state = ...`) to a return value, which the updated `handle_events()` above already reflects. No changes to `consumable.py` are needed.
+Parts 11 and 12 already wired this correctly: `ConfusionConsumable` and `FireballDamageConsumable` return `TargetingAction` data classes from `get_action()`, and `handle_events()` dispatches on them. The only migration here is changing the mutation (`engine.game_state = ...`) to a return value, which the updated `handle_events()` above already reflects. No changes to `consumable.py` are needed.
 
 ---
 
 ## setup_game.py
 
-`main.py` used to build the player, the map, and the engine inline. The main menu needs to do the same thing when the player presses `N`, so we move that code into a function that both can call. Part 10b adds a second function to this module, one that loads a save.
+`main.py` used to build the player, the map, and the engine inline. The main menu needs to do the same thing when the player presses `N`, so we move that code into a function that both can call. Part 14 adds a second function to this module, one that loads a save.
 
 Create `game/setup_game.py`:
 
@@ -604,7 +604,7 @@ The local variables `screen_width`, `screen_height`, `title`, `version`, and `ap
 The loop never ends on its own. Quitting still works as before: `EscapeAction` and closing the window raise `SystemExit`, which leaves `run()` and ends the program.
 
 !!! tip "Run it now"
-    If you run `uv run main.py` now, the game should play exactly as at the end of Part 9b: the same dungeon generation, the same keys, the inventory and the targeting cursors, and `Esc` still quits. Nothing visible changed, and that is the point.
+    If you run `uv run main.py` now, the game should play exactly as at the end of Part 12: the same dungeon generation, the same keys, the inventory and the targeting cursors, and `Esc` still quits. Nothing visible changed, and that is the point.
 
     It is a good habit to check a refactor on its own, before you build anything on top of it. If something broke, the cause is in the last few steps, not hidden under a new feature.
 
@@ -641,7 +641,7 @@ def key_label(sym: tcod.event.KeySym) -> str:
 
 `key_label` picks a name with three rules, in order: an entry in `_SPECIAL_KEY_NAMES` wins first (`ESCAPE` becomes `Esc`); otherwise, a printable ASCII code (32 to 126) becomes `chr(v).upper()`, so the period key reads `.` instead of the verbose `"PERIOD"`; everything else falls back to `sym.name` (`"F1"`, `"KP_8"`, `"UP"`).
 
-!!! note "If you completed Part 8b Exercise 4"
+!!! note "If you completed Part 10 Exercise 4"
     You already wrote `key_label` there; skip the listing above. This is the canonical version, same story as `WaitAction`: what an earlier exercise introduced, the main path now adopts.
 
 The menu also needs the image loader, the config constants, `key_label`, and `new_game()`. Add these near the top of `game/game_states.py`:
@@ -783,7 +783,7 @@ class MainMenuState(BaseGameState):
         return None
 ```
 
-Each menu option is a tuple `(key, description, enabled)`. Both options are always enabled for now; Part 10b adds Continue, which is enabled only when a save file exists. A disabled option is drawn in gray, without the accent badge. The panel height comes from the number of options, so adding one later needs no other change.
+Each menu option is a tuple `(key, description, enabled)`. Both options are always enabled for now; Part 14 adds Continue, which is enabled only when a save file exists. A disabled option is drawn in gray, without the accent badge. The panel height comes from the number of options, so adding one later needs no other change.
 
 !!! tip "Nested tuple unpacking with `zip`"
     ```python
@@ -825,25 +825,25 @@ Second, `Esc` during play returns to the menu instead of quitting. In `MainGameS
 `MainGameState` no longer returns `EscapeAction` (which raised `SystemExit`). `Esc` now quits the program only from the game-over screen and from the menu. Closing the window still quits from anywhere.
 
 !!! tip "Run it now"
-    If you run `uv run main.py` now, the game opens on the main menu. Press `N` to start a game and play a few turns. Press `Esc` and you are back at the menu; press `N` again and you get a new dungeon with a fresh message log. The previous game is lost: saving comes in Part 10b. `Esc` in the menu quits.
+    If you run `uv run main.py` now, the game opens on the main menu. Press `N` to start a game and play a few turns. Press `Esc` and you are back at the menu; press `N` again and you get a new dungeon with a fresh message log. The previous game is lost: saving comes in Part 14. `Esc` in the menu quits.
 
     It is a good habit to walk through every transition once (menu to game, game to menu, menu to quit), because each one is now a return value that you wrote by hand.
 
 ---
 
-## Testing Part 10a
+## Testing Part 13
 
 Run the game with `uv run main.py` (or `python main.py`):
 
 - [ ] The main menu appears with the background image, two framed options, and the author text in the lower-right corner
 - [ ] `N` starts a new game
-- [ ] Moving, fighting, the inventory, the targeting cursors, and the log scroll work as in Part 9b
+- [ ] Moving, fighting, the inventory, the targeting cursors, and the log scroll work as in Part 12
 - [ ] `Esc` during play returns to the menu
 - [ ] `N` again starts a new game: the message log shows only the welcome message, and the dungeon is different (unless you set `GAME_SEED`)
 - [ ] `Esc` in the menu quits, and closing the window quits from any screen
 - [ ] Die in combat, the game-over screen appears, and `Esc` quits
 
-If every transition works, Part 10a is complete.
+If every transition works, Part 13 is complete.
 
 ---
 
@@ -909,7 +909,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
 
 1. **Return to main menu on death**:
 
-    On death the game currently quits on `Escape`. Make it return to the main menu instead, so the player can start a fresh run without relaunching the program, and update the on-screen hint so it tells the truth about what `Escape` now does. Draw the hint as a key **badge** (dark text on an accent background, the same style as the Part 8b inventory rows) followed by its description, which means building it from two pieces so the badge and the text can be styled and positioned independently.
+    On death the game currently quits on `Escape`. Make it return to the main menu instead, so the player can start a fresh run without relaunching the program, and update the on-screen hint so it tells the truth about what `Escape` now does. Draw the hint as a key **badge** (dark text on an accent background, the same style as the Part 10 inventory rows) followed by its description, which means building it from two pieces so the badge and the text can be styled and positioned independently.
 
     ??? note "Reference implementation"
         The handler change is in `GameOverState.event_keydown` (`game/game_states.py`): return `MainMenuState()` where it used to quit. The method now returns a state, so widen its return type the same way Step 3 did for the other states:
@@ -960,4 +960,4 @@ The next parts assume you did these exercises. Try each one on your own first. I
         )
         ```
 
-Continue to [Part 10b: Save and Load](part-14.md) to save the game, continue it from the menu, and delete the save when the player dies.
+Continue to [Part 14: Save and Load](part-14.md) to save the game, continue it from the menu, and delete the save when the player dies.

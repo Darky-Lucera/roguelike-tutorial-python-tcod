@@ -4,7 +4,7 @@
 
     This document is a parking place for future ideas. It is not part of the main tutorial flow yet, and the details below should be revisited and balanced before being turned into a finished appendix.
 
-    It builds directly on [Appendix 7](append-7.md) (sprite codepoints, the `Graphic` strategy) and edits the main loop as [Part 10b](part-14.md) leaves it. The trigger examples assume the consumables of Parts [9a](part-11.md) and [9b](part-12.md). All code below is concept level: checked against the current game layout, but not implemented in the reference repository yet.
+    It builds directly on [Appendix 7](append-7.md) (sprite codepoints, the `Graphic` strategy) and edits the main loop as [Part 14](part-14.md) leaves it. The trigger examples assume the consumables of Parts [9a](part-11.md) and [9b](part-12.md). All code below is concept level: checked against the current game layout, but not implemented in the reference repository yet.
 
 Appendix 7 gave every entity its art, and the whole dungeon still stands perfectly still. Nothing blinks, nothing flies, an exploding fireball is a log line and some instant hit point math. This appendix maps what it takes to add motion: a flash when lightning strikes, an arrow that crosses the room, sprites with an idle animation.
 
@@ -94,7 +94,7 @@ class Effects:
 ```
 
 !!! info "Pattern: Singleton-like global state, and why saves do not care"
-    `Effects` keeps its state at class level and is called from anywhere as `Effects.add(...)`, exactly like `MessageLog.add_message(...)` since Part 7. The pattern has a second payoff here: the manager lives *outside* the `Engine`, and Part 10b pickles the `Engine`. Effects are transient by nature, so keeping them out of the object graph that gets saved means a save file never contains half-played animations, with no `__getstate__` tricks needed.
+    `Effects` keeps its state at class level and is called from anywhere as `Effects.add(...)`, exactly like `MessageLog.add_message(...)` since Part 8. The pattern has a second payoff here: the manager lives *outside* the `Engine`, and Part 14 pickles the `Engine`. Effects are transient by nature, so keeping them out of the object graph that gets saved means a save file never contains half-played animations, with no `__getstate__` tricks needed.
 
     → [Game Programming Patterns: Singleton](https://gameprogrammingpatterns.com/singleton.html)
 
@@ -151,7 +151,7 @@ With no effects playing, `timeout` is `None` and the loop behaves exactly as bef
 
 ### Flash
 
-The simplest effect: tint one cell and fade the tint away. It is the same weighted color mix the area targeting preview draws in Part 9b, only decaying over time instead of sitting static:
+The simplest effect: tint one cell and fade the tint away. It is the same weighted color mix the area targeting preview draws in Part 12, only decaying over time instead of sitting static:
 
 ```python
 class Flash(Effect):

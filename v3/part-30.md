@@ -1,10 +1,10 @@
-# Part 10d: Custom Keys
+# Part 30: Custom Keys
 
-In **Part 10c** every key became a command, with its keys and a description, and the parts after it added more commands: the stairs, the character screen, and the bow. This part takes the next step: the player changes the keys with a small text file, without touching the code.
+In **Part 15** every key became a command, with its keys and a description, and the parts after it added more commands: the stairs, the character screen, and the bow. This part takes the next step: the player changes the keys with a small text file, without touching the code.
 
 ## What You Will Build
 
-By the end of Part 10d, the player can write a small `keys.toml` file next to `main.py` to change any key, for example to move with `W`, `A`, `S`, `D`. The help screen from Part 10c shows the new keys, and the game warns about mistakes in the file instead of crashing.
+By the end of Part 30, the player can write a small `keys.toml` file next to `main.py` to change any key, for example to move with `W`, `A`, `S`, `D`. The help screen from Part 15 shows the new keys, and the game warns about mistakes in the file instead of crashing.
 
 ## Learning goals
 
@@ -22,7 +22,7 @@ This section is for reading; there is nothing to type yet. If you want to start 
 
 ### Why let players change keys
 
-Players come to a game with habits from other games, and with different keyboards. Since Part 10c, every action key is a command object that holds its keys; reading those keys from a file is a small step from there.
+Players come to a game with habits from other games, and with different keyboards. Since Part 15, every action key is a command object that holds its keys; reading those keys from a file is a small step from there.
 
 !!! info "Where key habits come from"
     The ADM-3A, a popular terminal in the late 1970s, had no separate arrow keys: it printed small arrows on the `H`, `J`, `K`, and `L` keys instead. The `vi` text editor was written on that terminal and used those letters to move the cursor. *Rogue* (1980) took the same keys from `vi`, and many roguelikes since then have kept them. They are still called "vi keys" today.
@@ -42,13 +42,13 @@ So the rules are:
 - **A bad entry** (an unknown command or key name): warn, ignore that entry, and keep reading the rest.
 - **Two commands with the same key**: warn. The game still runs, but only one of the two commands will ever see that key.
 
-The warnings go to the terminal through `logging`, as the save errors did in Part 10b.
+The warnings go to the terminal through `logging`, as the save errors did in Part 14.
 
 ---
 
 ## The key file
 
-Here is the file a player who prefers `W`, `A`, `S`, `D` might write. It also adds `Q`, `E`, `Z`, and `X` for the diagonals, which a laptop with no numpad does not have by default (Part 8b removed the vi keys). It lists every command, so it also shows every name the file accepts:
+Here is the file a player who prefers `W`, `A`, `S`, `D` might write. It also adds `Q`, `E`, `Z`, and `X` for the diagonals, which a laptop with no numpad does not have by default (Part 10 removed the vi keys). It lists every command, so it also shows every name the file accepts:
 
 ```toml
 [keys]
@@ -88,9 +88,9 @@ This format is **TOML**, the same one as the `pyproject.toml` file that uv creat
 
 Key names are the names of `tcod.event.KeySym` members: letters (`"Q"`), digits (`"N1"` for the `1` key), and names such as `"UP"`, `"KP_8"`, `"COMMA"`, `"PERIOD"`, `"F1"`, or `"ESCAPE"`. For most keys that are not printable characters, they are the same names that the help screen shows. The exceptions are the keys that `_SPECIAL_KEY_NAMES` renames: the help shows names such as `Esc`, `Space`, or `Tab`, but the file needs `"ESCAPE"`, `"SPACE"`, or `"TAB"`.
 
-Only commands can change. The zoom keys of Part 12e and the `Shift` and `Ctrl` modifiers of the targeting cursor are not `Command` objects, so the file does not touch them.
+Only commands can change. The zoom keys of Part 22 and the `Shift` and `Ctrl` modifiers of the targeting cursor are not `Command` objects, so the file does not touch them.
 
-!!! note "If you did Part 12d Exercise 2"
+!!! note "If you did Part 21 Exercise 2"
     `LOOK` uses `X` by default, and the example gives `X` to `move_down_right`. Add a line such as `look = ["F3"]` to your file, or the game warns that the two commands share a key.
 
 ### Where the file lives
@@ -142,13 +142,13 @@ COMMANDS = {
 }
 ```
 
-!!! note "If you skipped Part 7 Exercise 2"
+!!! note "If you skipped Part 8 Exercise 2"
     You have no `LOG_SCROLL_*` commands. Omit their two lines from `COMMANDS` here, and from the example key file.
 
-!!! note "If you did Part 12d Exercise 2"
+!!! note "If you did Part 21 Exercise 2"
     Add `LOOK` to the table, after `CHARACTER`: `"look": LOOK,`.
 
-The names in this table are a promise to the player. Once someone has written a key file, renaming `pickup` here would silently break it, in the same way that renaming a field breaks an old save (Part 10b, Exercise 1). The Python names can change freely; these strings should not.
+The names in this table are a promise to the player. Once someone has written a key file, renaming `pickup` here would silently break it, in the same way that renaming a field breaks an old save (Part 14, Exercise 1). The Python names can change freely; these strings should not.
 
 ### Read the file
 
@@ -213,7 +213,7 @@ def load_bindings(path: Path) -> None:
 It follows the rules from the Background section, one check at a time:
 
 - No file: return, and the default keys stay.
-- We read the file as text ourselves and give it to `tomllib.loads()`, because a file written by hand is not always clean UTF-8. `"utf-8-sig"` skips the BOM that some editors write, and `errors="replace"` replaces the bytes that are not UTF-8, as for the graveyard file of Part 12c (Exercise 1). Without `"utf-8-sig"`, `tomllib` would reject the BOM as a syntax error in line 1. A replaced byte does no harm in a comment; in a key name, `_parse_keys()` rejects it like any other bad name.
+- We read the file as text ourselves and give it to `tomllib.loads()`, because a file written by hand is not always clean UTF-8. `"utf-8-sig"` skips the BOM that some editors write, and `errors="replace"` replaces the bytes that are not UTF-8, as for the graveyard file of Part 20 (Exercise 1). Without `"utf-8-sig"`, `tomllib` would reject the BOM as a syntax error in line 1. A replaced byte does no harm in a comment; in a key name, `_parse_keys()` rejects it like any other bad name.
 
     If the file still cannot be read, or is not valid TOML, we warn and stop. Here we catch only those two errors, not every `Exception`, because they are the only ones a bad file can cause.
 - `data` is a plain dictionary. The `[keys]` table becomes `data["keys"]`. Anything else in the file gets a warning: with a typo in the header, like `[key]`, every key would stay unchanged and the player would not know why.
@@ -264,11 +264,11 @@ def _warn_about_shared_keys(path: Path) -> None:
 
 `_warn_about_shared_keys()` finds two in-game commands with the same key. `owners` remembers which command used each key first. `setdefault(sym, command)` stores `command` if the key is new, and returns whatever is stored: if that is a different command, the key is shared.
 
-It checks `GAME_COMMANDS` only. `Esc` belongs to `MAIN_MENU` during play, and to `QUIT` and `EXIT` on other screens; those are different contexts, so sharing a key between them is fine. This works because every screen reads only its own keys: the message log, for example, scrolls only during play. Inside one screen a clash is still possible, and nothing warns about it: the inventory selects items with letters (and with numbers from Part 13b), and it checks `exit` first. So do not give `exit` a letter or a number.
+It checks `GAME_COMMANDS` only. `Esc` belongs to `MAIN_MENU` during play, and to `QUIT` and `EXIT` on other screens; those are different contexts, so sharing a key between them is fine. This works because every screen reads only its own keys: the message log, for example, scrolls only during play. Inside one screen a clash is still possible, and nothing warns about it: the inventory selects items with letters (and with numbers from Part 24), and it checks `exit` first. So do not give `exit` a letter or a number.
 
 ### Load the keys at startup
 
-The keys must be loaded once, before the first screen appears. `main.py` already imports `keys` for the zoom keys of Part 12e, so only one line is new. Call `load_bindings()` at the start of `main()`:
+The keys must be loaded once, before the first screen appears. `main.py` already imports `keys` for the zoom keys of Part 22, so only one line is new. Call `load_bindings()` at the start of `main()`:
 
 ```diff
  def main() -> None:
@@ -285,9 +285,9 @@ The keys must be loaded once, before the first screen appears. `main.py` already
 
 ---
 
-## Complete file listing for Part 10d
+## Complete file listing for Part 30
 
-`game/data/keys.py` is the only file with real work in this part. Open the box below to compare your file with the complete version (the lines marked with an exercise, and the item and equipment keys of Parts 8b, 9a, 9b, 13a and 13e, come from exercises; skip the ones you did not do).
+`game/data/keys.py` is the only file with real work in this part. Open the box below to compare your file with the complete version (the lines marked with an exercise, and the item and equipment keys of Parts 10, 11, 12, 23 and 27, come from exercises; skip the ones you did not do).
 
 ??? example "Complete game/data/keys.py"
 
@@ -370,12 +370,12 @@ The keys must be loaded once, before the first screen appears. `main.py` already
     FIRE      = Command([tcod.event.KeySym.SPACE],  "Shoot the nearest enemy")
     AIM       = Command([tcod.event.KeySym.TAB],    "Aim and shoot")
     STAIRS    = Command([tcod.event.KeySym.RETURN, tcod.event.KeySym.KP_ENTER], "Take the stairs")
-    LOOK      = Command([tcod.event.KeySym.X],      "Look around")  # Part-12d. Exercise 2: Look mode
+    LOOK      = Command([tcod.event.KeySym.X],      "Look around")  # Part-21. Exercise 2: Look mode
     CHARACTER = Command([tcod.event.KeySym.S],      "Show your stats")
     HELP      = Command([tcod.event.KeySym.F1],     "Show this help")
     MAIN_MENU = Command([tcod.event.KeySym.ESCAPE], "Save and return to the menu")
 
-    # Part-7. Exercise 2: Scroll the message panel
+    # Part-8. Exercise 2: Scroll the message panel
     LOG_SCROLL_UP   = Command([tcod.event.KeySym.PAGEUP],   "Scroll the message log up")
     LOG_SCROLL_DOWN = Command([tcod.event.KeySym.PAGEDOWN], "Scroll the message log down")
 
@@ -394,7 +394,7 @@ The keys must be loaded once, before the first screen appears. `main.py` already
     ZOOM_MODIFIER = tcod.event.Modifier.LCTRL | tcod.event.Modifier.RCTRL
     ZOOM_IN  = (tcod.event.KeySym.PLUS, tcod.event.KeySym.EQUALS, tcod.event.KeySym.KP_PLUS)
     ZOOM_OUT = (tcod.event.KeySym.MINUS, tcod.event.KeySym.KP_MINUS)
-    ZOOM_RESET = (tcod.event.KeySym.N0, tcod.event.KeySym.KP_0)  # Part-12e. Exercise 2: Reset the zoom
+    ZOOM_RESET = (tcod.event.KeySym.N0, tcod.event.KeySym.KP_0)  # Part-22. Exercise 2: Reset the zoom
 
     HELP_SECTIONS = {
         "Movement": [
@@ -416,7 +416,7 @@ The keys must be loaded once, before the first screen appears. `main.py` already
     WINDOW_HELP = [
         ("[ Ctrl ] + [ + ]", "Zoom in"),
         ("[ Ctrl ] + [ - ]", "Zoom out"),
-        ("[ Ctrl ] + [ 0 ]", "Reset the zoom"),  # Part-12e. Exercise 2: Reset the zoom
+        ("[ Ctrl ] + [ 0 ]", "Reset the zoom"),  # Part-22. Exercise 2: Reset the zoom
     ]
 
     # Commands active during play: no two of them may share a key
@@ -439,7 +439,7 @@ The keys must be loaded once, before the first screen appears. `main.py` already
         "fire":            FIRE,
         "aim":             AIM,
         "stairs":          STAIRS,
-        "look":            LOOK,  # Part-12d. Exercise 2: Look mode
+        "look":            LOOK,  # Part-21. Exercise 2: Look mode
         "character":       CHARACTER,
         "help":            HELP,
         "main_menu":       MAIN_MENU,
@@ -452,17 +452,17 @@ The keys must be loaded once, before the first screen appears. `main.py` already
         "exit":            EXIT,
     }
 
-    # Part-8b. Exercise 4: Item hotkey constants and key_label
+    # Part-10. Exercise 4: Item hotkey constants and key_label
     HEALTH_POTION    = tcod.event.KeySym.H
     BACKPACK_SCROLL  = tcod.event.KeySym.B
     CONFUSION_SCROLL = tcod.event.KeySym.C
     FIREBALL_SCROLL  = tcod.event.KeySym.F
     LIGHTNING_SCROLL = tcod.event.KeySym.L
-    MAPPING_SCROLL   = tcod.event.KeySym.M  # Part-9b. Exercise 1: Scroll of mapping
-    DRAIN_SCROLL     = tcod.event.KeySym.R  # Part-9b. Exercise 2: Drain scroll
-    TELEPORT_SCROLL  = tcod.event.KeySym.T  # Part-9b. Exercise 3: Teleport scroll
+    MAPPING_SCROLL   = tcod.event.KeySym.M  # Part-12. Exercise 1: Scroll of mapping
+    DRAIN_SCROLL     = tcod.event.KeySym.R  # Part-12. Exercise 2: Drain scroll
+    TELEPORT_SCROLL  = tcod.event.KeySym.T  # Part-12. Exercise 3: Teleport scroll
 
-    # Part-13a: equipment keys are numbers; weapons 1-5, armor 6-0.
+    # Part-23: equipment keys are numbers; weapons 1-5, armor 6-0.
     DAGGER        = tcod.event.KeySym.N1
     SWORD         = tcod.event.KeySym.N2
     BOW           = tcod.event.KeySym.N3
@@ -546,7 +546,7 @@ The other changes:
 
 ---
 
-## Testing Part 10d
+## Testing Part 30
 
 Run the game with `uv run main.py` (or `python main.py`):
 
@@ -631,7 +631,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
         Give `_warn_about_shared_keys()` the list of commands to check, and call it once per screen. In `game/data/keys.py`:
 
         ```python
-        # Part-10d. Exercise 1: Shared keys on the other screens
+        # Part-30. Exercise 1: Shared keys on the other screens
         TARGETING_COMMANDS = [command for command, _ in MOVES] + [SELECT, EXIT]
         ```
 

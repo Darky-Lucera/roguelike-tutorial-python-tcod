@@ -1,4 +1,4 @@
-# Part 12e: A Window of Any Size
+# Part 22: A Window of Any Size
 
 Since Part 1, the player can resize the window, but the game always shows 80x50 tiles. A larger window only makes the tiles larger. In this part, a larger window shows more of the dungeon, and the player chooses the size of the tiles with the keyboard.
 
@@ -32,7 +32,7 @@ This section is for reading; there is nothing to type yet. If you want to start 
 
 Part 1 made the window resizable. Since then, `context.present()` takes our console of 80x50 tiles and stretches it to fill the window. A window twice as wide shows the same 80 columns, each one twice as wide. A window with a different shape stretches the tiles in one direction only, so they are no longer square.
 
-There is another option: keep the tiles at the same size, and give the console more of them. A larger window then shows more of the map. That is what we build here. It works because of Part 12d: the camera already shows only the part of the map that fits in the view, so a larger view simply shows a larger part.
+There is another option: keep the tiles at the same size, and give the console more of them. A larger window then shows more of the map. That is what we build here. It works because of Part 21: the camera already shows only the part of the map that fits in the view, so a larger view simply shows a larger part.
 
 ### Two numbers: zoom and size
 
@@ -59,7 +59,7 @@ When the window is too small for 80x50 tiles at the zoom the player chose, the g
 ## A console as large as the window
 
 !!! info "Where you stand"
-    This part starts from the end of Part 12d. Two listings change code next to lines from the Part 12d exercises; a note after each one says what to keep. The `...` in the listing of `render_hud()` hide arguments that do not change, including the ones from earlier exercises.
+    This part starts from the end of Part 21. Two listings change code next to lines from the Part 21 exercises; a note after each one says what to keep. The `...` in the listing of `render_hud()` hide arguments that do not change, including the ones from earlier exercises.
 
 Today `main()` creates one console of 80x50 tiles and passes it to `run()`. The size of the console now depends on the window, so `run()` creates it, and creates it again when the window changes size.
 
@@ -139,7 +139,7 @@ Finally, `main()` no longer creates a console:
 
 ## The panel at the bottom
 
-Since Part 7, the rows of the panel come from `HUD_Y`, the first row of the panel. In Part 10a, `config.py` calculates it from `SCREEN_HEIGHT`. That was right while the console always had 50 rows. Now the first row of the panel depends on the console.
+Since Part 8, the rows of the panel come from `HUD_Y`, the first row of the panel. In Part 13, `config.py` calculates it from `SCREEN_HEIGHT`. That was right while the console always had 50 rows. Now the first row of the panel depends on the console.
 
 The functions in `game/hud.py` use `HUD_Y` as the default value of their `y` parameter. A default that is wrong on most screens is a trap: any call that forgets `y` draws in the middle of the screen. So `y` loses its default, and each call must give it. In `render_panel()`:
 
@@ -241,7 +241,7 @@ All the calls are in `Engine.render_hud()`, in `game/engine.py`. The method calc
              mouse_location = self.mouse_location,
 ```
 
-The `Turns` counter of Part 1 Exercise 3 and the help hint of Part 10c already use `console.height - 1`, so they need no change.
+The `Turns` counter of Part 1 Exercise 3 and the help hint of Part 15 already use `console.height - 1`, so they need no change.
 
 Now nothing reads `HUD_Y`. Remove it from `game/data/config.py`:
 
@@ -256,7 +256,7 @@ Now nothing reads `HUD_Y`. Remove it from `game/data/config.py`:
 
 ## The view fills the screen
 
-The camera of Part 12d has the size `VIEW_WIDTH` x `VIEW_HEIGHT`, which `config.py` calculates from the screen of 80x50. Now the view is the whole console above the panel, and the console can change size between two frames. So `GameState.on_render()` gives the camera its size at the start of every frame. In `game/game_states.py`:
+The camera of Part 21 has the size `VIEW_WIDTH` x `VIEW_HEIGHT`, which `config.py` calculates from the screen of 80x50. Now the view is the whole console above the panel, and the console can change size between two frames. So `GameState.on_render()` gives the camera its size at the start of every frame. In `game/game_states.py`:
 
 ```diff
      def on_render(self, console: tcod.console.Console) -> None:
@@ -268,7 +268,7 @@ The camera of Part 12d has the size `VIEW_WIDTH` x `VIEW_HEIGHT`, which `config.
          game_map = self.engine.game_map
 ```
 
-If you did Exercise 2 of Part 12d, the line after the new block is `self.update_camera()`. Keep it as it is.
+If you did Exercise 2 of Part 21, the line after the new block is `self.update_camera()`. Keep it as it is.
 
 The camera gets its size before `update_camera()`, so `follow()` centers the player in the new view, and small maps are centered in it.
 
@@ -276,11 +276,11 @@ The camera gets its size before `update_camera()`, so `follow()` centers the pla
 
 When the window or the zoom changes, every tile moves to another place on the screen. The pointer has not moved, so no event arrives, and `mouse_location` still names the tile that *was* under the pointer.
 
-Part 12d had the same problem when the camera moved, and converted the screen position again. That does not work here: the screen position itself is out of date, because it was measured on the old console.
+Part 21 had the same problem when the camera moved, and converted the screen position again. That does not work here: the screen position itself is out of date, because it was measured on the old console.
 
 The number of tiles does not tell us either. A window that gets a little smaller can keep its 80x50 tiles, only smaller, and the same pixel is then over another tile. What always changes is the console itself: `run()` creates a new one for every new size and every new zoom.
 
-So `GameState` remembers the console of the last frame, and when a different one arrives, it forgets the position of the mouse. The game creates a new state each time a menu opens or closes, and every one of them draws the map, so the memory goes in a class variable, as in the `MessageLog` of Part 7. In `game/game_states.py`, import `ClassVar`:
+So `GameState` remembers the console of the last frame, and when a different one arrives, it forgets the position of the mouse. The game creates a new state each time a menu opens or closes, and every one of them draws the map, so the memory goes in a class variable, as in the `MessageLog` of Part 8. In `game/game_states.py`, import `ClassVar`:
 
 ```diff
  from collections.abc import Callable
@@ -322,9 +322,9 @@ The engine creates the camera before there is any console. In `Engine.__init__()
 +        self.camera = Camera(0, 0)  # GameState.on_render() gives it the size of the view
 ```
 
-The first frame gives it one. A game saved in Part 12d still loads: its camera has the old size, and the first frame replaces it.
+The first frame gives it one. A game saved in Part 21 still loads: its camera has the old size, and the first frame replaces it.
 
-The view constants and the `assert` of Part 12d have nothing left to check. `new_console()` never returns fewer than 80x50 tiles, so the view and the panel always fit. In `game/data/config.py`, remove them:
+The view constants and the `assert` of Part 21 have nothing left to check. `new_console()` never returns fewer than 80x50 tiles, so the view and the panel always fit. In `game/data/config.py`, remove them:
 
 ```diff
  XP_LEVEL_WIDTH = 4
@@ -339,7 +339,7 @@ The view constants and the `assert` of Part 12d have nothing left to check. `new
 -
 ```
 
-If you did Exercise 1 of Part 12d, `SCROLL_MARGIN` comes next. It stays.
+If you did Exercise 1 of Part 21, `SCROLL_MARGIN` comes next. It stays.
 
 !!! tip "Run it now"
     If you run the game now and maximize the window, the map uses the whole screen above the panel, and the panel is at the bottom. Floor 1 is in the center, with more black space around it. On the deeper floors, the view moves later than before, because more of the map fits.
@@ -352,7 +352,7 @@ If you did Exercise 1 of Part 12d, `SCROLL_MARGIN` comes next. It stays.
 
 The main menu still draws its picture at `(0, 0)`, and its picture is exactly 80x50 tiles. On a larger console it sits in the top-left corner, and the box of the options, which is centered on the whole console, no longer sits on the picture.
 
-We solve it with the tool of Part 12d: draw on a console of a fixed size, and copy it with `blit()`. In `MainMenuState`, the old `on_render()` becomes `_render_menu()`, and the new `on_render()` gives it a console of 80x50 tiles:
+We solve it with the tool of Part 21: draw on a console of a fixed size, and copy it with `blit()`. In `MainMenuState`, the old `on_render()` becomes `_render_menu()`, and the new `on_render()` gives it a console of 80x50 tiles:
 
 ```diff
      def on_render(self, console: tcod.console.Console) -> None:
@@ -371,7 +371,7 @@ We solve it with the tool of Part 12d: draw on a console of a fixed size, and co
 
 The rest of the method does not change. It still draws on a console called `console`, which is now always 80x50, so its positions are right again. The menu is centered on the screen, with black space around it.
 
-Part 12d kept the console of the world between frames because it can be large. This one is small, and the menu draws a frame only when an event arrives, so creating it in each frame costs nothing that we could notice.
+Part 21 kept the console of the world between frames because it can be large. This one is small, and the menu draws a frame only when an event arrives, so creating it in each frame costs nothing that we could notice.
 
 ---
 
@@ -702,13 +702,13 @@ The next parts assume you did these exercises. Try each one on your own first. I
 
         ```diff
          MORGUE_DIR = SAVE_DIR / "morgue"
-        +ZOOM_PATH  = SAVE_DIR / "zoom.txt"  # Part-12e. Exercise 1: Remember the zoom
+        +ZOOM_PATH  = SAVE_DIR / "zoom.txt"  # Part-22. Exercise 1: Remember the zoom
         ```
 
         In `main.py`, two functions before `run()`. The file holds one number, so reading it is short, but every value that comes from a file needs a check:
 
         ```python
-        # Part-12e. Exercise 1: Remember the zoom
+        # Part-22. Exercise 1: Remember the zoom
         def load_zoom() -> float | None:
             """Return the zoom saved by the last run, or None if there is no usable one."""
             if not config.ZOOM_PATH.exists():
@@ -730,7 +730,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
             return zoom
 
 
-        # Part-12e. Exercise 1: Remember the zoom
+        # Part-22. Exercise 1: Remember the zoom
         def save_zoom(zoom: float) -> None:
             try:
                 config.ZOOM_PATH.parent.mkdir(parents=True, exist_ok=True)
@@ -744,14 +744,14 @@ The next parts assume you did these exercises. Try each one on your own first. I
 
         `math.floor()` also rounds a value written by hand, such as `2.3`, down to a whole number of steps, so that the zoom keys move in steps of 0.25 again. A zoom too large for the window needs no check here: `run()` already limits it with `max_zoom()`.
 
-        `encoding="utf-8-sig"` and `errors="replace"` are the same as for the graveyard file of Part 12c (Exercise 1): a player may edit this file too, with any editor.
+        `encoding="utf-8-sig"` and `errors="replace"` are the same as for the graveyard file of Part 20 (Exercise 1): a player may edit this file too, with any editor.
 
         In `run()`, the saved zoom replaces the zoom of the monitor:
 
         ```diff
              preferred_zoom = fit_window(context, tileset)
         +
-        +    # Part-12e. Exercise 1: Remember the zoom
+        +    # Part-22. Exercise 1: Remember the zoom
         +    saved_zoom = load_zoom()
         +    if saved_zoom is not None:
         +        preferred_zoom = saved_zoom
@@ -765,7 +765,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
 
         ```diff
              except SystemExit:
-        +        save_zoom(preferred_zoom)  # Part-12e. Exercise 1: Remember the zoom
+        +        save_zoom(preferred_zoom)  # Part-22. Exercise 1: Remember the zoom
                  if on_exit is not None:
         ```
 
@@ -780,12 +780,12 @@ The next parts assume you did these exercises. Try each one on your own first. I
 
         ```diff
          ZOOM_OUT = (tcod.event.KeySym.MINUS, tcod.event.KeySym.KP_MINUS)
-        +ZOOM_RESET = (tcod.event.KeySym.N0, tcod.event.KeySym.KP_0)  # Part-12e. Exercise 2: Reset the zoom
+        +ZOOM_RESET = (tcod.event.KeySym.N0, tcod.event.KeySym.KP_0)  # Part-22. Exercise 2: Reset the zoom
         ```
 
         ```diff
              ("[ Ctrl ] + [ - ]", "Zoom out"),
-        +    ("[ Ctrl ] + [ 0 ]", "Reset the zoom"),  # Part-12e. Exercise 2: Reset the zoom
+        +    ("[ Ctrl ] + [ 0 ]", "Reset the zoom"),  # Part-22. Exercise 2: Reset the zoom
          ]
         ```
 
@@ -795,14 +795,14 @@ The next parts assume you did these exercises. Try each one on your own first. I
 
         ```diff
         -    preferred_zoom = fit_window(context, tileset)
-        +    default_zoom   = fit_window(context, tileset)  # Part-12e. Exercise 2: Reset the zoom
+        +    default_zoom   = fit_window(context, tileset)  # Part-22. Exercise 2: Reset the zoom
         +    preferred_zoom = default_zoom
         ```
 
         And in the loop, before `zoom_change()`:
 
         ```diff
-        +                # Part-12e. Exercise 2: Reset the zoom
+        +                # Part-22. Exercise 2: Reset the zoom
         +                if (
         +                    isinstance(event, tcod.event.KeyDown)
         +                    and event.mod & keys.ZOOM_MODIFIER

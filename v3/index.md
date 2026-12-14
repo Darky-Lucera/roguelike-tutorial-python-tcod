@@ -81,57 +81,57 @@ Lines starting with `-` are removed. Lines starting with `+` are added.
 
 - [Part 4: Field of View](part-4.md): Show only what the player can see; remember explored tiles.
 
-- [Part 5a: Monsters](part-5.md): Define monsters as data, place them in the dungeon, and bump into them.
+- [Part 5: Monsters](part-5.md): Define monsters as data, place them in the dungeon, and bump into them.
 
-- [Part 5b: Enemies That Hunt](part-6.md): Give enemies an AI and a turn after the player's, and let them find a path to you with A*.
+- [Part 6: Enemies That Hunt](part-6.md): Give enemies an AI and a turn after the player's, and let them find a path to you with A*.
 
-- [Part 6: Combat](part-7.md): Add HP, attack stats, corpses, and player death.
+- [Part 7: Combat](part-7.md): Add HP, attack stats, corpses, and player death.
 
-- [Part 7: The User Interface](part-8.md): Build the HUD: health bar, message log, and mouse-hover entity names.
+- [Part 8: The User Interface](part-8.md): Build the HUD: health bar, message log, and mouse-hover entity names.
 
-- [Part 8a: The Item System](part-9.md): Add items to the dungeon as a new entity type, with an ownership model for floor and inventory.
+- [Part 9: The Item System](part-9.md): Add items to the dungeon as a new entity type, with an ownership model for floor and inventory.
 
-- [Part 8b: Inventory](part-10.md): Let the player pick up, use, and drop items through a letter-keyed inventory overlay.
+- [Part 10: Inventory](part-10.md): Let the player pick up, use, and drop items through a letter-keyed inventory overlay.
 
-- [Part 9a: Targeting](part-11.md): Add a targeting cursor, a lightning scroll, and a confusion scroll.
+- [Part 11: Targeting](part-11.md): Add a targeting cursor, a lightning scroll, and a confusion scroll.
 
-- [Part 9b: Area of Effect](part-12.md): Add a fireball whose preview stops at walls and fades at the edge, like its damage.
+- [Part 12: Area of Effect](part-12.md): Add a fireball whose preview stops at walls and fades at the edge, like its damage.
 
-- [Part 10a: The Main Menu](part-13.md): Add a main menu with background art, and make game states return the next state.
+- [Part 13: The Main Menu](part-13.md): Add a main menu with background art, and make game states return the next state.
 
-- [Part 10b: Save and Load](part-14.md): Save the game with pickle, continue it from the menu, and delete the save on death.
+- [Part 14: Save and Load](part-14.md): Save the game with pickle, continue it from the menu, and delete the save on death.
 
-- [Part 10c: Controls](part-15.md): Turn every key into a command with a description, and open a help screen with `F1`.
+- [Part 15: Controls](part-15.md): Turn every key into a command with a description, and open a help screen with `F1`.
 
-- [Part 11a: Dungeon Levels](part-16.md): Add stairs, new dungeon floors, and floors that stay as you left them.
+- [Part 16: Dungeon Levels](part-16.md): Add stairs, new dungeon floors, and floors that stay as you left them.
 
-- [Part 11b: Experience](part-17.md): Earn XP from kills, level up with a stat choice, and show an XP bar.
+- [Part 17: Experience](part-17.md): Earn XP from kills, level up with a stat choice, and show an XP bar.
 
-- [Part 12a: Procedural Difficulty](part-18.md): Scale encounter difficulty with floor-keyed weighted spawn tables.
+- [Part 18: Procedural Difficulty](part-18.md): Scale encounter difficulty with floor-keyed weighted spawn tables.
 
-- [Part 12b: An Ending](part-19.md): Add a final floor with a boss, let monsters drop loot, and win the game by picking up the prize.
+- [Part 19: An Ending](part-19.md): Add a final floor with a boss, let monsters drop loot, and win the game by picking up the prize.
 
-- [Part 12c: The Run Summary](part-20.md): Count turns and kills, show the run on the final screen, and write a morgue file for every run.
+- [Part 20: The Run Summary](part-20.md): Count turns and kills, show the run on the final screen, and write a morgue file for every run.
 
-- [Part 12d: A Camera for Bigger Maps](part-21.md): Let floors grow larger than the window, with a view that follows the player.
+- [Part 21: A Camera for Bigger Maps](part-21.md): Let floors grow larger than the window, with a view that follows the player.
 
-- [Part 12e: A Window of Any Size](part-22.md): Show more of the map in a larger window, let the player choose the zoom, and open a window that fits the monitor.
+- [Part 22: A Window of Any Size](part-22.md): Show more of the map in a larger window, let the player choose the zoom, and open a window that fits the monitor.
 
-- [Part 13a: Weapons and Armor](part-23.md): Add weapons and armor with attack and defense bonuses, each piece placed once per run.
+- [Part 23: Weapons and Armor](part-23.md): Add weapons and armor with attack and defense bonuses, each piece placed once per run.
 
-- [Part 13b: The Inventory Screen](part-24.md): Group the inventory into equipped gear, spare gear, and items, with number keys for gear, and add a character screen.
+- [Part 24: The Inventory Screen](part-24.md): Group the inventory into equipped gear, spare gear, and items, with number keys for gear, and add a character screen.
 
-- [Part 13c: Animations](part-25.md): Make the lightning bolt fly to its target, and apply its damage only when the animation ends.
+- [Part 25: Animations](part-25.md): Make the lightning bolt fly to its target, and apply its damage only when the animation ends.
 
-- [Part 13d: Hits You Can See](part-26.md): Flash the target of every hit, and animate the fireball and the confusion scroll.
+- [Part 26: Hits You Can See](part-26.md): Flash the target of every hit, and animate the fireball and the confusion scroll.
 
-- [Part 13e: Ranged Combat](part-27.md): Add dexterity, a bow, and archers that shoot back; arrows hit the first creature on their path.
+- [Part 27: Ranged Combat](part-27.md): Add dexterity, a bow, and archers that shoot back; arrows hit the first creature on their path.
 
 - [Part 28: Big Monsters](part-28.md) (not written yet): A boss that fills several tiles.
 
 - [Part 29: A Telegraphed Attack](part-29.md) (not written yet): The boss marks the tiles it will hit one turn ahead.
 
-- [Part 10d: Custom Keys](part-30.md): Let the player change any key from a small TOML file, and warn about mistakes in it.
+- [Part 30: Custom Keys](part-30.md): Let the player change any key from a small TOML file, and warn about mistakes in it.
 
 - [Part 31: Packaging](part-31.md) (not written yet): Turn the game into a program you can share.
 

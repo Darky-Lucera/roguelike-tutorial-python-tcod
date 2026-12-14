@@ -19,7 +19,7 @@ The most important design question is how combat should feel, and in particular 
 damage = max(0.0, attack - target.defense)
 ```
 
-This is the simplest formula, and the one most tutorials use first: easy to read and easy to debug. If the attacker has `5` attack and the defender has `2` defense, the result is `3` damage. There is no hidden curve. Part 6 of this tutorial starts from it too, but uses the attacker-scaled formula (section 3) instead, because defense can grow past attack. [What This Tutorial Uses](#what-this-tutorial-uses) shows why with the game's own numbers.
+This is the simplest formula, and the one most tutorials use first: easy to read and easy to debug. If the attacker has `5` attack and the defender has `2` defense, the result is `3` damage. There is no hidden curve. Part 7 of this tutorial starts from it too, but uses the attacker-scaled formula (section 3) instead, because defense can grow past attack. [What This Tutorial Uses](#what-this-tutorial-uses) shows why with the game's own numbers.
 
 Traditional roguelikes usually keep combat numbers small and readable instead of using large percentage curves, although many of them use armor to avoid hits rather than to reduce damage (see [Other Adjustments](#other-adjustments)). When armor does reduce damage, this formula fits that design style: numbers stay small, outcomes are easy to inspect, and players can reason about armor quickly.
 
@@ -122,7 +122,7 @@ The important point is that `K` is an explicit assumption about stat scale. If y
 damage = (attack * attack) / (attack + target.defense)
 ```
 
-This is the formula `Fighter.melee_attack()` uses in the tutorial's main path, from Part 6 onward (`target.defense` is `target.fighter.defense` in the actual code). It is similar to the previous one, but replaces the fixed constant `K` with the attacker's own `attack` value.
+This is the formula `Fighter.melee_attack()` uses in the tutorial's main path, from Part 7 onward (`target.defense` is `target.fighter.defense` in the actual code). It is similar to the previous one, but replaces the fixed constant `K` with the attacker's own `attack` value.
 
 Starting from:
 
@@ -384,7 +384,7 @@ The formula is part of the game's progression model. Revisit it whenever you cha
 
 ### What This Tutorial Uses
 
-It helps to see the three formulas side by side with the numbers this tutorial actually uses. These are the base stats of the player and the main-path monsters (Parts 6 and 12a). Level-ups (Part 11b) and equipment (Part 13a) change them, Part 13a makes the ogre stronger, and so can you: if you change a stat, the tables below change with it.
+It helps to see the three formulas side by side with the numbers this tutorial actually uses. These are the base stats of the player and the main-path monsters (Parts 7 and 18). Level-ups (Part 17) and equipment (Part 23) change them, Part 23 makes the ogre stronger, and so can you: if you change a stat, the tables below change with it.
 
 **Initial stats**:
 
@@ -409,7 +409,7 @@ When the player attacks, the three formulas agree: these monsters have so little
 
 **HP cost for the player**:
 
-This is the HP the player loses while killing each monster, assuming the player starts with full HP, strikes first, and the monster hits back after every hit it survives. It ignores the special behaviors from the exercises, such as the troll fleeing (Part 6) or regenerating (Part 12a):
+This is the HP the player loses while killing each monster, assuming the player starts with full HP, strikes first, and the monster hits back after every hit it survives. It ignores the special behaviors from the exercises, such as the troll fleeing (Part 7) or regenerating (Part 18):
 
 | Fight | Linear | Fixed-`K` (`K = 10`) | Attacker-scaled |
 | --- | ---: | ---: | ---: |
@@ -423,7 +423,7 @@ Tables like this one help with balance: add up the HP cost of the monsters on a 
 
 **Number of hits needed for an enemy to kill the player**:
 
-Defense grows during the game, through level-ups and armor. Chain Mail (Part 13a) adds 3 defense to the player, so this table shows each monster with and without it:
+Defense grows during the game, through level-ups and armor. Chain Mail (Part 23) adds 3 defense to the player, so this table shows each monster with and without it:
 
 | Fight | Linear | Fixed-`K` (`K = 10`) | Attacker-scaled |
 | --- | ---: | ---: | ---: |

@@ -14,7 +14,7 @@ skinparam noteBorderThickness 1
 skinparam noteMargin 2
 skinparam notePadding 2
 
-title Part 12a: Floor-scaled spawn flow
+title Part 18: Floor-scaled spawn flow
 
 component "GameWorld\n<color:#666666>generate_floor()</color>" as game_world
 component "map_generator.py\n<color:#666666>generate_dungeon(..., current_floor)</color>" as generator

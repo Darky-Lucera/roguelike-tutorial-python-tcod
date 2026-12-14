@@ -27,7 +27,7 @@ Right now the player is just `player_x` and `player_y`. This works for one chara
 Instead of managing separate variables for each, we create a single class that any game object can use.
 
 !!! info "Design decision: Generic Entity"
-    We could create separate `Player`, `Orc`, `Potion` classes with their own position fields. The problem is that these classes share most of their data and you end up duplicating code. A single `Entity` class holds the common fields; specialized behavior comes later through *components* (covered in Part 5b and beyond).
+    We could create separate `Player`, `Orc`, `Potion` classes with their own position fields. The problem is that these classes share most of their data and you end up duplicating code. A single `Entity` class holds the common fields; specialized behavior comes later through *components* (covered in Part 6 and beyond).
 
 ### What a tile knows
 
@@ -97,7 +97,7 @@ class Entity:
 
 - `char`: the single character drawn on screen (`"@"`, `"o"`, `"T"`, etc.)
 - `color`: an RGB tuple, e.g. `(255, 255, 255)` for white
-- `set_position`: moves the entity to an exact position. In Part 3, the dungeon generator uses it to put the player in the first room. Part 8a replaces it with a `place()` method that also registers the entity on the map
+- `set_position`: moves the entity to an exact position. In Part 3, the dungeon generator uses it to put the player in the first room. Part 9 replaces it with a `place()` method that also registers the entity on the map
 - `move`: shifts position by a delta; used by the player and enemies for stepping
 
 ---
@@ -357,9 +357,9 @@ This is the change Part 1, Exercise 2 asked for. We no longer check whether the 
     or numpad 5 still leaves the player in place while the turn number advances.
 
 !!! info "Design decision: Engine holds the game state"
-    `main.py` will become a small launcher: it creates the objects and the window, then passes control to the engine. The real logic lives inside the `game` package, coordinated by `Engine`. This makes save and load easier later (Part 10b): saving the game means saving the `Engine` state.
+    `main.py` will become a small launcher: it creates the objects and the window, then passes control to the engine. The real logic lives inside the `game` package, coordinated by `Engine`. This makes save and load easier later (Part 14): saving the game means saving the `Engine` state.
 
-    Right now `Engine.render` does the whole frame: it clears the console, draws the map and the entities, and shows the result. Part 7 splits this: the loop clears and presents the console, and `render` only decides what to draw (the map, the health bar, the message log). By then there is enough on screen to make that split worth it.
+    Right now `Engine.render` does the whole frame: it clears the console, draws the map and the entities, and shows the result. Part 8 splits this: the loop clears and presents the console, and `render` only decides what to draw (the map, the health bar, the message log). By then there is enough on screen to make that split worth it.
 
 ---
 
@@ -450,7 +450,7 @@ if __name__ == "__main__":
     main()
 ```
 
-Notice that the map is 44 rows tall while the screen is 50: we reserve the bottom six rows for the UI (health bar, message log) which we will add in Part 7.
+Notice that the map is 44 rows tall while the screen is 50: we reserve the bottom six rows for the UI (health bar, message log) which we will add in Part 8.
 
 !!! note "If you tried the sprite bonus in Part 1"
     This listing loads the plain 8-row sheet again and draws the player as `"@"`, so the hero sprite goes away. That is on purpose: the rest of the tutorial uses characters.
@@ -465,7 +465,7 @@ Notice that the map is 44 rows tall while the screen is 50: we reserve the botto
     line of `#`. Walking
     into the wall or off the edge of the map is blocked; the NPC stays put.
     The NPC does not block you yet, so you can walk onto its tile; then only
-    one of the two symbols shows. Blocking entities arrive in Part 5a.
+    one of the two symbols shows. Blocking entities arrive in Part 5.
     This is a complete, playable milestone. The rest of the chapter is a refactor
     that improves how actions are structured without changing anything you see on
     screen.
@@ -546,7 +546,7 @@ class MovementAction(Action):
     When two modules need to import each other, it usually means their responsibilities are mixed up, and it is worth noticing. We accept this one because `Action` and `Engine` really work together: an action cannot perform itself without the engine's state, and the engine cannot act without a concrete action to call.
 
 !!! tip "Action is meant to be subclassed"
-    `Action` is never intended to be instantiated directly: it is a contract that subclasses fulfill. Right now that intent lives only in the docstring. In Part 5a, we will make it a formal, enforceable contract using Python's `abc` module.
+    `Action` is never intended to be instantiated directly: it is a contract that subclasses fulfill. Right now that intent lives only in the docstring. In Part 5, we will make it a formal, enforceable contract using Python's `abc` module.
 
 !!! info "Pattern: Command"
     Each `Action` is an encapsulated *command*: it knows how to execute itself (`perform`). This separates who requests an action (the input handler) from who executes it (the action itself), and lets actions be treated as data (returned from methods, passed around, and handled uniformly by the engine).
@@ -594,7 +594,7 @@ If you did not add the Part 1 turn counter, omit the `self.turn_count += 1` line
 The important refactor is that the old `match` block becomes
 `action.perform(self, self.player)`.
 
-`Engine` no longer imports `MovementAction` or `EscapeAction`: it does not need to know which action type it is dispatching, only that the action knows how to perform itself. When we add new action types (attack, pick up item, descend stairs), we add a new `Action` subclass and do not touch the engine. The method itself will still change for other reasons (recomputing the field of view in Part 4, running enemy turns in Part 5b), but never to teach it about a new action type.
+`Engine` no longer imports `MovementAction` or `EscapeAction`: it does not need to know which action type it is dispatching, only that the action knows how to perform itself. When we add new action types (attack, pick up item, descend stairs), we add a new `Action` subclass and do not touch the engine. The method itself will still change for other reasons (recomputing the field of view in Part 4, running enemy turns in Part 6), but never to teach it about a new action type.
 
 ---
 

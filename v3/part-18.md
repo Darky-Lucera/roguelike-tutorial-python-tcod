@@ -1,4 +1,4 @@
-# Part 12a: Procedural Difficulty
+# Part 18: Procedural Difficulty
 
 ## What You Will Build
 
@@ -9,7 +9,7 @@ By the end of this part, deeper dungeon floors will feel harder in a way the pla
 In this part we will:
 
 - Replace the fixed room and spawn limits with floor-keyed tables
-- Turn the flat weighted spawn table from Part 5a into a depth-aware encounter table
+- Turn the flat weighted spawn table from Part 5 into a depth-aware encounter table
 - Add the ogre, a heavy monster for the deep floors
 - Make both monster variety and item variety scale with dungeon depth
 - Write a reusable generic helper with Python 3.12 type parameter syntax
@@ -22,7 +22,7 @@ This section is for reading; there is nothing to type yet. If you want to start 
 
 ### The problem with flat spawn rates
 
-Right now, every floor draws from the same spawn tables with the same weights. The weighted table from Part 5a Exercise 2 already made some monsters rarer than others, but the weights never change: floor 10 rolls on exactly the same table as floor 1. This makes the game feel flat: depth adds no tension.
+Right now, every floor draws from the same spawn tables with the same weights. The weighted table from Part 5 Exercise 2 already made some monsters rarer than others, but the weights never change: floor 10 rolls on exactly the same table as floor 1. This makes the game feel flat: depth adds no tension.
 
 The fix is an **encounter table**: a mapping from dungeon floor to spawn probabilities. Orcs appear rarely on shallow floors and frequently on deep ones. New items only appear once the player has had time to learn the basics.
 
@@ -33,7 +33,7 @@ The fix is an **encounter table**: a mapping from dungeon floor to spawn probabi
 
 ### Weighted selection, floor by floor
 
-You already used weighted random selection in Part 5a Exercise 2: given a list of `(item, weight)` pairs, `rng.choices` picks an item at random, where higher-weight items are more likely. As a reminder, here is how the item weights from this chapter work on a deep floor. Only the four base items are shown, to keep the example short:
+You already used weighted random selection in Part 5 Exercise 2: given a list of `(item, weight)` pairs, `rng.choices` picks an item at random, where higher-weight items are more likely. As a reminder, here is how the item weights from this chapter work on a deep floor. Only the four base items are shown, to keep the example short:
 
 ```text
 Item              Weight   Cumulative
@@ -58,9 +58,9 @@ What is new in this part is the floor dimension: the weight of each entry now de
 ## Floor-keyed weight tables
 
 !!! info "Where you stand"
-    Two Part 5a exercises built the current spawn system. Exercise 1 added minimum and maximum counts per room, and Exercise 2 replaced the hardcoded monster split with a `monster_chances` table and `rng.choices`. This chapter takes both further: the counts become floor-keyed tables in `config.py`, and the weight tables gain a floor dimension.
+    Two Part 5 exercises built the current spawn system. Exercise 1 added minimum and maximum counts per room, and Exercise 2 replaced the hardcoded monster split with a `monster_chances` table and `rng.choices`. This chapter takes both further: the counts become floor-keyed tables in `config.py`, and the weight tables gain a floor dimension.
 
-    If you skipped those exercises, the diffs below still match your code: Part 8a made the weighted tables part of the main path, and Part 11a's listings already carried the per-room limit parameters. Where a deleted line is something you never added (an exercise item, for example), there is nothing to delete.
+    If you skipped those exercises, the diffs below still match your code: Part 9 made the weighted tables part of the main path, and Part 16's listings already carried the per-room limit parameters. Where a deleted line is something you never added (an exercise item, for example), there is nothing to delete.
 
 A **floor-keyed table** is a list of `(floor, value)` pairs meaning "from this floor onward, the value is this". To find the value for floor N, take the last entry whose floor is less than or equal to N. Entries must be sorted by floor.
 
@@ -79,7 +79,7 @@ The same format works for things that are not weights at all. A table like `[(1,
 
 ## config.py: limits become tables
 
-`MAX_ROOMS` and the four per-room constants from Parts 5a and 8a turn into floor-keyed tables. Update `game/data/config.py`:
+`MAX_ROOMS` and the four per-room constants from Parts 5 and 9 turn into floor-keyed tables. Update `game/data/config.py`:
 
 ```diff
  # Map generation
@@ -140,14 +140,14 @@ ogre = Actor(
     name      = "Ogre",
     ai        = HostileEnemy(),
     fighter   = Fighter(hp=30.0, defense=1.0, strength=6.0),
-    # Part-8b. Exercise 2: Backpack growing scroll
+    # Part-10. Exercise 2: Backpack growing scroll
     inventory = Inventory(capacity=0, max_capacity=0),
     level     = Level(xp_given=100),
 )
 ```
 
-!!! note "`max_capacity` is from Part 8b Exercise 2"
-    `max_capacity` is the parameter the Part 8b backpack-scroll exercise added to `Inventory` (required, no default). If you did that exercise, keep `max_capacity=0`; if you skipped it, remove it and write `inventory = Inventory(capacity=0)`. The same choice applies to every new `Inventory(...)` in this chapter, including the ghoul exercise below.
+!!! note "`max_capacity` is from Part 10 Exercise 2"
+    `max_capacity` is the parameter the Part 10 backpack-scroll exercise added to `Inventory` (required, no default). If you did that exercise, keep `max_capacity=0`; if you skipped it, remove it and write `inventory = Inventory(capacity=0)`. The same choice applies to every new `Inventory(...)` in this chapter, including the ghoul exercise below.
 
 Notice that the ogre itself needs no code in the map generator. A sprite, a color, a template, and (in the next section) one line in the weight table are the whole change. Once this chapter is done, every new monster works the same way.
 
@@ -160,10 +160,10 @@ Notice that the ogre itself needs no code in the map generator. A sprite, a colo
 
 ## factories.py: weights become floor-keyed
 
-The weight tables stay where Part 5a Exercise 2 put them: in `game/entities/factories.py`, right next to the templates they use. The format changes from a flat list to a dict of floor-keyed weights. Update `monster_chances`:
+The weight tables stay where Part 5 Exercise 2 put them: in `game/entities/factories.py`, right next to the templates they use. The format changes from a flat list to a dict of floor-keyed weights. Update `monster_chances`:
 
 ```diff
--# Part-5a. Exercise 2: Weighted monster table
+-# Part-5. Exercise 2: Weighted monster table
 -monster_chances = [
 -    (orc,   25),
 -    (troll, 75),
@@ -182,25 +182,25 @@ And `item_chances`:
 -item_chances = [
 -    (health_potion,    40),
 -    (chest,            60),
--    # Part-8b. Exercise 2: Backpack growing scroll
+-    # Part-10. Exercise 2: Backpack growing scroll
 -    (backpack_scroll,  20),
 -    (confusion_scroll, 15),
 -    (fireball_scroll,  15),
 -    (lightning_scroll, 15),
--    (mapping_scroll,   15),  # Part-9b. Exercise 1: Scroll of mapping
--    (drain_scroll,     15),  # Part-9b. Exercise 2: Drain scroll
--    (teleport_scroll,  15),  # Part-9b. Exercise 3: Teleport scroll
+-    (mapping_scroll,   15),  # Part-12. Exercise 1: Scroll of mapping
+-    (drain_scroll,     15),  # Part-12. Exercise 2: Drain scroll
+-    (teleport_scroll,  15),  # Part-12. Exercise 3: Teleport scroll
 -]
 +# Spawn weights by floor: (floor_minimum, weight), sorted by floor
 +item_chances = {
 +    health_potion:    [(1, 15)],
 +    chest:            [(1, 25)],
 +    confusion_scroll: [(2, 10)],
-+    mapping_scroll:   [(3, 10)],   # Part-9b. Exercise 1: Scroll of mapping
-+    backpack_scroll:  [(3, 10)],   # Part-8b. Exercise 2: Backpack growing scroll
-+    drain_scroll:     [(4, 10)],   # Part-9b. Exercise 2: Drain scroll
++    mapping_scroll:   [(3, 10)],   # Part-12. Exercise 1: Scroll of mapping
++    backpack_scroll:  [(3, 10)],   # Part-10. Exercise 2: Backpack growing scroll
++    drain_scroll:     [(4, 10)],   # Part-12. Exercise 2: Drain scroll
 +    lightning_scroll: [(5, 15)],
-+    teleport_scroll:  [(6, 10)],   # Part-9b. Exercise 3: Teleport scroll
++    teleport_scroll:  [(6, 10)],   # Part-12. Exercise 3: Teleport scroll
 +    fireball_scroll:  [(7, 15)],
 +}
 ```
@@ -208,7 +208,7 @@ And `item_chances`:
 Floor 1 now offers only potions and chests. New scrolls then arrive about one floor at a time, weakest and most general first: crowd control from floor 2, utility from floor 3, the first attack scroll on floor 4, and the Fireball saved for floor 7. Some weights change too (the chest drops from 60 to 25, the potion from 40 to 15). Scrolls join the pool floor by floor, so the early-game entries no longer need to fill most of the table. The potion has one more reason to be rare: it heals half of the player's maximum HP, so if potions were common, taking damage would not matter.
 
 !!! info "Items from earlier exercises"
-    The backpack scroll comes from Part 8b Exercise 2, and the mapping, drain and teleport scrolls from Part 9b Exercises 1-3. If you skipped any of them, omit that line: the table works with any subset of entries.
+    The backpack scroll comes from Part 10 Exercise 2, and the mapping, drain and teleport scrolls from Part 12 Exercises 1-3. If you skipped any of them, omit that line: the table works with any subset of entries.
 
 !!! question "Why not put the weight tables in `config.py`?"
     They cannot move there. The tables need the templates, and `factories.py` already imports `config.py`, so an import in the other direction would create a circular import.
@@ -331,7 +331,7 @@ The min/max parameters are gone: counts now come from the config tables, scaled 
 
 ## generate_dungeon() loses five parameters
 
-`generate_dungeon` no longer needs the room limit or the per-room limits as parameters. Note what does *not* change: `current_floor` has arrived here since Part 11a (the up stairs need it), the first room still spawns nothing (your starting room stays safe), and the stairs placement at the end is untouched.
+`generate_dungeon` no longer needs the room limit or the per-room limits as parameters. Note what does *not* change: `current_floor` has arrived here since Part 16 (the up stairs need it), the first room still spawns nothing (your starting room stays safe), and the stairs placement at the end is untouched.
 
 ```diff
  def generate_dungeon(
@@ -445,7 +445,7 @@ Remove the five limits from `game/game_world.py`:
          self.floors.append(self.engine.game_map)
 ```
 
-The other arguments keep their values; only their `=` signs move to the new, shorter column. The `self.floors.append(...)` line stays exactly where it is: floor persistence from Part 11a is not affected by any of this.
+The other arguments keep their values; only their `=` signs move to the new, shorter column. The `self.floors.append(...)` line stays exactly where it is: floor persistence from Part 16 is not affected by any of this.
 
 Finally, remove the five arguments from `new_game()` in `game/setup_game.py`, and realign the rest in the same way:
 
@@ -472,7 +472,7 @@ Finally, remove the five arguments from `new_game()` in `game/setup_game.py`, an
 ```
 
 !!! info "Old saves keep working this time"
-    Part 11b warned that adding the Level component broke old save files. This chapter makes the opposite kind of change, and it is harmless. Pickle restores whatever attributes the saved object had, so an old `GameWorld` loads with `max_rooms` and the other four limits still attached. The new code never reads them.
+    Part 17 warned that adding the Level component broke old save files. This chapter makes the opposite kind of change, and it is harmless. Pickle restores whatever attributes the saved object had, so an old `GameWorld` loads with `max_rooms` and the other four limits still attached. The new code never reads them.
 
     As a general rule: *adding* required state breaks old saves, *removing* reads does not.
 
@@ -537,7 +537,7 @@ Spawn rates now scale with dungeon depth. Key additions:
 
 - `game/entities/factories.py`: owns the spawn data (templates and their floor-keyed weights)
 - `game/map/map_generator.py`: owns the selection algorithm and entity placement
-- `GameWorld`: passes `current_floor` into generation (since Part 11a); room and spawn limits no longer travel through it
+- `GameWorld`: passes `current_floor` into generation (since Part 16); room and spawn limits no longer travel through it
 - Adding new floor-scaled content means editing data tables, not changing signatures
 
 **File structure**:
@@ -592,7 +592,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
 !!! warning "Exercises 2 to 4 break old save files"
     Unlike the main part of this chapter, Exercises 2, 3 and 4 *add* attributes: `lifesteal` and `regeneration` on `Fighter`, `previous_ai` on `CowardEnemy`, and `target_position` and `home` on `HostileEnemy`. The actors in an older save file, the player included, do not have them. The save still loads, but the game crashes with an `AttributeError` as soon as the code reads one of them, usually on the first turn or the first attack.
 
-    Delete `savegames/savegame.sav` after each of these exercises, as in Part 11b. For the new `Fighter` fields, a `__getattr__` fallback that returns `0.0` (Part 10b Exercise 1) is another fix.
+    Delete `savegames/savegame.sav` after each of these exercises, as in Part 17. For the new `Fighter` fields, a `__getattr__` fallback that returns `0.0` (Part 14 Exercise 1) is another fix.
 
 1. **Stairs guardian**:
 
@@ -615,7 +615,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
             free: list[tuple[int, int]],
             stair_pos: tuple[int, int],
         ) -> None:
-            # Part-12a. Exercise 1: Stairs guardian
+            # Part-18. Exercise 1: Stairs guardian
             if stair_pos in free:
                 free.remove(stair_pos)
 
@@ -665,10 +665,10 @@ The next parts assume you did these exercises. Try each one on your own first. I
 
         ```diff
          MessageLog.add_message(f"{attack_msg} for {damage:.1f} hit points.", attack_color)
-        +target_hp = target.fighter.hp  # Part-12a. Exercise 2: New monster: Ghoul
+        +target_hp = target.fighter.hp  # Part-18. Exercise 2: New monster: Ghoul
          target.fighter.take_damage(damage, attacker=self.entity)
         +
-        +# Part-12a. Exercise 2: New monster: Ghoul
+        +# Part-18. Exercise 2: New monster: Ghoul
         +if self.lifesteal > 0:
         +    drained_life = min(damage, target_hp) * self.lifesteal
         +    self.heal(drained_life)
@@ -691,7 +691,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
         In `game/entities/factories.py`, below `troll`:
 
         ```python
-        # Part-12a. Exercise 2: New monster: Ghoul
+        # Part-18. Exercise 2: New monster: Ghoul
         ghoul = Actor(
             char      = sprites.GHOUL,
             color     = colors.GHOUL,
@@ -711,7 +711,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
              orc:   [(1, 10), (3, 20), (5, 40), (7, 60), (9, 80)],
         -    ogre:  [(6,  5), (8, 15), (9, 30)],
         +    ogre:  [(7,  15), (9,  30)],
-        +    ghoul: [(6,  5), (8, 15), (9, 30)],  # Part-12a. Exercise 2: New monster: Ghoul
+        +    ghoul: [(6,  5), (8, 15), (9, 30)],  # Part-18. Exercise 2: New monster: Ghoul
          }
         ```
 
@@ -723,7 +723,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
 
 3. **The regenerating troll**:
 
-    This builds on the flee behavior from Part 6 Exercise 3. If you skipped it, add `CowardEnemy` and `flee_threshold` first, or skip this exercise.
+    This builds on the flee behavior from Part 7 Exercise 3. If you skipped it, add `CowardEnemy` and `flee_threshold` first, or skip this exercise.
 
     In fantasy games, the troll's best-known power is regeneration. Folklore trolls did not have it: Dungeons & Dragons took the idea from Poul Anderson's 1961 novel *Three Hearts and Three Lions*, and many games copied it from there.
 
@@ -739,7 +739,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
         `Fighter` (`game/entities/components/fighter.py`): add `regeneration: float = 0.0`, store it, and add a method:
 
         ```python
-        # Part-12a. Exercise 3: The regenerating troll
+        # Part-18. Exercise 3: The regenerating troll
         def regenerate(self) -> None:
             self.heal(self.regeneration)
         ```
@@ -747,14 +747,14 @@ The next parts assume you did these exercises. Try each one on your own first. I
         Give the troll the trait in `game/entities/factories.py`:
 
         ```diff
-             # Part-6. Exercise 3: Flee behavior
+             # Part-7. Exercise 3: Flee behavior
         -    fighter   = Fighter(hp=12.0, defense=0.0, strength=3.0, flee_threshold=0.3),
         +    fighter   = Fighter(
         +        hp             = 12.0,
         +        defense        = 0.0,
         +        strength       = 3.0,
         +        flee_threshold = 0.3,
-        +        regeneration   = 1.0,  # Part-12a. Exercise 3: The regenerating troll
+        +        regeneration   = 1.0,  # Part-18. Exercise 3: The regenerating troll
         +    ),
         ```
 
@@ -763,10 +763,10 @@ The next parts assume you did these exercises. Try each one on your own first. I
         ```diff
          for actor in list(self.game_map.actors):
              if actor.ai:
-        +        last_position = (actor.x, actor.y)  # Part-12a. Exercise 3: The regenerating troll
+        +        last_position = (actor.x, actor.y)  # Part-18. Exercise 3: The regenerating troll
                  actor.ai.perform(self, actor)
         +
-        +        # Part-12a. Exercise 3: The regenerating troll
+        +        # Part-18. Exercise 3: The regenerating troll
         +        if actor.fighter.regeneration and actor.is_alive:
         +            moved    = (actor.x, actor.y) != last_position
         +            distance = max(abs(actor.x - self.player.x), abs(actor.y - self.player.y))
@@ -777,7 +777,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
         Finally, make `CowardEnemy` (`game/entities/components/ai.py`) reversible. `HostileEnemy.perform` passes itself as the AI to return to:
 
         ```diff
-             # Part-6. Exercise 3: Flee behavior
+             # Part-7. Exercise 3: Flee behavior
              if entity.fighter.should_flee():
         -        entity.ai = CowardEnemy()
         +        entity.ai = CowardEnemy(previous_ai=self)
@@ -787,7 +787,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
         `CowardEnemy` stores it. Only a `HostileEnemy` creates a `CowardEnemy`, so unlike in `ConfusedEnemy`, `previous_ai` is never `None`:
 
         ```python
-        # Part-12a. Exercise 3: The regenerating troll
+        # Part-18. Exercise 3: The regenerating troll
         def __init__(self, previous_ai: BaseAI) -> None:
             super().__init__()
             self.previous_ai = previous_ai
@@ -797,7 +797,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
 
         ```diff
          def perform(self, engine: Engine, entity: Actor) -> None:
-        +    # Part-12a. Exercise 3: The regenerating troll
+        +    # Part-18. Exercise 3: The regenerating troll
         +    fighter  = entity.fighter
         +    adjacent = max(
         +                abs(entity.x - engine.player.x),
@@ -820,7 +820,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
 
 4. **Monsters that remember**:
 
-    Back in Part 5b, the first thing `HostileEnemy.perform` does is give up:
+    Back in Part 6, the first thing `HostileEnemy.perform` does is give up:
 
     ```python
     if not engine.game_map.visible[entity.x, entity.y]:
@@ -837,7 +837,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
 
     - If you completed the **Stairs guardian** (Exercise 1), that is exactly the monster that wants this: right after spawning the guardian, set the placed copy's `ai.home` to its tile.
 
-    If you added the flee behavior (Part 6, Exercise 3), keep its `should_flee` check inside the in-sight branch: a monster cannot decide to flee from a player it cannot see.
+    If you added the flee behavior (Part 7, Exercise 3), keep its `should_flee` check inside the in-sight branch: a monster cannot decide to flee from a player it cannot see.
 
     ??? note "Reference implementation"
         `HostileEnemy` in `game/entities/components/ai.py`. The monster no longer waits when it loses sight of you, so update the class docstring first:
@@ -851,21 +851,21 @@ The next parts assume you did these exercises. Try each one on your own first. I
         Then add `__init__` and replace `perform`:
 
         ```python
-        # Part-12a. Exercise 4: Monsters that remember
+        # Part-18. Exercise 4: Monsters that remember
         def __init__(self) -> None:
             super().__init__()
             self.target_position: tuple[int, int] | None = None
             self.home: tuple[int, int] | None = None   # set only on monsters that guard a spot
 
         def perform(self, engine: Engine, entity: Actor) -> None:
-            # Part-12a. Exercise 4: Monsters that remember
+            # Part-18. Exercise 4: Monsters that remember
             target = engine.player
 
             if engine.game_map.visible[entity.x, entity.y]:
                 # In sight: remember where the player is, then engage
                 self.target_position = (target.x, target.y)
 
-                # Part-6. Exercise 3: Flee behavior
+                # Part-7. Exercise 3: Flee behavior
                 if entity.fighter.should_flee():
                     entity.ai = CowardEnemy(previous_ai=self)
                     entity.ai.entity = entity
@@ -905,7 +905,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
                 ).perform(engine, entity)
         ```
 
-        The `# Part-6. Exercise 3: Flee behavior` block above belongs here only if you completed that exercise; omit it otherwise. `CowardEnemy(previous_ai=self)` needs the reversible `CowardEnemy` from Exercise 3; if you did not do Exercise 3, write `CowardEnemy()` instead.
+        The `# Part-7. Exercise 3: Flee behavior` block above belongs here only if you completed that exercise; omit it otherwise. `CowardEnemy(previous_ai=self)` needs the reversible `CowardEnemy` from Exercise 3; if you did not do Exercise 3, write `CowardEnemy()` instead.
 
         Then in `place_stairs_guardian()` (`game/map/map_generator.py`), give the guardian from Exercise 1 a `home`. This only applies if you did Exercise 1: the `guardian` and `guardian_pos` variables come from its code, and the diff below replaces its `guardian.spawn(...)` line. It also needs `Actor` and `HostileEnemy` imported in `map_generator.py` (`from game.entities.entity import Actor`, `from game.entities.components.ai import HostileEnemy`):
 
@@ -913,7 +913,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
          guardian = max(monsters_available, key=lambda monster: monster.level.xp_given)
         -guardian.spawn(dungeon, *guardian_pos)
         +
-        +# Part-12a. Exercise 4: Monsters that remember
+        +# Part-18. Exercise 4: Monsters that remember
         +# guardian is a shared template from factories.py: changing it would affect
         +# every monster of this type spawned later, so set home on the clone instead
         +guardian_clone = guardian.spawn(dungeon, *guardian_pos)

@@ -1,4 +1,4 @@
-# Part 12d: A Camera for Bigger Maps
+# Part 21: A Camera for Bigger Maps
 
 Every floor of our dungeon has the same size: exactly the part of the window above the panel. In this part we remove that limit. The first floors become small, the deep ones grow larger than the window, and a camera follows the player through them.
 
@@ -68,7 +68,7 @@ Moria (1983) made its levels several screens wide. Its successor Angband shows o
 ## Try to break it
 
 !!! info "Where you stand"
-    This part starts from the end of Part 12c. Some listings show lines from earlier exercises (marked with comments like `# Part-4. Exercise 1`). If you skipped an exercise, skip its lines too.
+    This part starts from the end of Part 20. Some listings show lines from earlier exercises (marked with comments like `# Part-4. Exercise 1`). If you skipped an exercise, skip its lines too.
 
 Before we remove a limit, let us see it. In `game/data/config.py`, make the map wider than the window:
 
@@ -156,7 +156,7 @@ Drawing a frame now has three steps:
 
 ### Not in the save file
 
-Part 10b saves the game with pickle, and pickle saves every attribute of the engine, also this console. After compression it is small, so size is not the problem. The problem is that it is a copy of what the next frame draws again anyway, and data that the game can rebuild does not belong in a save file.
+Part 14 saves the game with pickle, and pickle saves every attribute of the engine, also this console. After compression it is small, so size is not the problem. The problem is that it is a copy of what the next frame draws again anyway, and data that the game can rebuild does not belong in a save file.
 
 `__getstate__()` decides what pickle saves. Add it after `world_console()`:
 
@@ -356,7 +356,7 @@ Now we can repeat the experiment. Make both sides of the map larger than the vie
 
 One thing is broken. Walk until the view has moved, and put the mouse over a monster: the panel does not show its name. Put the mouse on other tiles, and sometimes a name appears where there is nobody.
 
-The reason is one line from Part 7. The `MouseMotion` case in `GameState.handle_events()` stores the position of the mouse on the *screen*, and everything that reads `mouse_location` uses it as a position on the *map*. They used to be the same numbers.
+The reason is one line from Part 8. The `MouseMotion` case in `GameState.handle_events()` stores the position of the mouse on the *screen*, and everything that reads `mouse_location` uses it as a position on the *map*. They used to be the same numbers.
 
 There is a second problem. The map now has a row 46, and row 46 of the screen is part of the panel. With the mouse over the panel, the game can name a monster that you are not pointing at.
 
@@ -491,7 +491,7 @@ To avoid it, update the camera before placing the cursor, in `SelectIndexState._
          engine.mouse_location = player.x, player.y
 ```
 
-!!! note "If you did Part 9b Exercise 3"
+!!! note "If you did Part 12 Exercise 3"
     The teleport scroll can send you to any tile you have explored. With these limits, you can only choose a tile that is in the view. Exercise 2 of this part removes the limit.
 
 !!! tip "Run it now"
@@ -505,7 +505,7 @@ To avoid it, update the camera before placing the cursor, in `SelectIndexState._
 
 A large map is not better by itself. On floor 1, with six rooms, 120x66 tiles means long corridors with nothing in them. We prefer a dungeon that starts small and grows a little on each floor, so that the player can feel the depth.
 
-We could write a table with nine sizes, like the tables of Part 12a. But these sizes follow a rule, so we write the rule: the size of the first floor, and how much each floor grows. In `game/data/config.py`:
+We could write a table with nine sizes, like the tables of Part 18. But these sizes follow a rule, so we write the rule: the size of the first floor, and how much each floor grows. In `game/data/config.py`:
 
 ```diff
  # Map generation
@@ -833,7 +833,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
              "the view and the HUD panel must fit on the screen"
          )
 
-        +# Part-12d. Exercise 1: Scroll margins
+        +# Part-21. Exercise 1: Scroll margins
         +SCROLL_MARGIN = 10  # at least FOV_RADIUS, so that everything the player sees is on screen
         +
          # Map generation
@@ -846,7 +846,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
         ```diff
          from __future__ import annotations
 
-        +from game.data import config  # Part-12d. Exercise 1: Scroll margins
+        +from game.data import config  # Part-21. Exercise 1: Scroll margins
         +
 
          def _view_start(target: int, view_size: int, map_size: int) -> int:
@@ -857,7 +857,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
         ```diff
         -def _view_start(target: int, view_size: int, map_size: int) -> int:
         -    """Where the view starts on one axis, with the target in the center."""
-        +# Part-12d. Exercise 1: Scroll margins
+        +# Part-21. Exercise 1: Scroll margins
         +def _view_start(old_start: int, target: int, view_size: int, map_size: int) -> int:
         +    """Where the view starts on one axis. It moves only if the target enters a margin."""
              if map_size < view_size:
@@ -895,7 +895,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
 
 2. **Look mode**:
 
-    A floor can now be larger than the screen, so the player cannot see all of it at once, not even after reading a mapping scroll (Part 9b Exercise 1). Add a command, on the `X` key, that moves a cursor over the whole map without moving the player and without using a turn. When the cursor comes to the border, the view follows it. `Esc` returns to the player.
+    A floor can now be larger than the screen, so the player cannot see all of it at once, not even after reading a mapping scroll (Part 12 Exercise 1). Add a command, on the `X` key, that moves a cursor over the whole map without moving the player and without using a turn. When the cursor comes to the border, the view follows it. `Esc` returns to the player.
 
     `SelectIndexState` already does most of the work. Change it so that the view follows the cursor, and the teleport scroll can also reach the whole map again.
 
@@ -906,13 +906,13 @@ The next parts assume you did these exercises. Try each one on your own first. I
 
         ```diff
          STAIRS    = Command([tcod.event.KeySym.RETURN, tcod.event.KeySym.KP_ENTER], "Take the stairs")
-        +LOOK      = Command([tcod.event.KeySym.X],      "Look around")  # Part-12d. Exercise 2: Look mode
+        +LOOK      = Command([tcod.event.KeySym.X],      "Look around")  # Part-21. Exercise 2: Look mode
          HELP      = Command([tcod.event.KeySym.F1],     "Show this help")
         ```
 
         ```diff
         -    "Actions":     [PICKUP, INVENTORY, DROP, STAIRS, HELP, MAIN_MENU],
-        +    "Actions":     [PICKUP, INVENTORY, DROP, STAIRS, LOOK, HELP, MAIN_MENU],  # Part-12d. Exercise 2: Look mode
+        +    "Actions":     [PICKUP, INVENTORY, DROP, STAIRS, LOOK, HELP, MAIN_MENU],  # Part-21. Exercise 2: Look mode
         ```
 
         In `game/game_states.py`, `GameState` gets a method that decides what the camera follows, so that a state can change it:
@@ -920,12 +920,12 @@ The next parts assume you did these exercises. Try each one on your own first. I
         ```diff
              def on_render(self, console: tcod.console.Console) -> None:
         -        self.engine.update_camera()
-        +        self.update_camera()  # Part-12d. Exercise 2: Look mode
+        +        self.update_camera()  # Part-21. Exercise 2: Look mode
                  camera   = self.engine.camera
         ```
 
         ```diff
-        +    # Part-12d. Exercise 2: Look mode
+        +    # Part-21. Exercise 2: Look mode
         +    def update_camera(self) -> None:
         +        self.engine.update_camera()
         +
@@ -939,7 +939,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
                  engine.update_camera()
                  engine.mouse_location = player.x, player.y
 
-        +    # Part-12d. Exercise 2: Look mode
+        +    # Part-21. Exercise 2: Look mode
         +    def update_camera(self) -> None:
         +        """Do nothing: here the view follows the cursor, not the player."""
         +
@@ -963,7 +963,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
         -            max_y  = min(game_map.height, camera.y + camera.height) - 1
         -            x = max(min_x, min(x + dx * modifier, max_x))
         -            y = max(min_y, min(y + dy * modifier, max_y))
-        +            # Part-12d. Exercise 2: Look mode
+        +            # Part-21. Exercise 2: Look mode
         +            x = max(0, min(x + dx * modifier, game_map.width  - 1))
         +            y = max(0, min(y + dy * modifier, game_map.height - 1))
                      self.engine.mouse_location = x, y
@@ -975,7 +975,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
         The new state only has to ignore the selection. Add it after `SelectIndexState`:
 
         ```python
-        # Part-12d. Exercise 2: Look mode
+        # Part-21. Exercise 2: Look mode
         class LookState(SelectIndexState):
             """Moves the view over the map while the player stays in place."""
 
@@ -989,7 +989,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
                  if key in keys.STAIRS:
                      return TakeStairsAction()
 
-        +        # Part-12d. Exercise 2: Look mode
+        +        # Part-21. Exercise 2: Look mode
         +        if key in keys.LOOK:
         +            return LookState(self.engine)
         +

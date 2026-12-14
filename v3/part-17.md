@@ -1,10 +1,10 @@
-# Part 11b: Experience
+# Part 17: Experience
 
-In **Part 11a** the dungeon got deeper: stairs lead to new floors, and every floor stays as the player left it. This part makes the player grow stronger on the way down.
+In **Part 16** the dungeon got deeper: stairs lead to new floors, and every floor stays as the player left it. This part makes the player grow stronger on the way down.
 
 ## What You Will Build
 
-By the end of Part 11b, the player gains experience from defeating enemies. When the XP bar fills, a level-up screen appears and the player chooses a bonus: more HP, more attack, or more defense. Each level-up also heals the player to full HP.
+By the end of Part 17, the player gains experience from defeating enemies. When the XP bar fills, a level-up screen appears and the player chooses a bonus: more HP, more attack, or more defense. Each level-up also heals the player to full HP.
 
 ## Learning goals
 
@@ -91,7 +91,7 @@ keeping `attack` and `defense` as properties. Level-ups can then modify the stor
 directly, while the existing combat code continues to use the same public attributes.
 
 !!! info "base_strength and base_defense"
-    The new names also make room for equipment bonuses in Part 13a. Both values are
+    The new names also make room for equipment bonuses in Part 23. Both values are
     stored as `float` so equipment can apply multipliers (for example,
     `base_defense *= 1.1`) without losing precision. Keeping `attack` and `defense` as
     properties means later changes will not require edits at every combat call site.
@@ -237,7 +237,7 @@ Update `game/entities/factories.py`: update the imports, pass `strength=` instea
 
  troll = Actor(
      ...
-     # Part-6. Exercise 3: Flee behavior
+     # Part-7. Exercise 3: Flee behavior
 -    fighter   = Fighter(hp=12.0, defense=0.0, attack=3.0, flee_threshold=0.3),
 +    fighter   = Fighter(hp=12.0, defense=0.0, strength=3.0, flee_threshold=0.3),
      inventory = Inventory(capacity=0, max_capacity=0),
@@ -245,7 +245,7 @@ Update `game/entities/factories.py`: update the imports, pass `strength=` instea
  )
 ```
 
-If you skipped Part 6 Exercise 3, your `troll` has no `flee_threshold`; only `attack=3.0` becomes `strength=3.0`.
+If you skipped Part 7 Exercise 3, your `troll` has no `flee_threshold`; only `attack=3.0` becomes `strength=3.0`.
 
 The player passes `level_up_base=config.DEFAULT_LEVEL_UP_BASE` and leaves `xp_given` at 0 (the player does not award XP to anything). Enemies pass only `xp_given` and use the default thresholds (which never matter, because nothing calls `add_xp` on them). `Level.__init__` already defaults to `config.DEFAULT_LEVEL_UP_BASE`, so passing it for the player is redundant; we keep it so that each entity's settings are visible and easy to search for.
 
@@ -274,7 +274,7 @@ Update `Actor.__init__` in `game/entities/entity.py` to accept and wire up the `
 ```
 
 !!! warning "Save file compatibility"
-    Adding `level` to `Actor` changes the structure of the pickled objects. A save file from Part 11a still loads, but the saved actors have no `level`, so the game crashes as soon as it needs one: at the first kill and, once the HUD shows the XP bar at the end of this part, as soon as it draws the screen.
+    Adding `level` to `Actor` changes the structure of the pickled objects. A save file from Part 16 still loads, but the saved actors have no `level`, so the game crashes as soon as it needs one: at the first kill and, once the HUD shows the XP bar at the end of this part, as soon as it draws the screen.
 
     Delete `savegames/savegame.sav` before testing this part.
 
@@ -343,7 +343,7 @@ Update the spell damage in `game/entities/components/consumable.py` too. The pla
 +        target.fighter.take_damage(amount_drained, attacker=consumer)
 ```
 
-`DrainConsumable` comes from Part 9b Exercise 2; if you skipped that exercise, ignore its lines.
+`DrainConsumable` comes from Part 12 Exercise 2; if you skipped that exercise, ignore its lines.
 
 Add the color for the XP message to `game/data/colors.py`:
 
@@ -382,7 +382,7 @@ Only enemies award XP, and only the player earns it. `attacker.ai is None` is th
 `die()` only adds the XP. The level-up screen appears later, after the enemy turns; we add that check in the LevelUpState section.
 
 !!! tip "Run it now"
-    If you run the game now with `uv run main.py` (or `python main.py`), you can check that nothing broke: the game plays as in Part 11a. Kill a few enemies (six orcs are enough to pass 300 XP) and "You feel your experience grow!" appears in the message log, right after the death message. Nothing else happens yet: the level-up screen and the XP bar come later in this part.
+    If you run the game now with `uv run main.py` (or `python main.py`), you can check that nothing broke: the game plays as in Part 16. Kill a few enemies (six orcs are enough to pass 300 XP) and "You feel your experience grow!" appears in the message log, right after the death message. Nothing else happens yet: the level-up screen and the XP bar come later in this part.
 
     Running the game after changing a class that every actor uses is a good habit: if something broke, you know it was one of the last few changes.
 
@@ -409,7 +409,7 @@ LEVEL_UP_MENU_KEY      = BLACK
 
 ### on_render
 
-Add `LevelUpState` at the end of `game/game_states.py`. The modal dims the scene behind it, draws a drop shadow, and centers itself, all with the tools built in earlier parts (`// 2` dimming and `_draw_panel` from Part 7). Each stat option gets its own colored row with the key badge, stat name, bonus, and current value separated into columns. When finished, it looks like this:
+Add `LevelUpState` at the end of `game/game_states.py`. The modal dims the scene behind it, draws a drop shadow, and centers itself, all with the tools built in earlier parts (`// 2` dimming and `_draw_panel` from Part 8). Each stat option gets its own colored row with the key badge, stat name, bonus, and current value separated into columns. When finished, it looks like this:
 
 ![Level Up](images/window_level_up.png)
 
@@ -544,7 +544,7 @@ Last, draw one row per option. Every row uses the same four columns, at fixed of
             )
 ```
 
-The dimming and the drop shadow come straight from Part 7: `// 2` halves every color channel of the frame already rendered, and `_draw_panel` draws the shadow, fill, and frame in one call. The key badges (`[ a ]`, dark text over the accent color) match the style of the inventory rows from Part 8b, so every selectable option in the game now looks the same.
+The dimming and the drop shadow come straight from Part 8: `// 2` halves every color channel of the frame already rendered, and `_draw_panel` draws the shadow, fill, and frame in one call. The key badges (`[ a ]`, dark text over the accent color) match the style of the inventory rows from Part 10, so every selectable option in the game now looks the same.
 
 ### event_keydown
 
@@ -596,7 +596,7 @@ This point in `handle_events()` comes after `handle_enemy_turns()`, so the enemi
 
 ## Show XP in the HUD
 
-Part 11a left row `46`, under the HP bar, free for this. Add `render_xp_bar` to `game/hud.py`, under `render_bar`. This basic version draws the bar background, fills it proportionally, and centers the XP text. Exercise 1 later replaces it with the full color gradient and the embedded level number:
+Part 16 left row `46`, under the HP bar, free for this. Add `render_xp_bar` to `game/hud.py`, under `render_bar`. This basic version draws the bar background, fills it proportionally, and centers the XP text. Exercise 1 later replaces it with the full color gradient and the embedded level number:
 
 ```python
 def render_xp_bar(
@@ -665,7 +665,7 @@ Floor: 1             $ 0
 
 ---
 
-## Testing Part 11b
+## Testing Part 17
 
 Run the game with `uv run main.py` (or `python main.py`):
 
@@ -677,7 +677,7 @@ Run the game with `uv run main.py` (or `python main.py`):
 - [ ] Any other key shows "Invalid entry." and keeps the modal open
 - [ ] The player's level and XP persist across floor transitions
 
-If you can level up and see the new values, Part 11b is complete.
+If you can level up and see the new values, Part 17 is complete.
 
 ---
 
@@ -754,13 +754,13 @@ game/
 The next parts assume you did these exercises. Try each one on your own first. If one is too hard for now, do not let it stop you: where a reference solution is given, read it and type it in, and when a later part builds on an exercise, it points out the code that comes from it.
 
 !!! note "pylint and long files"
-    With these exercises and the earlier ones, `game/game_states.py` passes 1,000 lines, and pylint reports `C0302 too-many-lines`. Add `# pylint: disable=too-many-lines` as the first line of the file. Part 13b explains [why we accept the length](part-24.md#a-file-past-1000-lines).
+    With these exercises and the earlier ones, `game/game_states.py` passes 1,000 lines, and pylint reports `C0302 too-many-lines`. Add `# pylint: disable=too-many-lines` as the first line of the file. Part 24 explains [why we accept the length](part-24.md#a-file-past-1000-lines).
 
 1. **XP display**:
 
     The HUD already renders an XP bar via `render_xp_bar` (added in the main tutorial). Extend it with the full color gradient and the level number embedded on the left.
 
-    `XP_LEVEL_WIDTH = 4` is already defined in `game/data/config.py` (added in Part 10a). `hud.py` reads it as `config.XP_LEVEL_WIDTH`.
+    `XP_LEVEL_WIDTH = 4` is already defined in `game/data/config.py` (added in Part 13). `hud.py` reads it as `config.XP_LEVEL_WIDTH`.
 
     Add `current_level` to the `render_xp_bar` parameters and pass `self.player.level.current_level` from `Engine.render()`.
 
@@ -791,7 +791,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
         Colors at the end of `game/data/colors.py`. They must come after `LEVEL_UP`, because the last tier reuses it:
 
         ```python
-        # Part-11b. Exercise 1: XP display
+        # Part-17. Exercise 1: XP display
         XP_BAR_LOW_FILLED  = Color(0x70, 0x30, 0xC8)
         XP_BAR_LOW_EMPTY   = Color(0x30, 0x10, 0x54)
         XP_BAR_MID_FILLED  = Color(0x20, 0x60, 0xC0)
@@ -800,7 +800,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
         XP_BAR_HIGH_EMPTY  = Color(0x58, 0x48, 0x08)
         ```
 
-        Replace `render_xp_bar` in `game/hud.py`. Both texts go through `_print_bar_text` from Part 11a, which switches to dark text over a light fill. Without it, the yellow level number would disappear once the bar itself turns yellow:
+        Replace `render_xp_bar` in `game/hud.py`. Both texts go through `_print_bar_text` from Part 16, which switches to dark text over a light fill. Without it, the yellow level number would disappear once the bar itself turns yellow:
 
         ```python
         def render_xp_bar(
@@ -811,7 +811,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
             total_width: int      = config.BAR_WIDTH,
             y: int                = config.HUD_Y + 2,
         ) -> None:
-            # Part-11b. Exercise 1: XP display
+            # Part-17. Exercise 1: XP display
             xp_ratio  = min(1.0, float(current_xp) / xp_to_next_level)
             bar_width = int(xp_ratio * total_width)
             if xp_ratio < 0.33:
@@ -885,7 +885,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
 
     Reward the player for exploring each floor, scaled by depth so the reward stays relevant at every level. There are two sources, and the design is in how they balance:
 
-    - **Milestones** at 25%, 50%, 75% and 100% of a floor revealed. Make the payoff *escalate* (later milestones worth more) and *scale with the current floor*, so deep, thorough exploration pays best. Track which milestones a floor has already paid, and store that on the **map**, not the engine: floors now persist (Part 11a made them so), and a return visit must not award them again.
+    - **Milestones** at 25%, 50%, 75% and 100% of a floor revealed. Make the payoff *escalate* (later milestones worth more) and *scale with the current floor*, so deep, thorough exploration pays best. Track which milestones a floor has already paid, and store that on the **map**, not the engine: floors now persist (Part 16 made them so), and a return visit must not award them again.
     - A **descent** reward when the player takes the down stairs, scaled by the floor being left. Guard it the same way, so walking up and down one staircase cannot farm XP.
 
     Aim for exploration being clearly worth more than rushing. With the numbers below, exploration alone gives double the descent reward at every depth, and fully exploring a floor before descending gives triple the XP of descending immediately.
@@ -898,7 +898,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
         Constants in `game/data/config.py`:
 
         ```python
-        # Part-11b. Exercise 2: XP from exploration
+        # Part-17. Exercise 2: XP from exploration
         EXPLORATION_MILESTONES = (0.25, 0.50, 0.75, 1.00)
         EXPLORATION_MESSAGES = (
             "You have explored 25% of this floor. You gain {xp} XP.",
@@ -911,10 +911,10 @@ The next parts assume you did these exercises. Try each one on your own first. I
         DESCENT_XP_PER_FLOOR = 50
         ```
 
-        Per-floor state at the end of `GameMap.__init__` (`game/map/game_map.py`). `seen` records every tile the player has had in view; unlike `explored`, it only grows, whatever the fading memory does. Tiles shown by the scroll of mapping (Part 9b Exercise 1) do not count: the reward is for going there, not for reading the map. The tile count is filled in later, once the map is dug:
+        Per-floor state at the end of `GameMap.__init__` (`game/map/game_map.py`). `seen` records every tile the player has had in view; unlike `explored`, it only grows, whatever the fading memory does. Tiles shown by the scroll of mapping (Part 12 Exercise 1) do not count: the reward is for going there, not for reading the map. The tile count is filled in later, once the map is dug:
 
         ```python
-                # Part-11b. Exercise 2: XP from exploration
+                # Part-17. Exercise 2: XP from exploration
                 self.seen = np.full((width, height), fill_value=False, order="F")
                 self.explorable_tiles: int = 0
                 self.exploration_milestones = [False, False, False, False]
@@ -924,14 +924,14 @@ The next parts assume you did these exercises. Try each one on your own first. I
         At the end of `generate_dungeon`, after all tiles are placed, right before `return dungeon`:
 
         ```python
-            # Part-11b. Exercise 2: XP from exploration
+            # Part-17. Exercise 2: XP from exploration
             dungeon.explorable_tiles = int(dungeon.tiles["walkable"].sum())
         ```
 
         Award the milestones in `Engine` (`game/engine.py`), called after each FOV update. The escalating, depth-scaled payoff is `(EXPLORATION_XP_BASE + index * EXPLORATION_XP_TIER) * current_floor`, and the per-floor `exploration_milestones` flags stop a milestone paying twice. The messages use `colors`, which `engine.py` does not import yet; add it to the `from game.data import config` line:
 
         ```python
-            # Part-11b. Exercise 2: XP from exploration
+            # Part-17. Exercise 2: XP from exploration
             def award_exploration_xp(self) -> None:
                 game_map = self.game_map
                 if game_map.explorable_tiles == 0:
@@ -961,7 +961,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
         `award_exploration_xp` does nothing until it is called. At the end of `Engine.update_fov()`, add the tiles in view to `seen` and check the milestones, so they are checked every time the player's view refreshes:
 
         ```python
-                # Part-11b. Exercise 2: XP from exploration
+                # Part-17. Exercise 2: XP from exploration
                 self.game_map.seen |= self.game_map.visible
                 self.award_exploration_xp()
         ```
@@ -970,7 +970,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
 
         ```diff
                  if stairs.direction == StairsDirection.DOWN:
-        +            # Part-11b. Exercise 2: XP from exploration
+        +            # Part-17. Exercise 2: XP from exploration
         +            if not engine.game_map.descent_xp_awarded:
         +                xp_reward = config.DESCENT_XP_PER_FLOOR * engine.game_world.current_floor
         +                entity.level.add_xp(xp_reward)
