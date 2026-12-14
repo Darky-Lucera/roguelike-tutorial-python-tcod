@@ -1,6 +1,6 @@
 # Part 10d: Custom Keys
 
-In **Part 10c** every key became a command, with its keys and a description. This part takes the next step: the player changes the keys with a small text file, without touching the code.
+In **Part 10c** every key became a command, with its keys and a description, and the parts after it added more commands: the stairs, the character screen, and the bow. This part takes the next step: the player changes the keys with a small text file, without touching the code.
 
 ## What You Will Build
 
@@ -48,7 +48,7 @@ The warnings go to the terminal through `logging`, as the save errors did in Par
 
 ## The key file
 
-Here is the file a player who prefers `W`, `A`, `S`, `D` might write. It also adds `Q`, `E`, `Z`, and `X` for the diagonals, which a laptop with no numpad does not have by default (Part 8b removed the vi keys), and lets the space bar wait. It lists every command, so it also shows every name the file accepts:
+Here is the file a player who prefers `W`, `A`, `S`, `D` might write. It also adds `Q`, `E`, `Z`, and `X` for the diagonals, which a laptop with no numpad does not have by default (Part 8b removed the vi keys). It lists every command, so it also shows every name the file accepts:
 
 ```toml
 [keys]
@@ -61,12 +61,16 @@ move_up_left    = ["Q", "KP_7"]
 move_up_right   = ["E", "KP_9"]
 move_down_left  = ["Z", "KP_1"]
 move_down_right = ["X", "KP_3"]
-wait            = ["SPACE", "PERIOD", "KP_5", "CLEAR"]
+wait            = ["PERIOD", "KP_5", "CLEAR"]
 
-# Actions (D moves now, so drop needs another key)
+# Actions (D and S move now, so drop and the character screen need other keys)
 pickup          = ["G"]
 inventory       = ["I"]
 drop            = ["V"]
+fire            = ["SPACE"]
+aim             = ["TAB"]
+stairs          = ["RETURN", "KP_ENTER"]
+character       = ["F2"]
 help            = ["F1"]
 main_menu       = ["ESCAPE"]
 log_scroll_up   = ["PAGEUP"]
@@ -82,31 +86,27 @@ exit            = ["ESCAPE"]
 
 This format is **TOML**, the same one as the `pyproject.toml` file that uv created in Part 0. Lines that start with `#` are comments. Each line gives a command a list of keys, and that list replaces the default keys: that is why the example writes the arrow keys and the numpad keys again, so they keep working. A command that is not in the file keeps its default keys, so a real file only needs the lines it changes.
 
-Key names are the names of `tcod.event.KeySym` members: letters (`"Q"`), digits (`"N1"` for the `1` key), and names such as `"UP"`, `"KP_8"`, `"COMMA"`, `"PERIOD"`, `"F1"`, or `"ESCAPE"`. For most keys that are not printable characters, they are the same names that the help screen shows. The exception is `Esc`: the help shows its short name, but the file needs `"ESCAPE"`.
+Key names are the names of `tcod.event.KeySym` members: letters (`"Q"`), digits (`"N1"` for the `1` key), and names such as `"UP"`, `"KP_8"`, `"COMMA"`, `"PERIOD"`, `"F1"`, or `"ESCAPE"`. For most keys that are not printable characters, they are the same names that the help screen shows. The exceptions are the keys that `_SPECIAL_KEY_NAMES` renames: the help shows names such as `Esc`, `Space`, or `Tab`, but the file needs `"ESCAPE"`, `"SPACE"`, or `"TAB"`.
 
-The example gives `wait` the space bar, which no default key uses. `key_label()` would show it as an empty `[   ]`, because the space is a printable character. Give it a name in `_SPECIAL_KEY_NAMES`, in `game/data/keys.py`:
+Only commands can change. The zoom keys of Part 12e and the `Shift` and `Ctrl` modifiers of the targeting cursor are not `Command` objects, so the file does not touch them.
 
-```diff
- _SPECIAL_KEY_NAMES = {
-     tcod.event.KeySym.ESCAPE: "Esc",
-+    tcod.event.KeySym.SPACE:  "Space",
- }
-```
+!!! note "If you did Part 12d Exercise 2"
+    `LOOK` uses `X` by default, and the example gives `X` to `move_down_right`. Add a line such as `look = ["F3"]` to your file, or the game warns that the two commands share a key.
 
 ### Where the file lives
 
-The key file sits in the project root, next to `main.py`: the first place a player looks. It does not go in `savegames/`, because it is not data the game writes; it is a setting the player writes. Add its path to `game/data/config.py`:
+The key file sits in the project root, next to `main.py`: the first place a player looks. It does not go in `savegames/`, because it is not data the game writes; it is a setting the player writes. Add its path to `game/data/config.py`, after the other paths:
 
 ```diff
- SAVE_PATH = SAVE_DIR / "savegame.sav"
-+KEYS_PATH = _ROOT / "keys.toml"
+ MORGUE_DIR = SAVE_DIR / "morgue"
++KEYS_PATH  = _ROOT / "keys.toml"
 ```
 
 The game only reads this file and never writes it. If it does not exist, nothing happens.
 
 ### Names for the commands
 
-The file uses names such as `move_up` and `pickup`. The game needs a table from those names to the commands. It also needs the list of every command that works during play, to find two of them that share a key. `HELP_SECTIONS` already groups exactly those commands, so the list flattens it. Add both to `game/data/keys.py`, after `TARGETING_MODIFIERS`:
+The file uses names such as `move_up` and `pickup`. The game needs a table from those names to the commands. It also needs the list of every command that works during play, to find two of them that share a key. `HELP_SECTIONS` already groups exactly those commands, so the list flattens it. Add both to `game/data/keys.py`, after `WINDOW_HELP`:
 
 ```python
 # Commands active during play: no two of them may share a key
@@ -126,6 +126,10 @@ COMMANDS = {
     "pickup":          PICKUP,
     "inventory":       INVENTORY,
     "drop":            DROP,
+    "fire":            FIRE,
+    "aim":             AIM,
+    "stairs":          STAIRS,
+    "character":       CHARACTER,
     "help":            HELP,
     "main_menu":       MAIN_MENU,
     "log_scroll_up":   LOG_SCROLL_UP,
@@ -140,6 +144,9 @@ COMMANDS = {
 
 !!! note "If you skipped Part 7 Exercise 2"
     You have no `LOG_SCROLL_*` commands. Omit their two lines from `COMMANDS` here, and from the example key file.
+
+!!! note "If you did Part 12d Exercise 2"
+    Add `LOOK` to the table, after `CHARACTER`: `"look": LOOK,`.
 
 The names in this table are a promise to the player. Once someone has written a key file, renaming `pickup` here would silently break it, in the same way that renaming a field breaks an old save (Part 10b, Exercise 2). The Python names can change freely; these strings should not.
 
@@ -206,9 +213,7 @@ def load_bindings(path: Path) -> None:
 It follows the rules from the Background section, one check at a time:
 
 - No file: return, and the default keys stay.
-- We read the file as text ourselves and give it to `tomllib.loads()`, because a file written by hand is not always clean UTF-8, and the two arguments of `read_text()` accept what an editor may add:
-    - `"utf-8-sig"` skips the invisible mark (the BOM) that some editors, like the old Windows Notepad, write at the start of a UTF-8 file. `tomllib` rejects that mark as a syntax error in line 1.
-    - `errors="replace"` turns every byte that is not valid UTF-8 into the replacement character `�` instead of stopping. Such bytes appear when an editor saves an `ñ` or an `é` in another encoding. In a comment, the change does no harm; in a key name, `_parse_keys()` rejects it like any other bad name.
+- We read the file as text ourselves and give it to `tomllib.loads()`, because a file written by hand is not always clean UTF-8. `"utf-8-sig"` skips the BOM that some editors write, and `errors="replace"` replaces the bytes that are not UTF-8, as for the graveyard file of Part 12c (Exercise 1). Without `"utf-8-sig"`, `tomllib` would reject the BOM as a syntax error in line 1. A replaced byte does no harm in a comment; in a key name, `_parse_keys()` rejects it like any other bad name.
 
     If the file still cannot be read, or is not valid TOML, we warn and stop. Here we catch only those two errors, not every `Exception`, because they are the only ones a bad file can cause.
 - `data` is a plain dictionary. The `[keys]` table becomes `data["keys"]`. Anything else in the file gets a warning: with a typo in the header, like `[key]`, every key would stay unchanged and the player would not know why.
@@ -263,14 +268,7 @@ It checks `GAME_COMMANDS` only. `Esc` belongs to `MAIN_MENU` during play, and to
 
 ### Load the keys at startup
 
-The keys must be loaded once, before the first screen appears. In `main.py`, import `keys`:
-
-```diff
--from game.data import config
-+from game.data import config, keys
-```
-
-And call `load_bindings()` at the start of `main()`:
+The keys must be loaded once, before the first screen appears. `main.py` already imports `keys` for the zoom keys of Part 12e, so only one line is new. Call `load_bindings()` at the start of `main()`:
 
 ```diff
  def main() -> None:
@@ -279,7 +277,7 @@ And call `load_bindings()` at the start of `main()`:
 ```
 
 !!! tip "Run it now"
-    Create the file `keys.toml` next to `main.py` with the example from [The key file](#the-key-file), and run `uv run main.py`. Start a game: `W`, `A`, `S`, `D` and `Q`, `E`, `Z`, `X` should move the player, `V` should drop an item, the space bar should wait a turn, and the arrow keys and the numpad should still work. Press `F1`: the help screen should show the new keys.
+    Create the file `keys.toml` next to `main.py` with the example from [The key file](#the-key-file), and run `uv run main.py`. Start a game: `W`, `A`, `S`, `D` and `Q`, `E`, `Z`, `X` should move the player, `V` should drop an item, `F2` should open the character screen, and the arrow keys and the numpad should still work. Press `F1`: the help screen should show the new keys.
 
     Then break the file on purpose, one mistake at a time, and run the game after each one: write `pikup` instead of `pickup`, write `"KEY_Q"` instead of `"Q"`, give `drop` the key `"G"`, and finally delete the closing `]` of a line. Each time, the game should start and print a warning in the terminal that says what is wrong. It is a good habit to test what happens with a bad file, because players will write one sooner or later.
 
@@ -289,7 +287,7 @@ And call `load_bindings()` at the start of `main()`:
 
 ## Complete file listing for Part 10d
 
-`game/data/keys.py` is the only file with real work in this part. Open the box below to compare your file with the complete version (the item keys come from Part 8 Exercise 4 and Part 9; skip them if you did not do those exercises).
+`game/data/keys.py` is the only file with real work in this part. Open the box below to compare your file with the complete version (the lines marked with an exercise, and the item and equipment keys of Parts 8, 9, 13a and 13e, come from exercises; skip the ones you did not do).
 
 ??? example "Complete game/data/keys.py"
 
@@ -308,6 +306,7 @@ And call `load_bindings()` at the start of `main()`:
     _SPECIAL_KEY_NAMES = {
         tcod.event.KeySym.ESCAPE: "Esc",
         tcod.event.KeySym.SPACE:  "Space",
+        tcod.event.KeySym.TAB:    "Tab",
     }
 
     def key_label(sym: tcod.event.KeySym) -> str:
@@ -368,6 +367,11 @@ And call `load_bindings()` at the start of `main()`:
     PICKUP    = Command([tcod.event.KeySym.G],      "Pick up an item")
     INVENTORY = Command([tcod.event.KeySym.I],      "Use an item")
     DROP      = Command([tcod.event.KeySym.D],      "Drop an item")
+    FIRE      = Command([tcod.event.KeySym.SPACE],  "Shoot the nearest enemy")
+    AIM       = Command([tcod.event.KeySym.TAB],    "Aim and shoot")
+    STAIRS    = Command([tcod.event.KeySym.RETURN, tcod.event.KeySym.KP_ENTER], "Take the stairs")
+    LOOK      = Command([tcod.event.KeySym.X],      "Look around")  # Part-12d. Exercise 2: Look mode
+    CHARACTER = Command([tcod.event.KeySym.S],      "Show your stats")
     HELP      = Command([tcod.event.KeySym.F1],     "Show this help")
     MAIN_MENU = Command([tcod.event.KeySym.ESCAPE], "Save and return to the menu")
 
@@ -386,13 +390,19 @@ And call `load_bindings()` at the start of `main()`:
     CURSOR_FAST   = tcod.event.Modifier.LSHIFT | tcod.event.Modifier.RSHIFT  # x5
     CURSOR_FASTER = tcod.event.Modifier.LCTRL  | tcod.event.Modifier.RCTRL   # x10
 
+    # Window zoom: Ctrl and one of these keys, on every screen
+    ZOOM_MODIFIER = tcod.event.Modifier.LCTRL | tcod.event.Modifier.RCTRL
+    ZOOM_IN  = (tcod.event.KeySym.PLUS, tcod.event.KeySym.EQUALS, tcod.event.KeySym.KP_PLUS)
+    ZOOM_OUT = (tcod.event.KeySym.MINUS, tcod.event.KeySym.KP_MINUS)
+    ZOOM_RESET = (tcod.event.KeySym.N0, tcod.event.KeySym.KP_0)  # Part-12e. Exercise 2: Reset the zoom
+
     HELP_SECTIONS = {
         "Movement": [
             MOVE_UP, MOVE_DOWN, MOVE_LEFT, MOVE_RIGHT,
             MOVE_UP_LEFT, MOVE_UP_RIGHT, MOVE_DOWN_LEFT, MOVE_DOWN_RIGHT,
             WAIT,
         ],
-        "Actions":     [PICKUP, INVENTORY, DROP, HELP, MAIN_MENU],
+        "Actions":     [PICKUP, INVENTORY, DROP, FIRE, AIM, STAIRS, LOOK, CHARACTER, HELP, MAIN_MENU],
         "Message log": [LOG_SCROLL_UP, LOG_SCROLL_DOWN],
     }
 
@@ -401,6 +411,12 @@ And call `load_bindings()` at the start of `main()`:
     TARGETING_MODIFIERS = [
         ("[ Shift ] + move", "Move the cursor 5 tiles"),
         ("[ Ctrl ] + move",  "Move the cursor 10 tiles"),
+    ]
+
+    WINDOW_HELP = [
+        ("[ Ctrl ] + [ + ]", "Zoom in"),
+        ("[ Ctrl ] + [ - ]", "Zoom out"),
+        ("[ Ctrl ] + [ 0 ]", "Reset the zoom"),  # Part-12e. Exercise 2: Reset the zoom
     ]
 
     # Commands active during play: no two of them may share a key
@@ -420,6 +436,11 @@ And call `load_bindings()` at the start of `main()`:
         "pickup":          PICKUP,
         "inventory":       INVENTORY,
         "drop":            DROP,
+        "fire":            FIRE,
+        "aim":             AIM,
+        "stairs":          STAIRS,
+        "look":            LOOK,  # Part-12d. Exercise 2: Look mode
+        "character":       CHARACTER,
         "help":            HELP,
         "main_menu":       MAIN_MENU,
         "log_scroll_up":   LOG_SCROLL_UP,
@@ -440,6 +461,13 @@ And call `load_bindings()` at the start of `main()`:
     MAPPING_SCROLL   = tcod.event.KeySym.M  # Part-9. Exercise 1: Scroll of mapping
     DRAIN_SCROLL     = tcod.event.KeySym.R  # Part-9. Exercise 2: Drain scroll
     TELEPORT_SCROLL  = tcod.event.KeySym.T  # Part-9. Exercise 3: Teleport scroll
+
+    # Part-13: equipment keys are numbers; weapons 1-5, armor 6-0.
+    DAGGER        = tcod.event.KeySym.N1
+    SWORD         = tcod.event.KeySym.N2
+    BOW           = tcod.event.KeySym.N3
+    LEATHER_ARMOR = tcod.event.KeySym.N6
+    CHAIN_MAIL    = tcod.event.KeySym.N7
 
 
     def load_bindings(path: Path) -> None:
@@ -522,7 +550,7 @@ The other changes:
 
 Run the game with `uv run main.py` (or `python main.py`):
 
-- [ ] Without a `keys.toml` file, the game plays exactly as in Part 10c
+- [ ] Without a `keys.toml` file, the game plays exactly as before this part
 - [ ] With a `keys.toml` file next to `main.py`, the new keys work, and the help screen shows them
 - [ ] A command that is not in the file keeps its default keys
 - [ ] With `quit = ["Q"]`, `Q` quits from the game-over screen, and its hint says `Press [ Q ] to quit`
@@ -546,17 +574,19 @@ Key additions:
 ```text
 main.py                         ← modified
 keys.toml                       ← optional, written by the player
-res/
-├── dejavu12x12_gs_tc.png
-└── menu_background.png
 game/
 ├── __init__.py
 ├── actions.py
+├── animations.py
+├── camera.py
 ├── engine.py
 ├── exceptions.py
+├── game_world.py
 ├── hud.py
 ├── game_states.py
 ├── message_log.py
+├── morgue.py
+├── run_stats.py
 ├── setup_game.py
 ├── data/
 │   ├── __init__.py
@@ -569,13 +599,17 @@ game/
 │   ├── entity.py
 │   ├── factories.py
 │   ├── render_order.py
+│   ├── equipment_type.py
 │   └── components/
 │       ├── __init__.py
 │       ├── ai.py
 │       ├── base_component.py
 │       ├── consumable.py
+│       ├── equipment.py
+│       ├── equippable.py
 │       ├── fighter.py
-│       └── inventory.py
+│       ├── inventory.py
+│       └── level.py
 └── map/
     ├── __init__.py
     ├── game_map.py

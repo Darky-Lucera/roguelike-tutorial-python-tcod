@@ -902,7 +902,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
     Be careful with the mouse. `Engine.update_camera()` does two things, and while the cursor moves with the keyboard, you want neither of them.
 
     ??? note "Reference implementation"
-        The command goes in `game/data/keys.py`, in the help and in the names for the key file (Part 10d):
+        The command goes in `game/data/keys.py`, and in the help:
 
         ```diff
          STAIRS    = Command([tcod.event.KeySym.RETURN, tcod.event.KeySym.KP_ENTER], "Take the stairs")
@@ -913,12 +913,6 @@ The next parts assume you did these exercises. Try each one on your own first. I
         ```diff
         -    "Actions":     [PICKUP, INVENTORY, DROP, STAIRS, HELP, MAIN_MENU],
         +    "Actions":     [PICKUP, INVENTORY, DROP, STAIRS, LOOK, HELP, MAIN_MENU],  # Part-12d. Exercise 2: Look mode
-        ```
-
-        ```diff
-             "stairs":          STAIRS,
-        +    "look":            LOOK,  # Part-12d. Exercise 2: Look mode
-             "help":            HELP,
         ```
 
         In `game/game_states.py`, `GameState` gets a method that decides what the camera follows, so that a state can change it:

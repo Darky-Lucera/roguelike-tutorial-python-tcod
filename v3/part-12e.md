@@ -402,7 +402,7 @@ The keys are the same as in web browsers: `Ctrl` and `+` to zoom in, `Ctrl` and 
 
 On a US keyboard, `+` is `Shift` and `=`, so `ZOOM_IN` also accepts `=`. `KP_PLUS` and `KP_MINUS` are the keys of the numeric keypad.
 
-These are plain tuples of keys, not `Command` objects. The key file of Part 10d does not change them, and the label of a `Command` cannot show that `Ctrl` is needed. The help screen should still show them, so they get their own rows, like the cursor modifiers. After `TARGETING_MODIFIERS`:
+These are plain tuples of keys, not `Command` objects, because the label of a `Command` cannot show that `Ctrl` is needed. The help screen should still show them, so they get their own rows, like the cursor modifiers. After `TARGETING_MODIFIERS`:
 
 ```python
 WINDOW_HELP = [
@@ -423,12 +423,17 @@ and in `_help_text()`, in `game/game_states.py`, a section at the end:
 
 ### The largest zoom that fits
 
-A zoom is only useful if 80x50 tiles still fit in the window. In `main.py`, import `math`:
+A zoom is only useful if 80x50 tiles still fit in the window. In `main.py`, import `math`, and `keys` for the zoom keys:
 
 ```diff
  import logging
 +import math
  from collections.abc import Callable
+```
+
+```diff
+-from game.data import config
++from game.data import config, keys
 ```
 
 and add two functions after `new_console()`:
@@ -690,13 +695,13 @@ The next parts assume you did these exercises. Try each one on your own first. I
 
     The player chooses a zoom, closes the game, and the next time it starts with the zoom of the monitor again. Save `preferred_zoom` when the game closes, and use it the next time instead of the zoom that `fit_window()` returns.
 
-    There is no file for settings yet. The key file of Part 10d is written by the player, not by the game, so create a new one, for example `savegames/zoom.txt`. It is an optional file: if it is missing or broken, the game must start with the zoom of the monitor, and never crash.
+    There is no file for settings yet, so create one, for example `savegames/zoom.txt`. It is an optional file: if it is missing or broken, the game must start with the zoom of the monitor, and never crash.
 
     ??? note "Reference implementation"
         The path goes in `game/data/config.py`, after the other paths:
 
         ```diff
-         KEYS_PATH  = _ROOT / "keys.toml"
+         MORGUE_DIR = SAVE_DIR / "morgue"
         +ZOOM_PATH  = SAVE_DIR / "zoom.txt"  # Part-12e. Exercise 1: Remember the zoom
         ```
 
@@ -739,7 +744,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
 
         `math.floor()` also rounds a value written by hand, such as `2.3`, down to a whole number of steps, so that the zoom keys move in steps of 0.25 again. A zoom too large for the window needs no check here: `run()` already limits it with `max_zoom()`.
 
-        `encoding="utf-8-sig"` and `errors="replace"` are the same as in Part 10d: a player may edit this file too, with any editor.
+        `encoding="utf-8-sig"` and `errors="replace"` are the same as for the graveyard file of Part 12c (Exercise 1): a player may edit this file too, with any editor.
 
         In `run()`, the saved zoom replaces the zoom of the monitor:
 

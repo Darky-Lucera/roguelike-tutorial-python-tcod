@@ -534,25 +534,19 @@ Add the two commands to `game/data/keys.py`, after `DROP`:
 +AIM       = Command([tcod.event.KeySym.TAB],    "Aim and shoot")
 ```
 
-Put them in the help screen, and give them names for the key file of Part 10d:
+Put them in the help screen:
 
 ```diff
 -    "Actions":     [PICKUP, INVENTORY, DROP, STAIRS, CHARACTER, HELP, MAIN_MENU],
 +    "Actions":     [PICKUP, INVENTORY, DROP, FIRE, AIM, STAIRS, CHARACTER, HELP, MAIN_MENU],
 ```
 
-```diff
-     "drop":            DROP,
-+    "fire":            FIRE,
-+    "aim":             AIM,
-```
-
-Part 10d already gave the space bar a name in `_SPECIAL_KEY_NAMES`. `key_label()` would show Tab as `TAB`, the name of the key in `KeySym`, so give it a nicer one:
+No default key used the space bar or Tab until now. `key_label()` would show the space bar as an empty `[   ]`, because the space is a printable character, and Tab as `TAB`, the name of the key in `KeySym`. Give both a name in `_SPECIAL_KEY_NAMES`:
 
 ```diff
  _SPECIAL_KEY_NAMES = {
      tcod.event.KeySym.ESCAPE: "Esc",
-     tcod.event.KeySym.SPACE:  "Space",
++    tcod.event.KeySym.SPACE:  "Space",
 +    tcod.event.KeySym.TAB:    "Tab",
 ```
 
@@ -622,9 +616,6 @@ And add three methods to `MainGameState`, after `event_keydown()`:
 `aim()` uses the targeting state that the confusion scroll uses since Part 9a: a cursor, the same keys, and a callback that turns the chosen tile into an action.
 
 Both check the bow first, so a player with a sword in hand gets the message at once, not after picking a target. `FireAction` checks it again, because the archer does not go through these keys. None of these messages costs a turn: the methods return `None`, and no action runs.
-
-!!! note "If you use the key file from Part 10d"
-    The example `keys.toml` of Part 10d gives the space bar to `wait`. With that file, the game warns that `wait` and `fire` share a key, and only one of them will see it. Remove `"SPACE"` from the `wait` line, or give `fire` another key in the file.
 
 !!! tip "Run it now"
     If you run the game now, press Space with your starting dagger: the log says you have no bow. Then go down to floor 2 or 3 and find the bow (`}`). Equip it and press Space with a monster in sight: a white arrow flies to the nearest one, the tile flashes white, and the log shows the damage. Then press Tab, move the cursor onto a monster further away, and press Enter. If another monster stands on the line, that one takes the arrow.
