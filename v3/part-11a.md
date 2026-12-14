@@ -451,17 +451,11 @@ Add a `STAIRS` command to `game/data/keys.py`, next to the other in-game command
  HELP      = Command([tcod.event.KeySym.F1],     "Show this help")
 ```
 
-Add it to the help screen, and give it a name for the key file:
+Add it to the help screen:
 
 ```diff
 -    "Actions":     [PICKUP, INVENTORY, DROP, HELP, MAIN_MENU],
 +    "Actions":     [PICKUP, INVENTORY, DROP, STAIRS, HELP, MAIN_MENU],
-```
-
-```diff
-     "drop":            DROP,
-+    "stairs":          STAIRS,
-     "help":            HELP,
 ```
 
 Enter is also the key of `SELECT` on the targeting screen. That is not a conflict: the two commands never work on the same screen, which is why `SELECT` is not in `HELP_SECTIONS`.

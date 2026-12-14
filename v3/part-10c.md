@@ -1,6 +1,6 @@
 # Part 10c: Controls
 
-In **Part 10b** the game learned to save and load. This part is about something the player touches on every turn: the keys. We turn them into data and show them on a help screen. Part 10d then lets the player change them without touching the code.
+In **Part 10b** the game learned to save and load. This part is about something the player touches on every turn: the keys. We turn them into data and show them on a help screen. Near the end of the tutorial, Part 10d lets the player change them without touching the code.
 
 ## What You Will Build
 
@@ -33,7 +33,7 @@ But one piece of information is still missing: **what the key does**, in words a
 
 A help screen needs both things together: the key and its description. If they live in different files, sooner or later someone adds a key and forgets the description, and the help screen lies. The fix is to keep them in one object, a **command**: the keys that trigger it, plus a description. The menu and the help screen both read from it, and adding a key without a description becomes impossible.
 
-Once keys are data, one more step is cheap: reading that data from a file. That is how most games let players change their keys, and it is what Part 10d does.
+Once keys are data, one more step is cheap: reading that data from a file. That is how most games let players change their keys, and it is what Part 10d does, near the end of the tutorial.
 
 ### One key, several meanings
 

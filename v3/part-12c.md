@@ -553,13 +553,11 @@ Add its settings to `game/data/config.py`. The folder goes next to the save file
 -RES_DIR   = _ROOT / "res"
 -SAVE_DIR  = _ROOT / "savegames"
 -SAVE_PATH = SAVE_DIR / "savegame.sav"
--KEYS_PATH = _ROOT / "keys.toml"
 +_ROOT      = Path(__file__).parent.parent.parent
 +RES_DIR    = _ROOT / "res"
 +SAVE_DIR   = _ROOT / "savegames"
 +SAVE_PATH  = SAVE_DIR / "savegame.sav"
 +MORGUE_DIR = SAVE_DIR / "morgue"
-+KEYS_PATH  = _ROOT / "keys.toml"
 ```
 
 and the number of log messages to keep, after the final floor settings:
@@ -843,7 +841,6 @@ The four exercises build on each other. The first one keeps a record of every ru
         ```diff
          MORGUE_DIR = SAVE_DIR / "morgue"
         +GRAVEYARD_PATH = SAVE_DIR / "graveyard.json"  # Part-12c. Exercise 1: Graveyard
-         KEYS_PATH  = _ROOT / "keys.toml"
         ```
 
         Create `game/graveyard.py`:
@@ -939,7 +936,11 @@ The four exercises build on each other. The first one keeps a record of every ru
 
         A file that people can read, people can also edit. Valid JSON is not always a list of runs: after an edit by hand, the file may hold `{}`, or a run without `"kills"`, and the hall of fame in the next exercise would crash the main menu. The graveyard is not essential, so a bad file must never stop the game. `load_runs()` checks the data where it enters the game, and the rest of the code can trust it:
 
-        - `encoding="utf-8-sig"` and `errors="replace"` work as in Part 10d: an editor may add a byte order mark (BOM) or bytes that are not UTF-8, and reading never fails on them. If the JSON is broken as a result, `JSONDecodeError` handles it.
+        - The two arguments of `read_text()` accept what an editor may add to a file:
+            - `"utf-8-sig"` skips the invisible mark (the BOM, byte order mark) that some editors, like the old Windows Notepad, write at the start of a UTF-8 file. `json` rejects that mark as a syntax error.
+            - `errors="replace"` turns every byte that is not valid UTF-8 into the replacement character `�` instead of stopping. Such bytes appear when an editor saves an `ñ` or an `é` in another encoding.
+
+            So reading never fails on them. If the JSON is broken as a result, `JSONDecodeError` handles it.
         - If the file holds no list, the game starts a new graveyard, as with broken JSON.
         - `_is_record()` keeps only the entries that are dictionaries with every field of `RunRecord`, each of the right type. `get_type_hints()` reads the fields and their types from the class itself, so the check always matches it.
         - The return type `TypeGuard[RunRecord]` tells the type checker that a value that passes the check is a `RunRecord`, so `runs` is a `list[RunRecord]`.

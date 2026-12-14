@@ -317,24 +317,15 @@ Add the command to `game/data/keys.py`:
  HELP      = Command([tcod.event.KeySym.F1],     "Show this help")
 ```
 
-Add it to the help screen, and give it a name for the key file:
+Add it to the help screen:
 
 ```diff
 -    "Actions":     [PICKUP, INVENTORY, DROP, STAIRS, HELP, MAIN_MENU],
 +    "Actions":     [PICKUP, INVENTORY, DROP, STAIRS, CHARACTER, HELP, MAIN_MENU],
 ```
 
-```diff
-     "stairs":          STAIRS,
-+    "character":       CHARACTER,
-     "help":            HELP,
-```
-
 !!! info "Why S and not C"
     Moria and Angband open the character sheet with `C`, and many games and tutorials do the same. Here `C` already reads a confusion scroll, if you did the item hotkeys of Part 8, so we use `S`, for *stats*.
-
-!!! note "If you kept the example `keys.toml` from Part 10d"
-    That file adds `W`, `A`, `S`, `D` as movement keys, so `S` moves down and does not open the character screen. Give the screen another key in your file, for example `character = ["F2"]`. With the default keys there is nothing to change.
 
 ### Build the text
 
