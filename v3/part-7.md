@@ -1,824 +1,786 @@
-# Part 7: The User Interface
+# Part 6: Combat
 
 ## What You Will Build
 
-By the end of this part, your game will have a health bar, a message log, the names of the entities under the mouse cursor, and a real game-over screen. For the first time, the game will talk to the player through the window instead of the terminal.
+By the end of this part, the player and enemies will have hit points, deal melee damage, die when reduced to zero HP, and leave corpses behind in the dungeon.
 
 ## Learning goals
 
 In this part we will:
 
-- Divide the screen into a map area and a UI panel
-- Add a health bar that updates after every turn
-- Add a message log that replaces the `print()` calls
-- Show entity names under the mouse cursor
-- Turn the input handlers into game states that also draw their own screen
-- Show a framed game-over panel when the player dies
+- Move the entity code into a new `game/entities/` package
+- Add a `Fighter` component that owns HP, defense, and attack
+- Introduce the `Actor` class as an entity that can fight and can have AI
+- Calculate damage and print combat messages
+- Handle death: change appearance, remove blocking, disable AI
+- Choose which entity is drawn on top when several share a tile
+- Lock input after the player dies
 
 ---
 
 ## Background
 
-This section is for reading; there is nothing to type yet. If you want to start building right away, skip to [The screen layout](#the-screen-layout). You can come back here at any time, even after you finish the tutorial, when you know the game from the inside and some of these ideas will mean more.
+This section is for reading; there is nothing to type yet. If you want to start building right away, skip to [Reorganizing into `game/entities/`](#reorganizing-into-gameentities). You can come back here at any time, even after you finish the tutorial, when you know the game from the inside and some of these ideas will mean more.
 
-### What does a player need to see?
+### Why HP lives in a component
 
-A roguelike UI has one design constraint: every piece of information the player needs to make a decision must be visible *without* leaving the main screen. That means:
+We could add `hp`, `defense`, and `attack` directly to `Entity`. But then every entity (items, doors, corpses, stairs) would carry fields they never use.
 
-- **Health**: how close am I to death?
-- **Recent events**: what just happened? (especially damage numbers)
-- **Context**: what is this tile or entity I'm hovering over?
+Components keep combat data separate from the base `Entity`. In this part, entities that can fight become `Actor` instances, and each `Actor` owns a `Fighter` component. Items, doors, and other passive entities stay as plain `Entity` objects without combat data.
 
-The panel we build in this part answers these three questions: a health bar, a message log, and the names of the entities under the mouse cursor.
+!!! info "Design decision: Fighter component + Actor subclass"
+    This is *composition over inheritance*: we build an object from small parts instead of from a deep class tree. The alternative is an `Actor` base class with HP and a separate `Item` hierarchy with its own data: two parallel class trees that become more different over time.
 
-### One message log for the whole game
+    We keep one `Entity` base class and add `Actor` only as a small subclass that groups the components needed to fight. A new system (a `Poisoned` status, a `Trader` component) is then a new component class, not a change to the class hierarchy.
 
-Many parts of the game want to write to the log: a `Fighter` when it attacks or dies, an AI when a monster flees, and later the consumables. So the question is where the log lives, and how all those parts reach it.
+    Larger projects often remove the entity class hierarchy completely and use an entity-component-system (ECS) library such as [tcod-ecs](https://github.com/HexDecimal/python-tcod-ecs). There, an entity is only an ID, and every capability, including position and HP, is a component. That choice is worth it when a project has many more entity types, and many more systems that touch all of them, than we have here. For this tutorial, `Entity`/`Actor` plus components is the simpler choice.
 
-The v2 tutorial stores a `MessageLog` instance on `Engine`. That works, but every component that wants to log must receive `engine` as a parameter just to reach `engine.message_log`. The 2019 tutorial has no `Engine`: components return lists of result dictionaries, and the main loop reads the messages from them and adds them to its own log.
+!!! info "Pattern: Component"
+    `Fighter` and `AI` are *components*: interchangeable behaviors attached to entities at construction time. The entity does not inherit capabilities; it delegates to them. This keeps the base `Entity` small and lets new systems be added as new component classes without touching the entity hierarchy. `Inventory` joins this same pattern in Part 8.
 
-We use a third option: a static class. `MessageLog` keeps its messages in class-level state, no instance is ever created, and any module can call `MessageLog.add_message(...)` after a one-line import, with no extra dependency on `Engine`.
+    → [Game Programming Patterns: Component](https://gameprogrammingpatterns.com/component.html)
 
-!!! info "Pattern: Singleton-like global state"
-    This gives the main benefit of a Singleton (one object that everyone can reach) without the `__new__` code that a classic Singleton uses to block a second instance.
+### Choosing a damage formula
 
-    The trade-off is also the same: it is easy to use from anywhere, and for that reason it can hide dependencies. Reading a module's parameters no longer tells you that it writes to the log.
+The obvious formula for melee damage is `attack - defense`: subtract one stat from the other. It is easy to read, but it has a design problem. When `defense` reaches `attack`, every hit deals exactly `0`, permanently.
 
-    The *Game Programming Patterns* chapter on Singleton is worth reading.
+For example, armor arrives in a later part. A troll with `attack = 3` against a player whose `defense` has grown to `3` or more cannot hurt that player at all: not weaker, not risky, just harmless. Once a pair of fighters reaches that point, the troll is no threat for the rest of the game.
 
-    → [Game Programming Patterns: Singleton](https://gameprogrammingpatterns.com/singleton.html)
+This tutorial uses a formula where defense reduces damage as a ratio of the attacker's own power, instead of a flat amount subtracted from it:
 
-    → [Refactoring Guru: Singleton](https://refactoring.guru/design-patterns/singleton) ([Python example](https://refactoring.guru/design-patterns/singleton/python/example))
+```text
+damage = attack² / (attack + defense)
+```
 
-### Game states
+The idea: instead of asking "how much defense do you have", it asks "how much defense do you have *relative to what is hitting you*". A `defense` of `2` barely matters against an attacker with `attack = 20`, but clearly reduces a hit from an attacker with `attack = 3`. Defense still matters, but it never blocks every hit: as long as `attack > 0`, defense can make the result smaller and smaller, but never zero.
 
-Until now, the input handler only turned key presses into actions, and `Engine` drew the screen the same way in every situation. That stops working as soon as the game has more than one screen: the game-over panel in this part, then inventory menus, targeting, and a main menu. If `Engine` drew all of them, its `render()` would grow one branch for every mode.
+With this chapter's numbers, the two formulas mostly agree, but the difference already shows:
 
-Instead, each situation becomes a *game state*: an object that handles the input **and** draws the screen for that situation. `Engine` only keeps a reference to the active state and passes events and drawing calls to it. Adding a new screen then means adding a new state class, without touching `Engine`.
+| Matchup | Linear (`attack - defense`) | New (`attack² / (attack + defense)`) |
+| --- | ---: | ---: |
+| Player → Orc | `6 - 1 = 5` | `36 / 7 ≈ 5.1` |
+| Player → Troll | `6 - 0 = 6` | `36 / 6 = 6.0` |
+| Orc → Player | `4 - 2 = 2` | `16 / 6 ≈ 2.7` |
+| Troll → Player | `3 - 2 = 1` | `9 / 5 = 1.8` |
 
-!!! info "Pattern: State"
-    `GameState` and its subclasses implement the *State* pattern: each subclass stands for one game state (normal play, game over) and holds both the input handling and the drawing for that state. `Engine` is the *context*, the object that owns the current state: it stores the active state and passes `handle_events` and `on_render` calls to it.
-
-    In this part, `Engine` still makes the switch to the game-over state. In later parts, modal states also switch states themselves (`self.engine.game_state = ...`), so the switching code stays close to the state that causes it. Inventory and targeting states build on this same structure.
-
-    → [Game Programming Patterns: State](https://gameprogrammingpatterns.com/state.html)
-
-    → [Refactoring Guru: State](https://refactoring.guru/design-patterns/state) ([Python example](https://refactoring.guru/design-patterns/state/python/example))
-
----
-
-## The screen layout
-
-For now, we use 44 rows for the map (rows 0 to 43) and 6 rows for a UI panel at the bottom (rows 44 to 49). The panel's top row shows the names of the entities under the mouse cursor. The health bar sits on the left of the next row, and the message log fills the five rows on its right. Later, you can decide where to place the panel and how big each part of your UI should be.
-
-![The screen layout: the map on top and the UI panel below it](images/part_7_layout.png)
+If you want the full comparison (a third, simpler-to-tune variant, plus rounding rules, minimum damage, critical hits, and more), see [Appendix 1: Damage Formulas](append-1.md).
 
 ---
 
-## Extending `game/data/colors.py` with UI colors
+## Reorganizing into `game/entities/`
 
-`game/data/colors.py` already holds entity colors (`PLAYER`, `ORC`, `TROLL`, `CORPSE` from Parts 5 and 6). The UI we are about to build needs more constants: combat message colors, the welcome banner, and the health bar's filled and empty states.
+Before we write any components, we move the entity-related modules into their own package. The entity system grows in this part (base classes, render order, components, factories), and keeping those files together makes the project easier to navigate.
 
-Add `WHITE` and `BLACK` to the generic colors, right after `DEFAULT_FG`:
+From this part on, everything that defines what entities *are* lives under `game/entities/`:
+
+```text
+game/entities/
+├── entity.py          ← was game/entity.py
+├── render_order.py    ← new this part
+├── factories.py       ← was game/entity_factories.py
+└── components/
+    ├── base_component.py ← new this part
+    ├── ai.py
+    └── fighter.py        ← new this part
+```
+
+Move `game/entity.py` to `game/entities/entity.py` and `game/entity_factories.py` to `game/entities/factories.py` (the `entity_` prefix is redundant inside `entities/`). The `game/components/` folder also moves to `game/entities/components/`, together with the `__init__.py` it got in Part 5. Create an empty `game/entities/__init__.py` so Python treats the new folder as a package.
+
+All code blocks in this part already use the new paths. Some of the moved imports run every time the game starts, so we fix those files right now: `main.py`, `map_generator.py`, `factories.py`, and `engine.py`. The other files that still mention `game.entity` or `game.components` (`actions.py`, `game_map.py`, `ai.py`, and `entity.py` itself) only use them for type checking, so we fix their import lines as we reach those files below.
+
+Update `main.py`:
 
 ```diff
- # Generic colors
- DEFAULT_FG          = Color(255, 255, 255)
-+WHITE               = Color(255, 255, 255)
-+BLACK               = Color(  0,   0,   0)
+-from game import entity_factories
+ from game.engine import Engine
++from game.entities import factories
+ from game.map.map_generator import generate_dungeon
+ ...
+-    player = copy.deepcopy(entity_factories.player)
++    player = copy.deepcopy(factories.player)
 ```
 
-Then add the new sections at the end of the file. The existing entity and map colors stay exactly where they are:
+Update the imports at the top of `game/map/map_generator.py`:
 
-```python
-# Combat message colors
-PLAYER_ATTACK       = Color(224, 224, 224)
-ENEMY_ATTACK        = Color(255, 192, 192)
-PLAYER_DEATH        = Color(255,  48,  48)
-ENEMY_DEATH         = Color(255, 160,  48)
-
-# UI colors
-HUD_BG              = Color( 15,  15,  63)
-WELCOME_TEXT        = Color( 32, 160, 255)
-BAR_TEXT            = WHITE
-HP_BAR_FILLED       = Color(  0,  96,   0)
-HP_BAR_EMPTY        = Color( 64,  16,  16)
-
-# Game over screen colors
-GAME_OVER_FRAME     = Color(255,  72,  72)
-GAME_OVER_PANEL_BG  = Color( 38,   5,   8)
-GAME_OVER_TITLE     = Color(255, 192, 160)
-GAME_OVER_TEXT      = Color(255, 232, 224)
-GAME_OVER_DIM       = Color(216, 144, 144)
+```diff
+-from game import entity_factories
+-from game.entity import Entity
++from game.entities import factories
++from game.entities.entity import Entity
+ from game.map import tile_types
 ```
 
-We put the new constants in separate sections (`Generic colors`, `Combat message colors`, `UI colors`, ...) so the file stays easy to scan as it grows. Notice that we name the death colors `PLAYER_DEATH` and `ENEMY_DEATH`, not `PLAYER_DIE`: the color belongs to an event, so we use the noun.
+`entity_factories` renamed to `factories` too, so update every call site in `place_entities`:
 
-!!! note "If you kept earlier exercises"
-    The blocker message from Part 6 Exercise 1 and the flee message from Part 6 Exercise 3 get their own colors. Add them to the combat message section:
+```diff
+         if not any(entity.x == x and entity.y == y for entity in dungeon.entities):
+             if rng.random() < 0.8:  # 80% chance of troll
+-                entity_factories.troll.spawn(dungeon, x, y)
++                factories.troll.spawn(dungeon, x, y)
 
-    ```python
-    BLOCKED             = Color(160, 168, 184)
-    ENEMY_FLEE          = Color(192, 224, 112)
-    ```
+             else:
+-                entity_factories.orc.spawn(dungeon, x, y)
++                factories.orc.spawn(dungeon, x, y)
+```
 
-    Bumping into a chest is minor news, so `BLOCKED` is a dim stone gray. A fleeing monster is good news, but not final, so `ENEMY_FLEE` is a light green, apart from the orange of `ENEMY_DEATH`.
+!!! tip "If you completed the Part 5a exercises"
+    Rename `entity_factories` to `factories` in that code too, wherever you spawn from the weighted table (Exercise 2) or the chest template (Exercise 3).
 
-!!! question "Why this lives in `data/`, not in `engine.py`"
-    `game/data/colors.py` is imported by `hud`, `message_log`, `fighter`, and later by every UI component. If the colors lived in `game/engine.py`, those modules would need to import `engine` just to get a color. But `engine` already imports them, so we would get circular imports.
+`game/entities/factories.py` itself imports the moved modules at the top level. We change the templates later in this part; for now, only fix the import paths:
+
+```diff
+-from game.components.ai import HostileEnemy
+ from game.data import colors, sprites
+-from game.entity import Entity
++from game.entities.components.ai import HostileEnemy
++from game.entities.entity import Entity
+```
+
+`game/engine.py` also imports `Entity` at the top level (not inside `TYPE_CHECKING`, so it runs every time the game starts). Fix its path now too, even though the rest of that file is not touched until later in this part:
+
+```diff
+-from game.entity import Entity
++from game.entities.entity import Entity
+```
+
+!!! tip "Run it now"
+    If you run the game at this point, you can check that nothing has changed: same dungeon, same player and enemies, same combat-free bumping into orcs and trolls as at the end of Part 5. That is exactly what success looks like here. So far this part was a *refactor*: it moved files and fixed the imports that pointed at them, without changing what the code does.
+
+    If you get a `ModuleNotFoundError` instead, it is almost certainly a leftover `game.entity`, `game.entity_factories`, or `game.components` import somewhere outside the four files above; the traceback tells you exactly which file and line to fix.
 
 ---
 
-## message_log.py
+## BaseComponent
 
-The message log stores recent events and draws them in the panel. Two features make it easy to read: **color** (attacks look different from deaths) and **stacking** (if the same message repeats, it shows `(x3)` instead of three identical lines).
-
-Create `game/message_log.py`:
+Create `game/entities/components/base_component.py`:
 
 ```python
 from __future__ import annotations
 
-import textwrap
-from typing import ClassVar
+from typing import TYPE_CHECKING
 
-import tcod
-
-from game.data import colors
-from game.data.colors import Color
+if TYPE_CHECKING:
+    from game.entities.entity import Entity
 
 
-class Message:
-    def __init__(self, text: str, fg: Color) -> None:
-        self.plain_text = text
-        self.fg = fg
-        self.count = 1
+class BaseComponent:
+    entity: Entity  # set by the owning Entity after creation
+```
+
+This is a small base class. Its only purpose is to give type checkers a common parent for components and to document the `entity` back-reference that every component will have set on it.
+
+---
+
+## Updating BaseAI
+
+In Part 5b, `BaseAI` was a plain class. Now that AI is a component with an owner, make it inherit from `BaseComponent` before we wire it into `Actor`.
+
+Update `game/entities/components/ai.py`:
+
+```diff
+ from typing import TYPE_CHECKING
+
+ import numpy as np
+ import tcod
+
+ from game.actions import BumpAction, MovementAction
++from game.entities.components.base_component import BaseComponent
+
+ if TYPE_CHECKING:
+     from game.engine import Engine
+-    from game.entity import Entity
++    from game.entities.entity import Entity
+
+
+-class BaseAI:
++class BaseAI(BaseComponent):
+
+     def perform(self, engine: Engine, entity: Entity) -> None:
+         raise NotImplementedError()
+```
+
+From this point on, AI follows the same component convention as `Fighter`: the owning actor will set the component's `entity` back-reference when it is assembled. That keeps component code independent from how entities are stored in the map.
+
+---
+
+## Adding corpse constants
+
+Dead enemies will turn into a `%` glyph in dark red. Following our convention from Part 5, add those values to the data package.
+
+Extend `game/data/sprites.py` in the entity sprites section:
+
+```diff
+ PLAYER  = "@"
+ ORC     = "o"
+ TROLL   = "T"
++
++CORPSE  = "%"
+```
+
+Extend `game/data/colors.py` in the entity colors section:
+
+```diff
+ PLAYER             = Color(255, 255, 255)
+ ORC                = Color( 63, 127,  63)
+ TROLL              = Color(  0, 127,   0)
++
++CORPSE             = Color(191,   0,   0)
+```
+
+If you completed the chest exercise in Part 5 and already added `CHEST` sprite/color lines, keep them. We are only adding the corpse values here.
+
+---
+
+## Render order
+
+When multiple entities occupy the same tile (for example, a corpse and a live enemy), we need to control which one appears on top.
+
+Create `game/entities/render_order.py`:
+
+```python
+from __future__ import annotations
+
+from enum import Enum, auto
+
+
+class RenderOrder(Enum):
+    CORPSE  = auto()
+    ITEM    = auto()
+    ACTOR   = auto()
+    UNKNOWN = auto()
+```
+
+`Enum` gives each category a name, and `auto()` numbers them in the order they are written, starting at 1. Higher enum values render last (on top). `ACTOR` > `ITEM` > `CORPSE`, so living entities always appear above items and corpses on the same tile. `UNKNOWN` renders last of all: it is the default for plain entities that have not been assigned a specific category yet, making them visible instead of accidentally hiding them.
+
+---
+
+## Adding render_order to Entity
+
+Before we introduce combat entities, every entity needs to know where it belongs in the drawing order. A chest, corpse, item, actor, or future staircase may all share a tile, so render order is a general `Entity` concern, not just an `Actor` concern.
+
+Update `game/entities/entity.py`:
+
+```diff
+ from game.data import colors, sprites
+ from game.data.colors import Color
++from game.entities.render_order import RenderOrder
+
+ if TYPE_CHECKING:
+-    from game.components.ai import BaseAI
++    from game.entities.components.ai import BaseAI
+     from game.map.game_map import GameMap
+
+
+ class Entity:
+
+     def __init__(
+         self,
+         x: int                    = 0,
+         y: int                    = 0,
+         char: str                 = sprites.UNKNOWN,
+         color: Color              = colors.DEFAULT_FG,
+         name: str                 = "<unnamed>",    # Part-2. Exercise 1: Add names to entities
+         stays_visible: bool       = False,          # Part-4. Exercise 3: Remember a discovered marker
+         blocks_movement: bool     = False,
++        render_order: RenderOrder = RenderOrder.UNKNOWN,
+         ai: BaseAI | None         = None,
+     ) -> None:
+         self.x               = x
+         self.y               = y
+         self.char            = char
+         self.color           = color
+         self.name            = name             # Part-2. Exercise 1: Add names to entities
+         self.stays_visible   = stays_visible    # Part-4. Exercise 3: Remember a discovered marker
+         self.blocks_movement = blocks_movement
++        self.render_order    = render_order
+         self.ai              = ai
+```
+
+The default value for `render_order` is `UNKNOWN` because plain `Entity` objects have not declared what kind of thing they are yet. Rendering them last is a useful debugging default: if you forgot to assign a more specific order, the entity stays visible instead of being hidden under actors or corpses. Specialized classes and factories should still pass a deliberate render order when they know one.
+
+---
+
+## The Fighter component
+
+Create `game/entities/components/fighter.py`:
+
+```python
+from __future__ import annotations
+
+from game.data import colors, sprites
+from game.entities.components.base_component import BaseComponent
+from game.entities.render_order import RenderOrder
+
+
+class Fighter(BaseComponent):
+
+    def __init__(self, hp: float, defense: float, attack: float) -> None:
+        self.max_hp       = float(hp)
+        self._hp: float   = float(hp)
+        self.defense      = float(defense)
+        self.attack       = float(attack)
 
     @property
-    def full_text(self) -> str:
-        if self.count > 1:
-            return f"{self.plain_text} (x{self.count})"
+    def hp(self) -> float:
+        return self._hp
 
-        return self.plain_text
+    @hp.setter
+    def hp(self, value: float) -> None:
+        self._hp = max(0.0, min(value, self.max_hp))
+        if self._hp == 0:
+            self.die()
 
-
-class MessageLog:
-    messages: ClassVar[list[Message]] = []
-
-    @classmethod
-    def add_message(
-        cls,
-        text: str,
-        fg: Color   = colors.WHITE,
-        *,
-        stack: bool = True,
-    ) -> None:
-        if stack and cls.messages and cls.messages[-1].plain_text == text:
-            cls.messages[-1].count += 1
+    def die(self) -> None:
+        # Differentiate the message: the player gets a second-person line, enemies the third-person one
+        if self.entity.ai:
+            death_message = f"The {self.entity.name} is dead!"
         else:
-            cls.messages.append(Message(text, fg))
+            death_message = "You died!"
+        print(death_message)
 
-    @classmethod
-    def clear(cls) -> None:
-        cls.messages.clear()
-
-    @staticmethod
-    def render(
-        console: tcod.console.Console,
-        x: int,
-        y: int,
-        width: int,
-        height: int,
-    ) -> None:
-        wrapped_lines: list[tuple[str, Color]] = []
-        for message in MessageLog.messages:
-            for line in textwrap.wrap(message.full_text, width):
-                wrapped_lines.append((line, message.fg))
-
-        total = len(wrapped_lines)
-        start = max(0, total - height)
-        end   = start + height
-
-        for y_offset, (line, color) in enumerate(wrapped_lines[start:end]):
-            console.print(
-                x    = x,
-                y    = y + y_offset,
-                text = line,
-                fg   = color,
-            )
+        self.entity.char            = sprites.CORPSE
+        self.entity.color           = colors.CORPSE
+        self.entity.blocks_movement = False
+        self.entity.ai              = None
+        self.entity.name            = f"remains of {self.entity.name}"
+        self.entity.render_order    = RenderOrder.CORPSE
 ```
 
-`MessageLog` has no `__init__`. `messages` is a class variable that every part of the game shares, and the methods work on it without an instance. The `ClassVar` annotation says that this sharing is intentional.
+!!! question "What does `@hp.setter` do?"
+    `@property` lets us read `fighter.hp` like a normal attribute even though it calls the `hp()` method. `@hp.setter` defines what happens when code assigns to that same property, like `fighter.hp -= damage`. The setter clamps the value between `0` and `max_hp`, stores it in the private backing field `_hp`, and triggers `die()` when HP reaches zero. We use `_hp` inside the setter because assigning to `self.hp` there would call the setter again forever.
 
-`render` first turns all messages into one list of `(line, color)` pairs, wrapping long messages to the panel width. Then it takes the last `height` lines (the most recent ones) and prints them from top to bottom. `clear()` empties the list; Part 10 calls it when a new game starts.
+    A setter that triggers `die()` is a hidden side effect: assigning to `fighter.hp` can change the entity, kill it, and print a message, and none of that is visible at the call site.
 
-!!! info "@classmethod vs @staticmethod"
-    A **`@classmethod`** receives the class itself as its first argument (`cls`). That is what `add_message` needs: it reads and writes `cls.messages`, the shared list.
+    Some teams do not allow this and require an explicit call instead, like `take_damage()` or `apply_death()`. We accept the hidden trigger here because it makes the rule "HP 0 means dead" impossible to skip: every code path that reduces HP, now or in the future, always runs the death handling. Part 7 adds the explicit verb anyway, `take_damage()`, so call sites read clearly while the setter still guarantees the invariant underneath.
 
-    A **`@staticmethod`** receives nothing automatically (no `self`, no `cls`). `render` can be static because it only reads `MessageLog.messages` by name. It does not change class state, and no subclass needs to override it.
+With that in place, combat code can reduce HP directly and let the component handle the consequences.
 
-!!! info "ClassVar and shared class state"
-    `ClassVar` comes from the `typing` module. It marks an attribute as belonging to the class itself, not to each instance. It changes nothing at runtime: it is a note for type checkers and linters.
+!!! info "Player and enemies share the same death path"
+    `die()` runs for both the player and enemies: same visual change (a red `%`), same name update, same render order. The only difference is the message (`"You died!"` vs `"The Orc is dead!"`), which we pick by checking `self.entity.ai`: the player has no AI, enemies do.
 
-    It matters most with mutable values. A list written in a class body is created once, when Python defines the class, and every instance shares it:
+    In Part 7 this becomes `self.entity.ai is None`, the same idea written explicitly, and each branch gets its own message color.
 
-    ```python
-    class Bag:
-        items: list[str] = []
+    If you ever add an AI that controls the player (a "possession" scroll, an autopilot mode), this check stops working and needs to identify the player some other way.
 
-    first  = Bag()
-    second = Bag()
-    first.items.append("sword")
-    print(second.items)  # ['sword']
+---
+
+## The Actor class
+
+Entities that fight (player, enemies) share a common profile: they have a `Fighter` component, an optional `AI` component, and they block movement by default. We give this combination a name.
+
+Now add `Actor` below `Entity` in `game/entities/entity.py`. First extend the `TYPE_CHECKING` imports:
+
+```diff
+ if TYPE_CHECKING:
+     from game.entities.components.ai import BaseAI
++    from game.entities.components.fighter import Fighter
+     from game.map.game_map import GameMap
+```
+
+Then add the class at the end of the file, after `Entity.move()`:
+
+```diff
+     def move(self, dx: int, dy: int) -> None:
+         self.x += dx
+         self.y += dy
++
++
++class Actor(Entity):
++    """An entity that can fight: has a Fighter component and optional AI."""
++
++    def __init__(
++        self,
++        *,
++        x: int            = 0,
++        y: int            = 0,
++        char: str         = sprites.UNKNOWN,
++        color: Color      = colors.DEFAULT_FG,
++        name: str         = "<unnamed>",
++        ai: BaseAI | None = None,
++        fighter: Fighter,
++    ) -> None:
++        super().__init__(
++            x               = x,
++            y               = y,
++            char            = char,
++            color           = color,
++            name            = name,
++            blocks_movement = True,
++            render_order    = RenderOrder.ACTOR,
++            ai              = ai,
++        )
++        self.fighter = fighter
++        self.fighter.entity = self
++
++        if self.ai:
++            self.ai.entity = self
++
++    @property
++    def is_alive(self) -> bool:
++        return self.fighter.hp > 0
+```
+
+!!! question "Why the `*` in `Actor.__init__`?"
+    The `*` forces all following arguments to be keyword-only. This prevents accidental calls like `Actor("@", (255,255,255), ...)`, which would be hard to read and easy to get wrong.
+
+We wire both back-references the same way: `self.fighter.entity = self` and `self.ai.entity = self` (when present). Every component reaches its owner via `self.entity`, the convention `BaseComponent` declared.
+
+!!! question "Does `deepcopy` handle those back-references?"
+    Yes. `copy.deepcopy` keeps a memo of objects it has already copied. When it clones an `Actor`, then sees `fighter.entity` or `ai.entity` pointing back to that same actor, it links the copied component back to the copied actor, not to the original template. That is what lets our entity factories stay as reusable prototypes.
+
+---
+
+## Updating `entities/factories.py`
+
+`player`, `orc`, and `troll` become `Actor` instances with a `Fighter` component. Update `game/entities/factories.py`:
+
+```diff
+ from __future__ import annotations
+
+ from game.data import colors, sprites
+ from game.entities.components.ai import HostileEnemy
++from game.entities.components.fighter import Fighter
+-from game.entities.entity import Entity
++from game.entities.entity import Actor
+
+-player = Entity(
++player = Actor(
+     char            = sprites.PLAYER,
+     color           = colors.PLAYER,
+     name            = "Player",
+-    blocks_movement = True,
++    ai              = None,  # player is controlled by the keyboard
++    fighter         = Fighter(hp=30.0, defense=2.0, attack=6.0),
+ )
+
+-orc = Entity(
++orc = Actor(
+     char            = sprites.ORC,
+     color           = colors.ORC,
+     name            = "Orc",
+-    blocks_movement = True,
+     ai              = HostileEnemy(),
++    fighter         = Fighter(hp=18.0, defense=1.0, attack=4.0),
+ )
+
+-troll = Entity(
++troll = Actor(
+     char            = sprites.TROLL,
+     color           = colors.TROLL,
+     name            = "Troll",
+-    blocks_movement = True,
+     ai              = HostileEnemy(),
++    fighter         = Fighter(hp=12.0, defense=0.0, attack=3.0),
+ )
+```
+
+Orcs are harder to kill (more HP, some defense) and hit harder than trolls, yet the troll is the common spawn (80% in Part 5's `place_entities`). That is deliberate, not a mismatch: the troll is the weak enemy you meet all the time. Its real tricks come later: fleeing at low HP in the exercises below, and regeneration in Part 12.
+
+These starting numbers are simple on purpose, so we can check that the combat system works. Part 12 controls how often each monster appears with its procedural difficulty tables.
+
+`blocks_movement=True` disappeared from `player`, `orc`, and `troll` because `Actor.__init__` now passes it to `Entity` internally. Anything that can fight blocks movement by default.
+
+!!! tip "If you completed the Part 5a exercises"
+    Keep whichever exercise blocks you added, but update them to use the new actor templates. If you kept the chest, first extend the imports:
+
+    ```diff
+    -from game.entities.entity import Actor
+    +from game.entities.entity import Actor, Entity
+    +from game.entities.render_order import RenderOrder
     ```
 
-    This is a common bug when each instance should have its own list; the fix is to create the list in `__init__` with `self.items = []`. Linters warn about any mutable value in a class body for this reason. `MessageLog` never creates instances, so sharing is exactly what we want. `ClassVar` says so, and the warning goes away.
+    Then keep these blocks below `troll`:
 
-!!! question "Why a static class instead of an instance?"
-    Because many modules write to the log, and a static class lets them do it without receiving `engine` as a parameter. [One message log for the whole game](#one-message-log-for-the-whole-game), in the Background section, compares this with the 2019 and v2 tutorials and explains the trade-off.
+    ```python
+    # Part-5a. Exercise 2: Weighted monster table
+    monster_chances = [
+        (orc,   25),
+        (troll, 75),
+    ]
+
+    # Part-5a. Exercise 3: Passive blocking entities
+    chest = Entity(
+        char            = sprites.CHEST,
+        color           = colors.CHEST,
+        name            = "Chest",
+        blocks_movement = True,
+        render_order    = RenderOrder.ITEM,
+    )
+    ```
+
+    `monster_chances` still works because it stores templates, and those templates are now `Actor` objects instead of plain `Entity` objects. The chest stays a plain `Entity`: it blocks movement, has no AI, and uses `RenderOrder.ITEM` because it is a passive object, not an actor or a corpse. The `min_monsters_per_room` exercise lives in `main.py` and `map_generator.py`, so this file does not need to change it.
 
 ---
 
-## hud.py
+## MeleeAction does real damage
 
-The HUD (heads-up display: the information drawn on top of the game view) needs three small drawing functions. The engine calls them every frame.
+The combat formula belongs in `Fighter`, not in `MeleeAction`. The action resolves *who* is fighting; the component resolves *how much damage and what happens*. This also helps if you add other kinds of attack later, such as the `ranged_attack` that [Appendix 5](append-5.md) suggests: every damage path goes through `Fighter` without touching the action layer.
 
-Create `game/hud.py`:
+Add a TYPE_CHECKING import for `Actor` to `game/entities/components/fighter.py` and add the `melee_attack` method:
 
-```python
-from __future__ import annotations
+```diff
+ from __future__ import annotations
++
++from typing import TYPE_CHECKING
 
-import math
-from typing import TYPE_CHECKING
-
-from game.data import colors
-
-if TYPE_CHECKING:
-    from tcod.console import Console
-
-    from game.map.game_map import GameMap
-
-HUD_HEIGHT = 6
-HUD_Y      = 50 - HUD_HEIGHT  # the first row of the panel; the screen has 50 rows
-
-
-def render_panel(
-    console: Console,
-    y: int      = HUD_Y,
-    height: int = HUD_HEIGHT,
-) -> None:
-    console.draw_rect(
-        x      = 0,
-        y      = y,
-        width  = console.width,
-        height = height,
-        ch     = ord(' '),
-        bg     = colors.HUD_BG,
-    )
-
-
-def render_bar(
-    console: Console,
-    current_value: float,
-    maximum_value: float,
-    total_width: int,
-    y: int = HUD_Y + 1,
-) -> None:
-    bar_width = math.ceil(float(current_value) / maximum_value * total_width)
-
-    console.draw_rect(
-        x      = 0,
-        y      = y,
-        width  = total_width,
-        height = 1,
-        ch     = ord(' '),
-        bg     = colors.HP_BAR_EMPTY,
-    )
-
-    if bar_width > 0:
-        console.draw_rect(
-            x      = 0,
-            y      = y,
-            width  = bar_width,
-            height = 1,
-            ch     = ord(' '),
-            bg     = colors.HP_BAR_FILLED,
-        )
-
-    console.print(
-        x    = 1,
-        y    = y,
-        text = f"HP: {math.ceil(current_value)}/{math.ceil(maximum_value)}",
-        fg   = colors.BAR_TEXT,
-    )
-
-
-def render_names_at_mouse_location(
-    console: Console,
-    x: int,
-    y: int,
-    mouse_location: tuple[int, int],
-    game_map: GameMap,
-) -> None:
-    mouse_x, mouse_y = mouse_location
-
-    if game_map.in_bounds(mouse_x, mouse_y) and game_map.visible[mouse_x, mouse_y]:
-        names = ", ".join(
-            entity.name
-            for entity in game_map.entities
-            if entity.x == mouse_x and entity.y == mouse_y
-        )
-        console.print(x=x, y=y, text=names)
+ from game.data import colors, sprites
+ from game.entities.components.base_component import BaseComponent
+ from game.entities.render_order import RenderOrder
++
++if TYPE_CHECKING:
++    from game.entities.entity import Actor
 ```
 
-- `HUD_HEIGHT` and `HUD_Y` are the size and the first row of the panel. Each row of the panel is `HUD_Y` plus its place inside the panel, so a taller or shorter panel means changing one number.
-- `render_panel` fills the six-row HUD area with `HUD_BG`, before anything else is drawn on top of it.
-- `render_bar` first draws the whole bar in the empty color, then draws the filled part over it, and finally prints the text `"HP: N/M"` on top. Both the bar and the text round up with `math.ceil()`: HP are floats, and rounding down would show `HP: 0/30` and an empty bar while the player still has 0.6 HP left.
-- `render_names_at_mouse_location` collects the names of all entities on the cursor's tile and joins them with commas. It only does this when the tile is in view, so the mouse cannot reveal monsters you cannot see.
+`melee_attack` uses the formula `attack² / (attack + defense)`, where defense reduces damage as a ratio of the attacker's own power. ([Background](#choosing-a-damage-formula) explains why we do not use the simpler `attack - defense`.)
 
-All three functions take only what they need: no `Engine` reference, no hidden dependencies.
+```python
+    def melee_attack(self, target: Actor) -> None:
+        damage = (self.attack * self.attack) / (self.attack + target.fighter.defense)
+        attack_msg = f"{self.entity.name.capitalize()} attacks {target.name}"
+
+        print(f"{attack_msg} for {damage:.1f} hit points.")
+        target.fighter.hp -= damage
+```
+
+`self.entity` is the attacker (`BaseComponent` always knows its owner). `die()` still triggers automatically through the `hp` setter when HP reaches zero.
+
+This formula never reaches exactly `0` as long as `attack > 0`, so `melee_attack` needs no `damage > 0` branch: there is no "no damage" case to report, only larger or smaller hits.
+
+`MeleeAction` now only resolves who is fighting and delegates. It needs the `Actor` class to check that both sides can fight, so import it at the top of `game/actions.py`:
+
+```diff
+ from abc import ABC, abstractmethod
+ from typing import TYPE_CHECKING
+
++from game.entities.entity import Actor
+
+ if TYPE_CHECKING:
+     from game.engine import Engine
+-    from game.entity import Entity
++    from game.entities.entity import Entity
+```
+
+Then rewrite `MeleeAction`:
+
+```python
+class MeleeAction(ActionWithDirection):
+
+    def perform(self, engine: Engine, entity: Entity) -> None:
+        dest_x = entity.x + self.dx
+        dest_y = entity.y + self.dy
+        target = engine.game_map.get_blocking_entity_at(dest_x, dest_y)
+
+        if not target:
+            return
+
+        if not isinstance(entity, Actor) or not isinstance(target, Actor):
+            return  # Both attacker and defender must be Actors to fight
+
+        entity.fighter.melee_attack(target)
+```
+
+We check `isinstance` for **both** sides. In practice today only `Actor` instances can fight, so bumping into a blocking-but-not-fighting entity (a chest, a door) does nothing instead of crashing. If you kept the Part 5a chest exercise, this changes its behavior: the chest still blocks movement, but it no longer triggers a melee attack because it is not combat-capable. Later, those entities can get their own interaction action.
+
+!!! tip "Run it now"
+    This is a good moment to run the game. Combat already works: bumping into an enemy deals real damage (watch the messages in the terminal), enemies that reach you hit back, and an enemy reduced to 0 HP turns into a red `%`. If you die, though, your corpse can still walk around; the end of this part fixes that.
 
 ---
 
-## From input handlers to game states
+## GameMap: the actors property
 
-The classes in `game/input_handlers.py` are about to do more than translate input:
-each one will also draw the screen for one situation, such as normal play or
-game over. If each state does both jobs, `Engine` does not need a separate drawing
-branch for every future menu and mode.
+Enemy turns still loop over every entity on the map, but only living actors can act, and the AI is about to expect an `Actor`. So `GameMap` needs a way to list them. Add an `actors` property that yields every living `Actor`.
 
-Rename the file to `game/game_states.py`, so its name matches that wider role. We
-will also change the classes so they take an engine, handle events, and draw themselves.
-Later parts use this structure for inventory screens, spell targeting, and states that
-switch to other states.
+Update `game/map/game_map.py`:
 
-Each state:
+```diff
+-from collections.abc import Iterable
++from collections.abc import Iterable, Iterator
 
-- Takes an `engine` in its constructor
-- Has a `handle_events(event)` method
-- Has an `on_render(console)` method that draws anything the state needs
++from game.entities.entity import Actor
+ from game.map import tile_types
 
-!!! info "Pattern: State"
-    This is the *State* design pattern. [Game states](#game-states), in the Background section, explains the idea and links to further reading.
-
-Replace `game/input_handlers.py` with `game/game_states.py`. Here we see a small benefit of the Part 5 decision to keep the key tables in `game/data/keys.py`: there are no key maps to move, so the new file contains only the states and their drawing helpers. Start with the imports and the panel-drawing helper that every state will share:
-
-```python
-from __future__ import annotations
-
-from typing import TYPE_CHECKING
-
-import tcod
-
-from game.actions import (
-    Action,
-    BumpAction,
-    EscapeAction,
-    WaitAction,
-)
-from game.data import colors, keys
-from game.data.colors import Color
-
-if TYPE_CHECKING:
-    from game.engine import Engine
+ if TYPE_CHECKING:
+-    from game.entity import Entity
++    from game.entities.entity import Entity
 
 
-def _draw_panel(
-    console: tcod.console.Console,
-    x: int,
-    y: int,
-    width: int,
-    height: int,
-    frame_color: Color,
-    bg_color: Color,
-    shadow: bool = True,
-) -> None:
-    if shadow:
-        # Draw the panel shadow one tile down and to the right
-        console.draw_rect(
-            x      = x + 1,
-            y      = y + 1,
-            width  = width,
-            height = height,
-            ch     = ord(" "),
-            bg     = colors.BLACK,
-        )
+ class GameMap:
+     ...
 
-    # Fill the panel interior with the selected background color
-    console.draw_rect(
-        x        = x,
-        y        = y,
-        width    = width,
-        height   = height,
-        ch       = ord(" "),
-        fg       = frame_color,
-        bg       = bg_color,
-        bg_blend = tcod.constants.BKGND_SET,
-    )
-
-    # Draw the panel frame over the filled background
-    console.draw_frame(
-        x      = x,
-        y      = y,
-        width  = width,
-        height = height,
-        clear  = False,
-        fg     = frame_color,
-        bg     = bg_color,
-    )
++    @property
++    def actors(self) -> Iterator[Actor]:
++        yield from (
++            entity for entity in self.entities
++            if isinstance(entity, Actor) and entity.is_alive
++        )
 ```
 
-`_draw_panel()` draws a framed box. Later parts use it for every menu and popup, so it is worth understanding once. It draws in three passes:
+`actors` filters `self.entities` down to the `Actor` instances that are still alive (`is_alive` comes from the `Actor` class). The engine uses it right away for enemy turns, and later parts use it whenever they need the living actors on the map.
 
-1. An optional **drop shadow**: a plain black `draw_rect`, moved one cell right and one cell down from the panel's corner. It makes the panel look like it floats above the map.
-2. A **fill** pass: `draw_rect` covers the panel area with spaces. `bg_blend=tcod.constants.BKGND_SET` replaces the background color of each cell instead of mixing it with what was drawn before. `BKGND_SET` is already the default for `draw_rect`, so this argument changes nothing; we write it anyway because the whole point of this pass is to cover what is underneath, and the explicit value says so. `ch=ord(" ")` replaces the characters too, so the dungeon tiles underneath are fully hidden.
-3. A **frame** pass: `draw_frame` with `clear=False` draws only the border characters, preserving the interior just filled by `draw_rect`.
+Wire it into `Engine` now, so `handle_enemy_turns` gives each AI an `Actor` (the type the AI expects from the next section) instead of any entity from the raw `entities` set:
 
-Next, the base `GameState` every other state inherits from:
+```diff
+-from game.entities.entity import Entity
++from game.entities.entity import Actor
+ from game.input_handlers import EventHandler
+ from game.map.game_map import GameMap
 
-```python
-class GameState:
 
-    def __init__(self, engine: Engine) -> None:
-        self.engine = engine
+ class Engine:
 
-    def handle_events(self, event: tcod.event.Event) -> Action | None:
-        match event:
-            case tcod.event.Quit():
-                return EscapeAction()
+     def __init__(
+         self,
+         game_map: GameMap,
+-        player: Entity,
++        player: Actor,
+     ) -> None:
+         ...
 
-            case tcod.event.MouseMotion():
-                self.engine.mouse_location = event.integer_position
-
-            case tcod.event.KeyDown():
-                return self.event_keydown(event)
-
-        return None
-
-    def event_keydown(self, _event: tcod.event.KeyDown) -> Action | None:
-        return None
-
-    def on_render(self, console: tcod.console.Console) -> None:
-        self.engine.render(console)
+     def handle_enemy_turns(self) -> None:
+-        for entity in list(self.game_map.entities):
+-            if entity.ai:
+-                entity.ai.perform(self, entity)
++        for actor in list(self.game_map.actors):
++            if actor.ai:
++                actor.ai.perform(self, actor)
++
++            if not self.player.is_alive:
++                break
 ```
 
-`handle_events()` chooses what to do by event type:
+The loop stops as soon as the player dies. The player's corpse does not block movement, so without the `break` the next enemy could step onto it and hide it.
 
-- `Quit` (closing the window) always ends the game, no matter which state is active.
-- `MouseMotion` stores the cursor position in `engine.mouse_location`, so `render_names_at_mouse_location` always has current data.
-- `KeyDown` is passed to `event_keydown()`, so each subclass decides what its own keys do.
+If you completed the variable torch radius or fading memory exercises in Part 4, keep the `fov_radius`, `fading_memory`, and `memory_duration` parameters and their assignments in `Engine.__init__()`. This diff only changes the player type and the enemy turn loop.
 
-`on_render()` just calls `engine.render()`, unless a subclass overrides it. `GameOverState` does that below.
+---
 
-Mouse events arrive in pixel coordinates. The engine will pass each event through `context.convert_event`, which returns a copy with the position in tile coordinates. `integer_position` rounds that position down to whole tiles. You may see `event.tile` in older code: it is deprecated since tcod 21.
+## BaseAI works with actors
 
-Then `MainGameState`, the state the engine starts in and the one play returns to once any other state closes:
+Only actors carry AI: `Actor.__init__` is the one place that wires `ai.entity`, and from now on the engine passes an `Actor` to every `perform` call. So the AI can promise the same type. Update the type hints in `game/entities/components/ai.py`:
 
-```python
-class MainGameState(GameState):
+```diff
+ if TYPE_CHECKING:
+     from game.engine import Engine
+-    from game.entities.entity import Entity
++    from game.entities.entity import Actor
 
-    def event_keydown(self, event: tcod.event.KeyDown) -> Action | None:
-        key = event.sym
 
-        if key in keys.MOVE_KEYS:
-            dx, dy = keys.MOVE_KEYS[key]
-            return BumpAction(dx, dy)
+ class BaseAI(BaseComponent):
 
-        if key in keys.WAIT_KEYS:
-            return WaitAction()
+-    def perform(self, engine: Engine, entity: Entity) -> None:
++    def perform(self, engine: Engine, entity: Actor) -> None:
+         raise NotImplementedError()
 
-        if key == keys.KEY_QUIT_GAME:
-            return EscapeAction()
+     def get_path_to(
+         self,
+         engine: Engine,
+-        entity: Entity,
++        entity: Actor,
+         dest_x: int,
+         dest_y: int,
+     ) -> list[tuple[int, int]]:
+         ...
 
-        return None
+
+ class HostileEnemy(BaseAI):
+     """Chases the player when visible; waits otherwise."""
+
+-    def perform(self, engine: Engine, entity: Entity) -> None:
++    def perform(self, engine: Engine, entity: Actor) -> None:
 ```
 
-`event_keydown()` does exactly what `EventHandler.event_keydown` did before this rename: movement keys become a `BumpAction`, the wait keys become a `WaitAction`, and the quit key becomes an `EscapeAction`. Any other key reaches `return None`, so `GameState.handle_events()` reports no action and no turn passes.
+Nothing changes at run time. The gain is for the type checker: AI code can now read `entity.fighter` without an `isinstance` check, because every `Actor` has a `Fighter`. Exercise 3 below uses exactly that, to decide when a monster should flee.
 
-*Normal play, with the new HUD panel*:
+The pathfinding from Part 5b does not need to change. Corpses stop blocking movement when they die, so the `blocks_movement` check in `get_path_to` already ignores them: enemies walk over the remains of their friends.
 
-![Screenshot Game](images/part_7_screenshot_game.png)
+---
 
-Finally, `GameOverState`, the screen shown once the player dies:
+## GameMap: actor lookup and sorted rendering
+
+Two more changes to `GameMap`. First, a small location lookup that later targeting code will use. Second, rendering should draw entities with a higher `render_order` last, so they appear on top.
+
+Update `game/map/game_map.py`:
+
+```diff
++    def get_actor_at(self, x: int, y: int) -> Actor | None:
++        for actor in self.actors:
++            if actor.x == x and actor.y == y:
++                return actor
++
++        return None
+
+     def render(self, console: Console) -> None:
+         console.rgb[0 : self.width, 0 : self.height] = np.select(
+             condlist   = [self.visible, self.explored],
+             choicelist = [self.tiles["in_fov"], self.tiles["out_of_fov"]],
+             default    = tile_types.UNSEEN,
+         )
+
+-        for entity in self.entities:
+-            if self.visible[entity.x, entity.y]:
++        for entity in sorted(self.entities, key=lambda e: e.render_order.value):
++            stays_visible = entity.stays_visible and self.explored[entity.x, entity.y]
++            if self.visible[entity.x, entity.y] or stays_visible:
+                 console.print(entity.x, entity.y, entity.char, fg=entity.color)
+```
+
+`sorted()` calls the `key` function once per entity and sorts by the number it returns; here the `lambda` returns `render_order.value`. Sorting by `render_order.value` ensures corpses (`CORPSE=1`) render before items (`ITEM=2`), items render before living actors (`ACTOR=3`), and uncategorized entities (`UNKNOWN=4`) render on top of all. If an orc dies on the same tile as another orc, the living orc appears on top; if an entity accidentally keeps the default `UNKNOWN`, it remains visible so the mistake is easy to spot.
+
+!!! info "When a linear scan stops being enough"
+    `get_actor_at` and the `actors` property both scan every entity on the floor. A linear scan is fine at this scale (dozens of entities).
+
+    If your game grows to hundreds of entities per floor, the usual fix is a dict keyed by position, or a spatial grid, updated on every move.
+
+!!! note "If you skipped Part 4 Exercise 3 (`stays_visible`)"
+    The render loop now includes `stays_visible` handling in the main path. The `stays_visible` field has been part of `Entity` since Part 5, so this compiles for everyone; if you never set `stays_visible=True` on an entity, the flag stays `False` and the extra check simply has no effect.
+
+---
+
+## Player death
+
+When the player's HP hits zero, `Fighter.die()` already runs: the player turns into a red `%` and the message `"You died!"` is printed. What we still need is to **stop accepting movement input** so the player cannot keep walking around as a corpse.
+
+!!! note "A very short-lived haunting"
+    Without this fix, dying does not actually stop you: `blocks_movement=False` lets your corpse walk anywhere, and nothing in `MeleeAction` checks `is_alive`, so a dead player can still attack.
+
+    If your corpse kills the enemy that killed you, that enemy's corpse also stops blocking. Both corpses share `RenderOrder.CORPSE`, so they can end up on the same tile with only one `%` drawn (which one is drawn is not guaranteed, since `entities` is a `set`). For one confusing turn, it looks like you are dragging the body of your killer around the dungeon.
+
+Update `game/input_handlers.py`. `EventHandler` stays exactly as it is; we only add a `GameOverEventHandler` subclass below it that ignores every key except `Escape`:
 
 ```python
-class GameOverState(GameState):
-    TITLE    = "GAME OVER"
-    FG_COLOR = colors.GAME_OVER_FRAME
-    BG_COLOR = colors.GAME_OVER_PANEL_BG
-
-    def on_render(self, console: tcod.console.Console) -> None:
-        super().on_render(console)
-
-        # Dim the map background to highlight the game-over screen
-        console.fg[:] = console.fg // 2
-        console.bg[:] = console.bg // 2
-
-        title   = f" {self.TITLE} "
-        message = "The dungeon claims another adventurer"
-        hint    = "Press ESC to quit"
-        width   = max(len(title) + 4, len(message) + 6, len(hint) + 6)
-        height  = 6
-        x = (console.width  - width)  // 2
-        y = (console.height - height) // 2
-
-        # Draw the game-over box
-        _draw_panel(console, x, y, width, height, self.FG_COLOR, self.BG_COLOR)
-
-        # Draw the centered game-over title over the frame
-        console.print(
-            x    = x + (width - len(title)) // 2,
-            y    = y,
-            text = title,
-            fg   = colors.GAME_OVER_TITLE,
-            bg   = self.BG_COLOR,
-        )
-
-        # Draw the main game-over line
-        console.print(
-            x         = console.width // 2,
-            y         = y + 2,
-            text      = message,
-            fg        = colors.GAME_OVER_TEXT,
-            alignment = tcod.constants.CENTER,
-        )
-
-        # Draw the quit hint at the bottom of the panel
-        console.print(
-            x         = console.width // 2,
-            y         = y + height - 2,
-            text      = hint,
-            fg        = colors.GAME_OVER_DIM,
-            alignment = tcod.constants.CENTER,
-        )
+class GameOverEventHandler(EventHandler):
+    """Handles input after the player has died."""
 
     def event_keydown(self, event: tcod.event.KeyDown) -> Action | None:
         if event.sym == keys.KEY_QUIT_GAME:
             return EscapeAction()
 
-        return None
+        return None  # All other keys are ignored
 ```
 
-*The finished game over screen*:
-
-![Screenshot Game Over](images/part_7_screenshot_gameover.png)
-
-`GameOverState` declares three class variables (`TITLE`, `FG_COLOR`, and `BG_COLOR`), so a subclass can change any of them without touching the others. Part 8 uses the same idea for the inventory overlays.
-
-`on_render()` starts by dimming everything already on the console. `console.fg[:] = console.fg // 2` halves every foreground color channel in place, and the matching `bg` line halves the backgrounds. The map and HUD stay visible but faded, so the player looks at the panel. Every modal screen from here on (inventory, popups, level-up) uses this dimming trick again.
-
-The panel width adapts to its longest line (title, message, or hint, each with extra space for the borders and a margin). A separate `console.print` centers the title on the top border row, replacing the frame characters there. The message is centered inside the panel. The hint sits on the row just above the bottom border, in a dimmer color, so it reads as secondary information.
-
-`engine.py` still imports `from game.input_handlers import EventHandler, GameOverEventHandler`, the module you just replaced, so do not run the game yet: it would fail with `ModuleNotFoundError: No module named 'game.input_handlers'`. That is expected; the next section changes `engine.py` to use `game_states.py` instead.
-
----
-
-## Update engine.py
-
-Five changes: new imports, updated `__init__`, updated `handle_events`, updated `render()`, and updated `run()`. All come from switching to the new `GameState` API (the `game_states.py` refactor above) and adding the UI.
-
-Add the imports at the top of `game/engine.py`:
+Now update `Engine` to swap the event handler after each turn if the player is no longer alive:
 
 ```diff
-+from game import hud
- from game.entities.entity import Actor
--from game.input_handlers import EventHandler, GameOverEventHandler
-+from game.game_states import GameOverState, GameState, MainGameState
- from game.map.game_map import GameMap
-+from game.message_log import MessageLog
-```
+-from game.input_handlers import EventHandler
++from game.input_handlers import EventHandler, GameOverEventHandler
 
-Update `__init__` to use the new state class and track mouse position:
+ class Engine:
+     ...
 
-```diff
-     self.game_map = game_map
-     self.player = player
--    self.event_handler = EventHandler()
-+
-+    self.mouse_location: tuple[int, int] = (0, 0)
-+    self.game_state: GameState = MainGameState(self)
-```
-
-Update `handle_events` to call the new `handle_events()` method (replacing the old `dispatch()`), guard enemy turns so they only run while the player is alive, and pass `self` to `GameOverState`:
-
-```diff
-    def handle_events(self, events: Iterable[Any]) -> None:
-        for event in events:
--            action = self.event_handler.dispatch(event)
-+            action = self.game_state.handle_events(event)
-            if action is None:
-                continue
-
-            action.perform(self, self.player)
--            self.handle_enemy_turns()
--            self.update_fov()  # recompute after every action
--
--            if not self.player.is_alive:
--                self.event_handler = GameOverEventHandler()
-+
-+            if self.player.is_alive:
-+                self.handle_enemy_turns()
-+
-+            self.update_fov()  # recompute after every action
+     def handle_events(self, events: Iterable[Any]) -> None:
+         for event in events:
+             action = self.event_handler.dispatch(event)
+             if action is None:
+                 continue
+             action.perform(self, self.player)
+             self.handle_enemy_turns()
+             self.update_fov()  # recompute after every action
 +
 +            if not self.player.is_alive:
-+                self.game_state = GameOverState(self)
++                self.event_handler = GameOverEventHandler()
 ```
 
-Replace the existing `render()` method. It no longer receives `context` or controls the frame cycle; `run()` owns those steps now.
-
-```python
-    def render(self, console: Console) -> None:
-        self.game_map.render(console)
-
-        hud.render_panel(console=console)
-
-        MessageLog.render(
-            console = console,
-            x       = 21,
-            y       = hud.HUD_Y + 1,
-            width   = 40,
-            height  = hud.HUD_HEIGHT - 1,
-        )
-
-        hud.render_bar(
-            console       = console,
-            current_value = self.player.fighter.hp,
-            maximum_value = self.player.fighter.max_hp,
-            total_width   = 20,
-        )
-
-        hud.render_names_at_mouse_location(
-            console        = console,
-            x              = 21,
-            y              = hud.HUD_Y,
-            mouse_location = self.mouse_location,
-            game_map       = self.game_map,
-        )
-```
-
-These coordinates map directly onto the panel layout from the start of the chapter. The HP bar fills columns `0-19` of the panel's second row (`total_width=20`), so the message log and the hover names start one column past it, at `x=21`. The panel's top row, `HUD_Y`, holds the names under the cursor; the five rows below it hold the wrapped message lines.
-
-!!! note "If you kept the Part 1 turn counter"
-    Part 1, Exercise 3 added a `turn_count` counter, and since Part 2 `Engine.render()` prints it with `console.print(x=0, y=44, text=f"Turns: {self.turn_count}")`. Row `44` now belongs to the panel: it shows hover names, so the old print would land on top of them.
-
-    The new `render()` above replaces the old one, so add the counter back, this time on the panel's bottom row, which stays free for the rest of this chapter:
-
-    ```diff
-             hud.render_names_at_mouse_location(
-                 console        = console,
-                 x              = 21,
-                 y              = hud.HUD_Y,
-                 mouse_location = self.mouse_location,
-                 game_map       = self.game_map,
-             )
-    +
-    +        # Part-1. Exercise 3: Add a wait action
-    +        console.print(x=0, y=console.height - 1, text=f"Turns: {self.turn_count}")
-    ```
-
-    `console.height - 1` is the last row of the screen, which is also the last row of the panel. Later parts add more HUD pieces (the gold counter in Part 8, the floor display and the XP bar in Part 11), but they all sit on the first three rows of the panel, so the counter keeps its place.
-
-Update `run()` to delegate rendering to the active game state and to capture the result of `context.convert_event`:
-
-```diff
-    def run(self, context: Context, console: Console) -> None:
-         while True:
--            self.render(console=console, context=context)
--            self.handle_events(tcod.event.wait())
-+            console.clear()
-+            self.game_state.on_render(console=console)
-+            context.present(console)
-+            for event in tcod.event.wait():
-+                event = context.convert_event(event)
-+                self.handle_events([event])
-```
-
-`context.convert_event(event)` returns a new event object with the mouse position in tile coordinates. We must keep the return value: the original event is not changed in place.
-
-!!! info "render() vs game_map.render()"
-    `GameMap.render()` draws tiles and entity sprites. `Engine.render()` builds the full frame: the map first, then the UI panel on top. Because the two are separate, the map never needs to know about the UI layout.
-
-!!! tip "Run it now"
-    If you run the game now, you can check that the panel itself works: the health bar follows your HP, and moving the mouse over a visible entity shows its name on the panel's top row.
-
-    The message log area stays empty, because nothing has posted a message to it yet. Combat and death still print to the terminal, exactly as they did at the end of Part 6. It is a good habit to check the panel on its own like this, before you connect the message log: any layout or coordinate mistake is easy to spot, and it does not get mixed with log output.
-
----
-
-## Update main.py
-
-Two small changes: two new imports and posting the welcome message.
-
-Add the imports:
-
-```diff
-+from game.data import colors
- from game.engine import Engine
- from game.entities import factories
- from game.map.map_generator import generate_dungeon
-+from game.message_log import MessageLog
-```
-
-Post the welcome message after creating the engine:
-
-```diff
- engine = Engine(game_map=game_map, player=player)
-+
-+MessageLog.add_message(
-+    "Hello and welcome, adventurer, to yet another dungeon!",
-+    colors.WELCOME_TEXT,
-+)
-```
-
----
-
-## Replace print() with message_log in fighter.py
-
-All the `print()` calls from Parts 5 and 6 now go through `MessageLog.add_message()`. Because `MessageLog` is a static class, `melee_attack()` and `die()` can call it directly, with no extra parameters. `die()` is still called from the `hp` setter, as in Part 6.
-
-Add the import at the top of `game/entities/components/fighter.py`:
-
-```diff
-+from game.message_log import MessageLog
-```
-
-First, add `heal()` and `take_damage()` to `Fighter` in `game/entities/components/fighter.py`. Defining them now means `melee_attack()` can call `take_damage()` right after:
-
-```python
-    def heal(self, amount: float) -> float:
-        if self.hp == self.max_hp:
-            return 0.0
-
-        new_hp_value = self._hp + amount
-        new_hp_value = min(new_hp_value, self.max_hp)
-
-        recovered = new_hp_value - self._hp
-        self.hp = new_hp_value
-
-        return recovered
-
-    def take_damage(self, amount: float) -> None:
-        self.hp -= amount
-```
-
-`take_damage()` only runs `self.hp -= amount`, but it gives the call sites a readable name. `melee_attack()` will use it next, and later damage sources use the same method. The assignment still goes through the `hp` setter, so death works exactly as before.
-
-`heal()` never raises HP above `max_hp`, and it returns the amount actually recovered. No code calls it yet in this part: the healing potions in Part 8 will be the first to use it, but it belongs here, next to the other HP methods.
-
-Update `Fighter.melee_attack()` in `game/entities/components/fighter.py`:
-
-```diff
- def melee_attack(self, target: Actor) -> None:
-     damage = (self.attack * self.attack) / (self.attack + target.fighter.defense)
-     attack_msg = f"{self.entity.name.capitalize()} attacks {target.name}"
-+    attack_color = colors.PLAYER_ATTACK if self.entity.ai is None else colors.ENEMY_ATTACK
-
--    print(f"{attack_msg} for {damage:.1f} hit points.")
--    target.fighter.hp -= damage
-+    MessageLog.add_message(f"{attack_msg} for {damage:.1f} hit points.", attack_color)
-+    target.fighter.take_damage(damage)
-```
-
-!!! note "If you did Part 6's critical hits exercise"
-    Keep the `base_damage` and critical-hit lines. Replace both `print()` calls with `MessageLog.add_message(..., attack_color)` (the critical one can say `"Critical hit!"`), and end with `target.fighter.take_damage(damage)`.
-
-`self.entity.ai is None` identifies the player: the player never has an AI component, and living enemies always do. Player attacks use a light grey (`PLAYER_ATTACK`) and enemy attacks a red tint (`ENEMY_ATTACK`), so the player can scan the log quickly. Damage now goes through `target.fighter.take_damage(damage)`, the method you just added, instead of assigning to `target.fighter.hp` directly.
-
-Update `Fighter.die()` in `game/entities/components/fighter.py` to write to the message log:
-
-```diff
--def die(self) -> None:
--    # Differentiate the message: the player gets a second-person line, enemies the third-person one
--    if self.entity.ai:
--        death_message = f"The {self.entity.name} is dead!"
--    else:
--        death_message = "You died!"
--    print(death_message)
-+def die(self) -> None:
-+    if self.entity.ai is None:
-+        death_message = "You died!"
-+        death_message_color = colors.PLAYER_DEATH
-+
-+    else:
-+        death_message = f"The {self.entity.name} is dead!"
-+        death_message_color = colors.ENEMY_DEATH
-+
-+    MessageLog.add_message(death_message, death_message_color)
-```
-
-!!! note "If you kept Part 5/6 exercise code"
-    Change those messages to `MessageLog.add_message(...)` too. For example, the non-combat blocker message in `actions.py`, the flee message in `ai.py`, and the critical-hit message in `fighter.py` should keep the same behavior but send their text to the message log. Use `colors.BLOCKED` for the blocker and `colors.ENEMY_FLEE` for the flee message; `actions.py` and `ai.py` need `from game.data import colors` for that.
-
-!!! tip "Run it now"
-    With the message log connected, running the game now shows the full picture:
-
-    - the welcome message appears as soon as the game starts;
-    - attacking and being attacked add colored lines to the log instead of printing to the terminal;
-    - dying writes `"You died!"` to the log.
-
-    Compare this with the earlier checkpoint, where the same panel had an empty log area: it is a nice way to see how much changed in this part.
-
-    ![Screenshot With Panel](images/part_7_screenshot_with_panel.png)
+We check `is_alive` **after** `handle_enemy_turns`, so a player killed by an enemy on its turn is detected before the next event is processed. After this point, only `Escape` is accepted. The player is stuck looking at their remains.
 
 ---
 
@@ -826,36 +788,39 @@ Update `Fighter.die()` in `game/entities/components/fighter.py` to write to the 
 
 Run the game with `uv run main.py` (or `python main.py`):
 
-- [ ] The bottom panel has a dark background, visually distinct from the map area above it
-- [ ] A health bar appears on the left of the panel, showing `HP: 30/30`
-- [ ] The welcome message appears in the message log panel
-- [ ] Attacking an enemy adds a colored line to the message log
-- [ ] When enemies attack you, the message appears in a different color
-- [ ] Hovering the mouse over a visible entity shows its name on the panel's top row
-- [ ] On death, `"You died!"` appears in the log and the bar shows 0 HP
-- [ ] On death, the screen dims and a framed game-over panel with a drop shadow appears centered
-- [ ] Repeated identical messages stack: wait (`.` or numpad `5`) three times next to a single orc. The log shows `Orc attacks Player for 2.7 hit points.` with `(x3)` on the next line, because the panel is 40 columns wide (with critical hits on, you need three normal hits in a row)
+- [ ] Walking into an orc prints: `"Player attacks Orc for 5.1 hit points."`
+- [ ] Orcs attack back when adjacent: `"Orc attacks Player for 2.7 hit points."`
+- [ ] When an enemy's HP reaches zero, it prints `"The Orc is dead!"` and its tile changes to a red `%`
+- [ ] Dead enemies no longer block movement: you can walk through corpses
+- [ ] When the player's HP reaches zero, `"You died!"` appears, the `@` becomes a red `%`, and movement stops
+- [ ] Corpses (`%`) render under living actors when on the same tile
+- [ ] If you kept the chest exercise, walking into a chest blocks movement but does not print a combat message
+
+!!! info "Player HP is not displayed yet"
+    There is no health bar. You can track player HP by adding `print(f"HP: {self.player.fighter.hp}")` temporarily in `Engine.handle_events`, after the enemy turns. Part 7 adds the full UI.
+
+![Screenshot 1](images/part_7_screenshot_1.png)
 
 ---
 
 ## Summary
 
-The game now has a working UI panel. Key additions:
+Combat is now fully functional. Key additions:
 
-- **`game/data/colors.py`**: new colors for messages, the HUD, and the game-over screen
-- **`MessageLog`**: static class that stores and renders recent events with stacking and color
-- **`hud`**: stateless HUD helpers for the bar and mouse names
-- **`_draw_panel()`**: shared shadow + fill + frame helper reused by every later menu and popup
-- **`on_render()`**: each game state controls its own frame rendering
-- **`mouse_location`**: engine tracks the cursor for hover tooltips
+- **Fighter component**: owns HP, defense, attack, and triggers death at 0 HP
+- **Actor**: an `Entity` subclass that always has a Fighter and optionally AI
+- **Damage formula**: `attack² / (attack + defense)`, scales with the attacker so defense never blocks a hit outright
+- **RenderOrder**: enum that controls draw order on shared tiles
+- **GameOverEventHandler**: locks input after player death
 
 **Current architecture**:
 
-- `Engine.render()`: composes the full frame: map, message log, HP bar, and hover text
-- `GameMap.render()`: still draws only terrain and entities
-- `MessageLog`: static class; any module can call `MessageLog.add_message()`
-- `hud.py`: stateless HUD drawing helpers; each function takes only what it needs
-- `GameState.on_render()`: lets each state control what gets drawn for its state
+- `Actor`: specialized entity for anything alive and combat-capable
+- `Fighter`: component that owns combat stats and death behavior
+- `BaseComponent`: shared base for components with an entity back-reference
+- `BaseAI` / `HostileEnemy`: enemy behavior, now an actor component
+- `RenderOrder`: controls entity draw order
+- `GameOverEventHandler`: replaces normal input after player death
 
 **Class Diagram**:
 
@@ -864,34 +829,32 @@ The game now has a working UI panel. Key additions:
 **File structure**:
 
 ```text
-main.py                         ← modified
+main.py                               ← modified
 game/
 ├── __init__.py
-├── actions.py
+├── actions.py                  ← modified
 ├── engine.py                   ← modified
-├── hud.py                      ← new
-├── game_states.py              ← renamed from input_handlers.py
-├── message_log.py              ← new
+├── input_handlers.py           ← modified
 ├── data/
 │   ├── __init__.py
 │   ├── colors.py               ← modified
 │   ├── keys.py
-│   └── sprites.py
+│   └── sprites.py              ← modified
 ├── entities/
-│   ├── __init__.py
-│   ├── entity.py
-│   ├── factories.py
-│   ├── render_order.py
+│   ├── __init__.py             ← new
+│   ├── entity.py               ← moved (game/entity.py), modified
+│   ├── factories.py            ← moved (game/entity_factories.py), modified
+│   ├── render_order.py         ← new
 │   └── components/
-│       ├── __init__.py
-│       ├── ai.py
-│       ├── base_component.py
-│       └── fighter.py          ← modified
+│       ├── __init__.py         ← moved (game/components/__init__.py)
+│       ├── ai.py               ← moved (game/components/ai.py), modified
+│       ├── base_component.py   ← new
+│       └── fighter.py          ← new
 └── map/
     ├── __init__.py
-    ├── game_map.py
+    ├── game_map.py             ← modified
     ├── tile_types.py
-    └── map_generator.py
+    └── map_generator.py        ← modified
 ```
 
 ---
@@ -900,161 +863,241 @@ game/
 
 The next parts assume you did these exercises. Try each one on your own first. If one is too hard for now, do not let it stop you: where a reference solution is given, read it and type it in, and when a later part builds on an exercise, it points out the code that comes from it.
 
-1. **Colored HP bar**:
+1. **Feedback for non-combat blockers**:
 
-    Make both the filled and the empty part of the bar change color with the HP percentage: healthy above 70%, injured above 30%, critical at 30% or less. Use these three pairs of colors in `colors.py`:
+    If you kept the chest exercise from Part 5, bumping into the chest now blocks movement but prints nothing, because the chest is an `Entity`, not an `Actor`. Update `MeleeAction.perform()` so that when the player bumps into a blocking non-actor, it prints something like `"The Chest blocks your way."` instead of silently doing nothing.
+
+    ??? note "Reference implementation"
+        In `MeleeAction.perform()` (`game/actions.py`), split the combined `isinstance` check in two, so a blocking non-actor gets its own branch:
+
+        ```diff
+                 if not target:
+                     return
+
+        -        if not isinstance(entity, Actor) or not isinstance(target, Actor):
+        -            return  # Both attacker and defender must be Actors to fight
+        +        # Part-6. Exercise 1: Feedback for non-combat blockers
+        +        if not isinstance(target, Actor):
+        +            if entity is engine.player:
+        +                print(f"The {target.name} blocks your way.")
+        +            return
+        +
+        +        # Both attacker and defender must be Actors to fight
+        +        if not isinstance(entity, Actor):
+        +            return
+
+                 entity.fighter.melee_attack(target)
+        ```
+
+        The `entity is engine.player` check keeps the message for the player only. An enemy that bumps into a chest while chasing you should not print anything.
+
+2. **Combat effect: critical hits**:
+
+    [Appendix 2](append-2.md) discusses combat effects in more detail. Add the simplest version of one of those effects now: a critical hit.
+
+    Add `critical_chance: float = 0.1` and `critical_multiplier: float = 2.0` parameters to `Fighter.__init__()`, store them on the component, and update `melee_attack()` so it calculates `base_damage` first:
 
     ```python
-    HP_BAR_HEALTHY_FILLED  = Color( 32, 160,  64)
-    HP_BAR_HEALTHY_EMPTY   = Color( 16,  48,  24)
-    HP_BAR_INJURED_FILLED  = Color(216, 168,  32)
-    HP_BAR_INJURED_EMPTY   = Color( 58,  42,   8)
-    HP_BAR_CRITICAL_FILLED = Color(200,  48,  48)
-    HP_BAR_CRITICAL_EMPTY  = Color( 58,  16,  16)
+    base_damage = (self.attack * self.attack) / (self.attack + target.fighter.defense)
+
+    if dice.rng.random() < self.critical_chance:
+        damage = base_damage * self.critical_multiplier
+
+    else:
+        damage = base_damage
     ```
 
-    ??? note "Reference implementation"
-        Add the six constants above at the end of `game/data/colors.py`, under a `# Part-7. Exercise 1: Colored HP bar` comment.
+    You will want a small `critical_hit` bool alongside `damage`: once the calculation is done, the number alone no longer tells you whether it was a crit. Print `"critical hit!"` whenever the crit triggers. `base_damage` is never `0` with this formula, so unlike a subtraction-based formula there is no absorbed-crit edge case to special-case.
 
-        In `render_bar` (`game/hud.py`), compute the HP ratio once, choose the pair of colors, and use them in the two `draw_rect` calls:
+    The roll does not use Python's shared `random` module. It uses a generator of our own, so a run stays reproducible from its seed. Create `game/dice.py` with one module-level generator, `rng = random.Random()`, import it with `from game import dice`, and seed it in `main.py` right after the seed is printed: `dice.rng.seed(f"{seed}:dice")`. Later parts use the same `dice.rng` for every random event during play.
 
-        ```diff
-         ) -> None:
-        -    bar_width = math.ceil(float(current_value) / maximum_value * total_width)
-        +    # Part-7. Exercise 1: Colored HP bar
-        +    hp_ratio = float(current_value) / maximum_value
-        +    bar_width = math.ceil(hp_ratio * total_width)
-        +    if hp_ratio > 0.70:
-        +        bar_color_fg = colors.HP_BAR_HEALTHY_FILLED
-        +        bar_color_bg = colors.HP_BAR_HEALTHY_EMPTY
-        +    elif hp_ratio > 0.30:
-        +        bar_color_fg = colors.HP_BAR_INJURED_FILLED
-        +        bar_color_bg = colors.HP_BAR_INJURED_EMPTY
-        +    else:
-        +        bar_color_fg = colors.HP_BAR_CRITICAL_FILLED
-        +        bar_color_bg = colors.HP_BAR_CRITICAL_EMPTY
-
-             console.draw_rect(
-                 ...
-        -        bg     = colors.HP_BAR_EMPTY,
-        +        bg     = bar_color_bg,
-             )
-
-             if bar_width > 0:
-                 console.draw_rect(
-                     ...
-        -            bg     = colors.HP_BAR_FILLED,
-        +            bg     = bar_color_fg,
-                 )
-        ```
-
-2. **Scroll the message panel**:
-
-    The message log shows only the five most recent wrapped lines. Let the player read older messages with `Page Up` and `Page Down`. Define the keys in `game/data/keys.py` like every other binding, as `LOG_SCROLL_UP` and `LOG_SCROLL_DOWN`, and keep the scroll offset in `MessageLog` as another `ClassVar`. A new message should jump back to the most recent lines, and scrolling must never cost a turn.
+    With only the default values, every creature has the same chance and multiplier. If you want more variety, pass your own values to some templates in `factories.py`, for example a troll that rarely lands a critical hit and an orc whose critical hits hurt more.
 
     ??? note "Reference implementation"
-        Add the keys at the end of `game/data/keys.py`:
+        Create `game/dice.py`:
 
         ```python
-        # Part-7. Exercise 2: Scroll the message panel
-        LOG_SCROLL_UP   = tcod.event.KeySym.PAGEUP
-        LOG_SCROLL_DOWN = tcod.event.KeySym.PAGEDOWN
+        from __future__ import annotations
+
+        import random
+
+        rng = random.Random()
         ```
 
-        In `game/message_log.py`, add the offset, reset it when a message arrives or the log is cleared, and add two methods to change it. `render` becomes a `@classmethod`, because it now writes class state: it clamps the offset between `0` and the number of hidden lines.
+        Seed it in `main.py`:
 
         ```diff
-         class MessageLog:
-             messages: ClassVar[list[Message]] = []
-        +    # Part-7. Exercise 2: Scroll the message panel
-        +    scroll: ClassVar[int] = 0
+         import tcod
 
-             @classmethod
-             def add_message(
-                 ...
-                 else:
-                     cls.messages.append(Message(text, fg))
-
-        +        # Part-7. Exercise 2: Scroll the message panel
-        +        cls.scroll = 0
-        +
-             @classmethod
-             def clear(cls) -> None:
-                 cls.messages.clear()
-        +        # Part-7. Exercise 2: Scroll the message panel
-        +        cls.scroll = 0
-        +
-        +    # Part-7. Exercise 2: Scroll the message panel
-        +    @classmethod
-        +    def scroll_up(cls, amount: int = 1) -> None:
-        +        cls.scroll += amount
-        +
-        +    @classmethod
-        +    def scroll_down(cls, amount: int = 1) -> None:
-        +        cls.scroll = max(0, cls.scroll - amount)
-
-        -    @staticmethod
-        +    @classmethod
-             def render(
-        +        cls,
-                 console: tcod.console.Console,
-                 ...
-                 total = len(wrapped_lines)
-        -        start = max(0, total - height)
-        +        max_scroll = max(0, total - height)
-        +        cls.scroll = max(0, min(cls.scroll, max_scroll))
-        +        start = max(0, total - height - cls.scroll)
-                 end   = start + height
+        +from game import dice
+         from game.engine import Engine
         ```
-
-        Handle the keys at the start of `MainGameState.event_keydown` (`game/game_states.py`). They return no action, so scrolling never costs a turn. Only the main game screen scrolls the log: the other screens see only their own keys, so a scroll key can never hide one of their options. Import `MessageLog` at the top of the file:
 
         ```diff
-             def event_keydown(self, event: tcod.event.KeyDown) -> Action | None:
-                 key = event.sym
-
-        +        # Part-7. Exercise 2: Scroll the message panel
-        +        if key == keys.LOG_SCROLL_UP:
-        +            MessageLog.scroll_up()
-        +            return None
-        +
-        +        if key == keys.LOG_SCROLL_DOWN:
-        +            MessageLog.scroll_down()
-        +            return None
-        +
-                 if key in keys.MOVE_KEYS:
+             print(f"Game seed: {seed}")
+        +    dice.rng.seed(f"{seed}:dice")  # Part-6. Exercise 2: Combat effect: critical hits
         ```
 
-3. **Entity details**:
+        `game/dice.py` holds one generator for everything random that happens during play. The map generator keeps its own `random.Random(seed)` from Part 4. If both used the same generator, one extra critical hit would change every floor generated after it, and the same seed would no longer build the same dungeon.
 
-    When the mouse is over a living actor, show its combat stats next to its name, with one decimal place: `"Player (HP: 30.0/30.0, ATK: 6.0, DEF: 2.0)"`. Everything else keeps showing only its name. Careful: a corpse is still an `Actor` (`die()` only changes it), so it should show `remains of Orc`, not `remains of Orc (HP: 0.0/18.0, ...)`.
+        `random.seed()` also accepts a string, and it always turns the same string into the same number. `f"{seed}:dice"` gives the dice their own seed, taken from the game seed. Seeding them with `seed` itself would make them repeat the map generator's numbers. So the seed printed at startup is still the only number you need: with it, and the same keys, a run plays again exactly. This also needs the entity list from Part 2: the monsters always act in the same order, so they use the dice in the same order.
+
+        In `game/entities/components/fighter.py`, import the dice:
+
+        ```diff
+         from typing import TYPE_CHECKING
+
+        +from game import dice
+         from game.data import colors, sprites
+        ```
+
+        Extend `Fighter.__init__()`:
+
+        ```python
+            def __init__(
+                self,
+                hp: float,
+                defense: float,
+                attack: float,
+                # Part-6. Exercise 2: Combat effect: critical hits
+                critical_chance: float     = 0.1,
+                critical_multiplier: float = 2.0,
+            ) -> None:
+                self.max_hp              = float(hp)
+                self._hp: float          = float(hp)
+                self.defense             = float(defense)
+                self.attack              = float(attack)
+                self.critical_chance     = float(critical_chance)
+                self.critical_multiplier = float(critical_multiplier)
+        ```
+
+        Then update `melee_attack()`:
+
+        ```python
+            def melee_attack(self, target: Actor) -> None:
+                base_damage = (self.attack * self.attack) / (self.attack + target.fighter.defense)
+
+                # Part-6. Exercise 2: Combat effect: critical hits
+                if dice.rng.random() < self.critical_chance:
+                    damage = base_damage * self.critical_multiplier
+                    critical_hit = True
+                else:
+                    damage = base_damage
+                    critical_hit = False
+
+                attack_msg = f"{self.entity.name.capitalize()} attacks {target.name}"
+
+                if critical_hit:
+                    print("critical hit!")
+
+                print(f"{attack_msg} for {damage:.1f} hit points.")
+                target.fighter.hp -= damage
+        ```
+
+        The new parameters have default values, so the existing templates in `factories.py` keep working without changes.
+
+3. **Flee behavior**:
+
+    Add a `CowardEnemy` AI class that moves *away* from the player. Then make fleeing a per-creature property rather than hardcoded logic:
+
+    - Add a `flee_threshold: float = 0.0` parameter to `Fighter.__init__`. A value of `0.0` means the creature never flees; `0.25` means it flees when HP drops below 25% of max.
+    - Add a `should_flee() -> bool` method to `Fighter` that returns `True` when `hp / max_hp` is below `flee_threshold`.
+    - In `HostileEnemy.perform()`, after the FOV check (the enemy can only decide to flee if it can see the player), call `entity.fighter.should_flee()`. If it returns `True`, create a `CowardEnemy`, assign it as the entity's AI, print a flee message, and let it act immediately this turn.
+    - In factories, give the troll `flee_threshold=0.3`. Orcs are brave and never flee (default `flee_threshold=0.0`). The troll's early retreat will pay off later when you add regeneration.
+
+    Observe how orcs and trolls behave differently at low HP.
 
     ??? note "Reference implementation"
-        In `game/hud.py`, import `Actor` (`from game.entities.entity import Actor`) and replace the generator expression in `render_names_at_mouse_location` with an explicit loop:
+        In `game/entities/components/fighter.py`, add the parameter and the method. The listing assumes you did Exercise 2; if you did not, ignore the critical-hit lines:
 
         ```diff
-             if game_map.in_bounds(mouse_x, mouse_y) and game_map.visible[mouse_x, mouse_y]:
-        -        names = ", ".join(
-        -            entity.name
-        -            for entity in game_map.entities
-        -            if entity.x == mouse_x and entity.y == mouse_y
-        -        )
-        +        # Part-7. Exercise 3: Entity details
-        +        names_at: list[str] = []
-        +        for entity in game_map.entities:
-        +            if entity.x != mouse_x or entity.y != mouse_y:
-        +                continue
+                 critical_multiplier: float = 2.0,
+        +        # Part-6. Exercise 3: Flee behavior
+        +        flee_threshold: float      = 0.0,
+             ) -> None:
+                 ...
+                 self.critical_multiplier = float(critical_multiplier)
+        +        self.flee_threshold      = float(flee_threshold)
+        ```
+
+        ```python
+            # Part-6. Exercise 3: Flee behavior
+            def should_flee(self) -> bool:
+                return self.flee_threshold > 0.0 and self.hp / self.max_hp < self.flee_threshold
+        ```
+
+        In `game/entities/components/ai.py`, switch to `CowardEnemy` right after the FOV check:
+
+        ```diff
+                 if not engine.game_map.visible[entity.x, entity.y]:
+                     return  # Enemy is not in player's FOV; it cannot see the player either
+
+        +        # Part-6. Exercise 3: Flee behavior
+        +        if entity.fighter.should_flee():
+        +            entity.ai = CowardEnemy()
+        +            entity.ai.entity = entity
+        +            print(f"The {entity.name} flees!")
+        +            entity.ai.perform(engine, entity)
+        +            return
         +
-        +            if isinstance(entity, Actor) and entity.is_alive:
-        +                names_at.append(
-        +                    f"{entity.name} "
-        +                    f"(HP: {entity.fighter.hp:.1f}/{entity.fighter.max_hp:.1f}, "
-        +                    f"ATK: {entity.fighter.attack:.1f}, "
-        +                    f"DEF: {entity.fighter.defense:.1f})"
-        +                )
-        +            else:
-        +                names_at.append(entity.name)
-        +
-        +        names = ", ".join(names_at)
-                 console.print(x=x, y=y, text=names)
+                 target = engine.player
+        ```
+
+        The new AI is a component like any other, so it needs its `entity` back-reference before it acts.
+
+        At the end of the same file, add the new AI. It looks at the eight neighbor tiles and steps to the free one that is farthest from the player. If no tile increases the distance, the troll stays where it is:
+
+        ```python
+        # Part-6. Exercise 3: Flee behavior
+        class CowardEnemy(BaseAI):
+
+            def perform(self, engine: Engine, entity: Actor) -> None:
+                if not engine.game_map.visible[entity.x, entity.y]:
+                    return  # Out of player FOV; cannot act.
+
+                target = engine.player
+                current_distance = max(abs(target.x - entity.x), abs(target.y - entity.y))
+                best_move: tuple[int, int] | None = None
+                best_distance = current_distance
+
+                for dx in (-1, 0, 1):
+                    for dy in (-1, 0, 1):
+                        if dx == 0 and dy == 0:
+                            continue
+
+                        dest_x = entity.x + dx
+                        dest_y = entity.y + dy
+
+                        if not engine.game_map.in_bounds(dest_x, dest_y):
+                            continue
+
+                        if not engine.game_map.tiles["walkable"][dest_x, dest_y]:
+                            continue
+
+                        if engine.game_map.get_blocking_entity_at(dest_x, dest_y):
+                            continue
+
+                        distance = max(abs(target.x - dest_x), abs(target.y - dest_y))
+                        if distance > best_distance:
+                            best_move = (dx, dy)
+                            best_distance = distance
+
+                if best_move:
+                    MovementAction(*best_move).perform(engine, entity)
+        ```
+
+        `CowardEnemy` uses `MovementAction`, not `BumpAction`, so a fleeing troll never attacks, even when you corner it.
+
+        Finally, in `game/entities/factories.py`:
+
+        ```diff
+         troll = Actor(
+             char            = sprites.TROLL,
+             color           = colors.TROLL,
+             name            = "Troll",
+             ai              = HostileEnemy(),
+        -    fighter         = Fighter(hp=12.0, defense=0.0, attack=3.0),
+        +    # Part-6. Exercise 3: Flee behavior
+        +    fighter         = Fighter(hp=12.0, defense=0.0, attack=3.0, flee_threshold=0.3),
+         )
         ```

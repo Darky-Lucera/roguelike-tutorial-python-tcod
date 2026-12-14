@@ -287,7 +287,7 @@ and update `__init__`:
 Passing both `char` and `graphic` is not an error, `graphic` simply wins: `char` is only consulted to build the fallback `StaticGraphic` when `graphic` is `None`.
 
 !!! warning "Old saves and `graphic`"
-    [Part 10b](part-10b.md) pickles every entity, and this section replaces `Entity.char` with `Entity.graphic`. A save written before this change unpickles into an entity that has `char` but no `graphic`, and the first render raises `AttributeError`.
+    [Part 10b](part-14.md) pickles every entity, and this section replaces `Entity.char` with `Entity.graphic`. A save written before this change unpickles into an entity that has `char` but no `graphic`, and the first render raises `AttributeError`.
 
     Either delete old saves, as Part 11 and Part 13 already made you do, or adapt the `__setstate__` migration trick from Part 10b: translate the old `char` key into `graphic = StaticGraphic(char)` before the rest of `__dict__` loads.
 
