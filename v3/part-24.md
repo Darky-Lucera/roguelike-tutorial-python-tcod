@@ -278,7 +278,7 @@ The two key ranges never overlap, so a number always means "equip or unequip" an
 
              # Part-8b. Exercise 3: Persistent item keys
     -        if ord("a") <= int(key) <= ord("z"):
-    +        # Part-13: equipment uses number keys, so reject stray digits too.
+    +        # Part-13a: equipment uses number keys, so reject stray digits too.
     +        if ord("a") <= int(key) <= ord("z") or ord("0") <= int(key) <= ord("9"):
                  MessageLog.add_message("Invalid entry.", colors.INVALID)
                  return None
@@ -325,7 +325,7 @@ Add it to the help screen:
 ```
 
 !!! info "Why S and not C"
-    Moria and Angband open the character sheet with `C`, and many games and tutorials do the same. Here `C` already reads a confusion scroll, if you did the item hotkeys of Part 8, so we use `S`, for *stats*.
+    Moria and Angband open the character sheet with `C`, and many games and tutorials do the same. Here `C` already reads a confusion scroll, if you did the item hotkeys of Part 8b, so we use `S`, for *stats*.
 
 ### Build the text
 
@@ -543,9 +543,9 @@ Try each one on your own first. If one is too hard for now, do not let it stop y
 
 ## A toolkit, not a power ladder
 
-Part 12 warned against making a dungeon harder with bigger numbers, and gave each monster a personality instead. Part 13 did the opposite with the player's gear. The dagger gives +2, the sword +4; leather armor +1, chain mail +3. That is a **power ladder**: each piece is the one before it with a larger number, and you swing the sword exactly the way you swung the dagger, only it hits harder. It is the orc with triple hit points, applied to your own inventory.
+Part 12a warned against making a dungeon harder with bigger numbers, and gave each monster a personality instead. Part 13a did the opposite with the player's gear. The dagger gives +2, the sword +4; leather armor +1, chain mail +3. That is a **power ladder**: each piece is the one before it with a larger number, and you swing the sword exactly the way you swung the dagger, only it hits harder. It is the orc with triple hit points, applied to your own inventory.
 
-That is fine here, and deliberate. The goal of Part 13 was the *architecture*: two components, a pair of slots, bonuses that flow through the `Fighter` properties. A simple stat ladder is the right baseline for that system. It plays the same role as the orc: the plain fight that everything else is measured against. You need a simple reference before you can build variations on top of it.
+That is fine here, and deliberate. The goal of Part 13a was the *architecture*: two components, a pair of slots, bonuses that flow through the `Fighter` properties. A simple stat ladder is the right baseline for that system. It plays the same role as the orc: the plain fight that everything else is measured against. You need a simple reference before you can build variations on top of it.
 
 But the interesting direction is the one the bestiary already took. A weapon, too, can ask a **different question** instead of offering a bigger number:
 
@@ -555,7 +555,7 @@ But the interesting direction is the one the bestiary already took. A weapon, to
 
 None of those is a larger `attack_bonus`; each changes *how* you fight. That is a toolkit, not a ladder.
 
-Armor is harder to vary this way, and the reason is the same idea as in Part 12: *personality lives in behavior, not in stats.* Attacking is an **action**, so you can attach behavior to it (a cleave, a stun, a knockback). Wearing armor is **passive**: it only changes a number, and a number has no behavior to vary.
+Armor is harder to vary this way, and the reason is the same idea as in Part 12a: *personality lives in behavior, not in stats.* Attacking is an **action**, so you can attach behavior to it (a cleave, a stun, a knockback). Wearing armor is **passive**: it only changes a number, and a number has no behavior to vary.
 
 Armor gets a personality only by becoming partly active (spikes that hurt attackers, slow regeneration, resistance to one kind of damage), and then it is using the weapon's trick. So let armor be the steady baseline, and let the weapons carry the variety.
 

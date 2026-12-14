@@ -1,6 +1,6 @@
 # Appendix 7: Using Graphics Instead of Characters
 
-Part 1 links here early, but the code below assumes pieces that do not exist yet at that point: the `Entity`/`GameMap` split (Part 2), the `game/data/` package (Part 5), and the centralized `RES_DIR` (Part 10a). Read it then as a preview of where the Part 1 trick leads, and come back to implement it once those chapters are behind you.
+Part 1 links here early, but the code below assumes pieces that do not exist yet at that point: the `Entity`/`GameMap` split (Part 2), the `game/data/` package (Part 5a), and the centralized `RES_DIR` (Part 10a). Read it then as a preview of where the Part 1 trick leads, and come back to implement it once those chapters are behind you.
 
 Part 1 ends with a quick trick: point a free codepoint at a tile in the sheet and draw `chr(0xE000)` instead of `"@"`. That is enough to see a sprite, but it does not scale to a full game with dozens of entities, monsters that face left and right, and a switch to flip the whole game back to ASCII.
 
@@ -289,7 +289,7 @@ Passing both `char` and `graphic` is not an error, `graphic` simply wins: `char`
 !!! warning "Old saves and `graphic`"
     [Part 10b](part-14.md) pickles every entity, and this section replaces `Entity.char` with `Entity.graphic`. A save written before this change unpickles into an entity that has `char` but no `graphic`, and the first render raises `AttributeError`.
 
-    Either delete old saves, as Part 11 and Part 13 already made you do, or adapt the `__setstate__` migration trick from Part 10b: translate the old `char` key into `graphic = StaticGraphic(char)` before the rest of `__dict__` loads.
+    Either delete old saves, as Part 11a and Part 13a already made you do, or adapt the `__setstate__` migration trick from Part 10b: translate the old `char` key into `graphic = StaticGraphic(char)` before the rest of `__dict__` loads.
 
 This also retires the tinting rule from the previous section. `isinstance(char, int)` read `self.char`, which no longer exists: an entity built with `graphic=` directly never had a meaningful `char` to inspect, it keeps whatever default the parameter has, unrelated to what actually gets drawn. Fall back to the mode flag instead:
 
@@ -609,7 +609,7 @@ class DirectionalGraphic8(Graphic):
         return chr(self.sprites[self.direction])
 ```
 
-`x` and `y` are the *signs* of `dx` and `dy`: any move, one cell or many, collapses to `-1`, `0`, or `1` on each axis. That leaves nine combinations; `(0, 0)` already returned at the top, and the remaining eight are exactly the dictionary's keys. Looking the answer up in a literal dictionary instead of walking an `if` chain is the same dispatch trick the key maps have used since Part 5.
+`x` and `y` are the *signs* of `dx` and `dy`: any move, one cell or many, collapses to `-1`, `0`, or `1` on each axis. That leaves nine combinations; `(0, 0)` already returned at the top, and the remaining eight are exactly the dictionary's keys. Looking the answer up in a literal dictionary instead of walking an `if` chain is the same dispatch trick the key maps have used since Part 5a.
 
 ### One block of ids per actor
 

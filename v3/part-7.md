@@ -36,7 +36,7 @@ Components keep combat data separate from the base `Entity`. In this part, entit
     Larger projects often remove the entity class hierarchy completely and use an entity-component-system (ECS) library such as [tcod-ecs](https://github.com/HexDecimal/python-tcod-ecs). There, an entity is only an ID, and every capability, including position and HP, is a component. That choice is worth it when a project has many more entity types, and many more systems that touch all of them, than we have here. For this tutorial, `Entity`/`Actor` plus components is the simpler choice.
 
 !!! info "Pattern: Component"
-    `Fighter` and `AI` are *components*: interchangeable behaviors attached to entities at construction time. The entity does not inherit capabilities; it delegates to them. This keeps the base `Entity` small and lets new systems be added as new component classes without touching the entity hierarchy. `Inventory` joins this same pattern in Part 8.
+    `Fighter` and `AI` are *components*: interchangeable behaviors attached to entities at construction time. The entity does not inherit capabilities; it delegates to them. This keeps the base `Entity` small and lets new systems be added as new component classes without touching the entity hierarchy. `Inventory` joins this same pattern in Part 8a.
 
     → [Game Programming Patterns: Component](https://gameprogrammingpatterns.com/component.html)
 
@@ -84,7 +84,7 @@ game/entities/
     └── fighter.py        ← new this part
 ```
 
-Move `game/entity.py` to `game/entities/entity.py` and `game/entity_factories.py` to `game/entities/factories.py` (the `entity_` prefix is redundant inside `entities/`). The `game/components/` folder also moves to `game/entities/components/`, together with the `__init__.py` it got in Part 5. Create an empty `game/entities/__init__.py` so Python treats the new folder as a package.
+Move `game/entity.py` to `game/entities/entity.py` and `game/entity_factories.py` to `game/entities/factories.py` (the `entity_` prefix is redundant inside `entities/`). The `game/components/` folder also moves to `game/entities/components/`, together with the `__init__.py` it got in Part 5b. Create an empty `game/entities/__init__.py` so Python treats the new folder as a package.
 
 All code blocks in this part already use the new paths. Some of the moved imports run every time the game starts, so we fix those files right now: `main.py`, `map_generator.py`, `factories.py`, and `engine.py`. The other files that still mention `game.entity` or `game.components` (`actions.py`, `game_map.py`, `ai.py`, and `entity.py` itself) only use them for type checking, so we fix their import lines as we reach those files below.
 
@@ -144,7 +144,7 @@ Update the imports at the top of `game/map/map_generator.py`:
 ```
 
 !!! tip "Run it now"
-    If you run the game at this point, you can check that nothing has changed: same dungeon, same player and enemies, same combat-free bumping into orcs and trolls as at the end of Part 5. That is exactly what success looks like here. So far this part was a *refactor*: it moved files and fixed the imports that pointed at them, without changing what the code does.
+    If you run the game at this point, you can check that nothing has changed: same dungeon, same player and enemies, same combat-free bumping into orcs and trolls as at the end of Part 5b. That is exactly what success looks like here. So far this part was a *refactor*: it moved files and fixed the imports that pointed at them, without changing what the code does.
 
     If you get a `ModuleNotFoundError` instead, it is almost certainly a leftover `game.entity`, `game.entity_factories`, or `game.components` import somewhere outside the four files above; the traceback tells you exactly which file and line to fix.
 
@@ -205,7 +205,7 @@ From this point on, AI follows the same component convention as `Fighter`: the o
 
 ## Adding corpse constants
 
-Dead enemies will turn into a `%` glyph in dark red. Following our convention from Part 5, add those values to the data package.
+Dead enemies will turn into a `%` glyph in dark red. Following our convention from Part 5a, add those values to the data package.
 
 Extend `game/data/sprites.py` in the entity sprites section:
 
@@ -227,7 +227,7 @@ Extend `game/data/colors.py` in the entity colors section:
 +CORPSE             = Color(191,   0,   0)
 ```
 
-If you completed the chest exercise in Part 5 and already added `CHEST` sprite/color lines, keep them. We are only adding the corpse values here.
+If you completed the chest exercise in Part 5a and already added `CHEST` sprite/color lines, keep them. We are only adding the corpse values here.
 
 ---
 
@@ -474,9 +474,9 @@ We wire both back-references the same way: `self.fighter.entity = self` and `sel
  )
 ```
 
-Orcs are harder to kill (more HP, some defense) and hit harder than trolls, yet the troll is the common spawn (80% in Part 5's `place_entities`). That is deliberate, not a mismatch: the troll is the weak enemy you meet all the time. Its real tricks come later: fleeing at low HP in the exercises below, and regeneration in Part 12.
+Orcs are harder to kill (more HP, some defense) and hit harder than trolls, yet the troll is the common spawn (80% in Part 5a's `place_entities`). That is deliberate, not a mismatch: the troll is the weak enemy you meet all the time. Its real tricks come later: fleeing at low HP in the exercises below, and regeneration in Part 12a.
 
-These starting numbers are simple on purpose, so we can check that the combat system works. Part 12 controls how often each monster appears with its procedural difficulty tables.
+These starting numbers are simple on purpose, so we can check that the combat system works. Part 12a controls how often each monster appears with its procedural difficulty tables.
 
 `blocks_movement=True` disappeared from `player`, `orc`, and `troll` because `Actor.__init__` now passes it to `Entity` internally. Anything that can fight blocks movement by default.
 
@@ -732,7 +732,7 @@ Update `game/map/game_map.py`:
     If your game grows to hundreds of entities per floor, the usual fix is a dict keyed by position, or a spatial grid, updated on every move.
 
 !!! note "If you skipped Part 4 Exercise 3 (`stays_visible`)"
-    The render loop now includes `stays_visible` handling in the main path. The `stays_visible` field has been part of `Entity` since Part 5, so this compiles for everyone; if you never set `stays_visible=True` on an entity, the flag stays `False` and the extra check simply has no effect.
+    The render loop now includes `stays_visible` handling in the main path. The `stays_visible` field has been part of `Entity` since Part 5a, so this compiles for everyone; if you never set `stays_visible=True` on an entity, the flag stays `False` and the extra check simply has no effect.
 
 ---
 
@@ -865,7 +865,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
 
 1. **Feedback for non-combat blockers**:
 
-    If you kept the chest exercise from Part 5, bumping into the chest now blocks movement but prints nothing, because the chest is an `Entity`, not an `Actor`. Update `MeleeAction.perform()` so that when the player bumps into a blocking non-actor, it prints something like `"The Chest blocks your way."` instead of silently doing nothing.
+    If you kept the chest exercise from Part 5a, bumping into the chest now blocks movement but prints nothing, because the chest is an `Entity`, not an `Actor`. Update `MeleeAction.perform()` so that when the player bumps into a blocking non-actor, it prints something like `"The Chest blocks your way."` instead of silently doing nothing.
 
     ??? note "Reference implementation"
         In `MeleeAction.perform()` (`game/actions.py`), split the combined `isinstance` check in two, so a blocking non-actor gets its own branch:

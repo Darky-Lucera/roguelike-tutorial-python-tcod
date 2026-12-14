@@ -1,8 +1,8 @@
 # Part 10a: The Main Menu
 
-**Part 10** gives the game a main menu and a save system. Before the game can save anything, it needs a place to start that is not a game: a menu that runs before any dungeon exists. That changes who owns the current screen, so this part is also a refactor of the game states.
+This part and the next give the game a main menu and a save system. Before the game can save anything, it needs a place to start that is not a game: a menu that runs before any dungeon exists. That changes who owns the current screen, so this part is also a refactor of the game states.
 
-**Part 10a** builds the main menu and the state machine behind it. Nothing is saved yet.
+This part builds the main menu and the state machine behind it. Nothing is saved yet.
 
 **Part 10b** saves the game to disk, adds Continue to the menu, and deletes the save when the player dies.
 
@@ -96,7 +96,7 @@ DEFAULT_CRITICAL_MULTIPLIER = 2.0
 
 `RES_DIR` lives here rather than in `setup_game.py` because two unrelated modules need it: `main.py` for the tileset and `MainMenuState` for the background image. With a single definition, the two can never point to different folders. `SAVE_DIR` and `SAVE_PATH` are staged here for Part 10b, where the game starts saving; nothing in this part reads them yet.
 
-`FOV_RADIUS` replaces the hardcoded `8` in `Engine.__init__`. `FADING_MEMORY` and `MEMORY_DURATION` hold the Part 4 fading memory settings that `main.py` used to pass to `Engine` as literals. `BAR_WIDTH` (widened from the old `20` to `24`) and `XP_LEVEL_WIDTH` are staged here for the Part 11 HUD rework; nothing in Part 10 reads them yet. `DEFAULT_CRITICAL_CHANCE` and `DEFAULT_CRITICAL_MULTIPLIER` name the `0.1` and `2.0` values that the Part 6 critical-hit exercise added to `Fighter.__init__`.
+`FOV_RADIUS` replaces the hardcoded `8` in `Engine.__init__`. `FADING_MEMORY` and `MEMORY_DURATION` hold the Part 4 fading memory settings that `main.py` used to pass to `Engine` as literals. `BAR_WIDTH` (widened from the old `20` to `24`) and `XP_LEVEL_WIDTH` are staged here for the Part 11b HUD rework; nothing reads them yet. `DEFAULT_CRITICAL_CHANCE` and `DEFAULT_CRITICAL_MULTIPLIER` name the `0.1` and `2.0` values that the Part 6 critical-hit exercise added to `Fighter.__init__`.
 
 `HUD_HEIGHT` and `HUD_Y` move here from `hud.py`. `HUD_Y` now comes from `SCREEN_HEIGHT`, so the screen height is written in one place, and the panel stays at the bottom if it changes.
 
@@ -450,7 +450,7 @@ Three methods in `game_states.py` still assign to `self.engine.game_state`. Repl
 
 After these three changes, `self.engine.game_state` no longer appears anywhere in `game_states.py`.
 
-Part 9 already wired this correctly: `ConfusionConsumable` and `FireballDamageConsumable` return `TargetingAction` data classes from `get_action()`, and `handle_events()` dispatches on them. The only migration here is changing the mutation (`engine.game_state = ...`) to a return value, which the updated `handle_events()` above already reflects. No changes to `consumable.py` are needed.
+Parts 9a and 9b already wired this correctly: `ConfusionConsumable` and `FireballDamageConsumable` return `TargetingAction` data classes from `get_action()`, and `handle_events()` dispatches on them. The only migration here is changing the mutation (`engine.game_state = ...`) to a return value, which the updated `handle_events()` above already reflects. No changes to `consumable.py` are needed.
 
 ---
 
@@ -604,7 +604,7 @@ The local variables `screen_width`, `screen_height`, `title`, `version`, and `ap
 The loop never ends on its own. Quitting still works as before: `EscapeAction` and closing the window raise `SystemExit`, which leaves `run()` and ends the program.
 
 !!! tip "Run it now"
-    If you run `uv run main.py` now, the game should play exactly as at the end of Part 9: the same dungeon generation, the same keys, the inventory and the targeting cursors, and `Esc` still quits. Nothing visible changed, and that is the point.
+    If you run `uv run main.py` now, the game should play exactly as at the end of Part 9b: the same dungeon generation, the same keys, the inventory and the targeting cursors, and `Esc` still quits. Nothing visible changed, and that is the point.
 
     It is a good habit to check a refactor on its own, before you build anything on top of it. If something broke, the cause is in the last few steps, not hidden under a new feature.
 
@@ -837,7 +837,7 @@ Run the game with `uv run main.py` (or `python main.py`):
 
 - [ ] The main menu appears with the background image, two framed options, and the author text in the lower-right corner
 - [ ] `N` starts a new game
-- [ ] Moving, fighting, the inventory, the targeting cursors, and the log scroll work as in Part 9
+- [ ] Moving, fighting, the inventory, the targeting cursors, and the log scroll work as in Part 9b
 - [ ] `Esc` during play returns to the menu
 - [ ] `N` again starts a new game: the message log shows only the welcome message, and the dungeon is different (unless you set `GAME_SEED`)
 - [ ] `Esc` in the menu quits, and closing the window quits from any screen
@@ -909,7 +909,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
 
 1. **Return to main menu on death**:
 
-    On death the game currently quits on `Escape`. Make it return to the main menu instead, so the player can start a fresh run without relaunching the program, and update the on-screen hint so it tells the truth about what `Escape` now does. Draw the hint as a key **badge** (dark text on an accent background, the same style as the Part 8 inventory rows) followed by its description, which means building it from two pieces so the badge and the text can be styled and positioned independently.
+    On death the game currently quits on `Escape`. Make it return to the main menu instead, so the player can start a fresh run without relaunching the program, and update the on-screen hint so it tells the truth about what `Escape` now does. Draw the hint as a key **badge** (dark text on an accent background, the same style as the Part 8b inventory rows) followed by its description, which means building it from two pieces so the badge and the text can be styled and positioned independently.
 
     ??? note "Reference implementation"
         The handler change is in `GameOverState.event_keydown` (`game/game_states.py`): return `MainMenuState()` where it used to quit. The method now returns a state, so widen its return type the same way Step 3 did for the other states:

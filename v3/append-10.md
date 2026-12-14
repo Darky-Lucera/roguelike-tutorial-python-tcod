@@ -1,6 +1,6 @@
 # Appendix 10: Localization
 
-This appendix is meant to be read after Part 13. It touches the font, the menu, the HUD, the message log, entity names, item names, save-file compatibility, and a few places where Python's import timing can quietly fool you.
+This appendix is meant to be read after Part 13e. It touches the font, the menu, the HUD, the message log, entity names, item names, save-file compatibility, and a few places where Python's import timing can quietly fool you.
 
 Localization is not the flashiest feature in a roguelike, but it is a useful stress test for the codebase. It asks a simple question: how many places did we let player-facing text leak into gameplay code? By the end of this appendix the answer should be: almost none.
 
@@ -1051,7 +1051,7 @@ The two places `MainMenuState` opens that popup also localize:
 
 ### Text That Was In `config.py`
 
-Part 11 stored `EXPLORATION_MESSAGES` in `game/data/config.py`, next to the XP thresholds that choose when those messages fire. That made sense before localization. Now the XP thresholds stay in `config.py`, but the prose moves to `messages.py`. Delete the `EXPLORATION_MESSAGES` tuple from `config.py` and update the one place that read it, in `game/engine.py`:
+Part 11b stored `EXPLORATION_MESSAGES` in `game/data/config.py`, next to the XP thresholds that choose when those messages fire. That made sense before localization. Now the XP thresholds stay in `config.py`, but the prose moves to `messages.py`. Delete the `EXPLORATION_MESSAGES` tuple from `config.py` and update the one place that read it, in `game/engine.py`:
 
 ```diff
  MessageLog.add_message(
@@ -1202,7 +1202,7 @@ def name(self) -> str:
     return name
 ```
 
-`getattr(Messages.current, name_key)` reads an attribute by a computed name, the same trick Part 13 used to resolve equipment slots. Here the computed name is a translation key instead of a slot name.
+`getattr(Messages.current, name_key)` reads an attribute by a computed name, the same trick Part 13a used to resolve equipment slots. Here the computed name is a translation key instead of a slot name.
 
 `Entity.__init__` needs the parameter that property reads from:
 

@@ -41,7 +41,7 @@ class LightningDamageConsumable(Consumable):
     `level: int = 1` means the argument is optional. `LightningDamageConsumable()` and `LightningDamageConsumable(level=1)` are equivalent. Using a default of `1` keeps the common case short while still letting the factory pass higher tiers explicitly.
 
 !!! info "Connecting level to dungeon depth"
-    A `level` parameter is most useful when the item factory controls which tier appears on which dungeon floor. Part 12 turns `item_chances` into a floor-keyed table: each item template maps to `(floor, weight)` pairs. A `MappingConsumable(level=4)` would be configured to appear only from floor 6 onward, while `level=1` is available from the start. This way, the difficulty curve in the factory data automatically selects which tier the player finds, with no extra logic inside the consumable itself.
+    A `level` parameter is most useful when the item factory controls which tier appears on which dungeon floor. Part 12a turns `item_chances` into a floor-keyed table: each item template maps to `(floor, weight)` pairs. A `MappingConsumable(level=4)` would be configured to appear only from floor 6 onward, while `level=1` is available from the start. This way, the difficulty curve in the factory data automatically selects which tier the player finds, with no extra logic inside the consumable itself.
 
 ---
 
@@ -152,13 +152,13 @@ The jump range can be a fixed constant (e.g. 5 tiles) or scale with level as wel
 | Item | Class | Introduced |
 | --- | --- | --- |
 | Health Potion | `HealingConsumable` | Part 7 |
-| Backpack Growing Scroll | `BackpackConsumable` | Part 8, Ex. 2 |
-| Lightning Scroll | `LightningDamageConsumable` | Part 9 |
-| Confusion Scroll | `ConfusionConsumable` | Part 9 |
-| Fireball Scroll | `FireballDamageConsumable` | Part 9 |
-| Mapping Scroll | `MappingConsumable` | Part 9, Ex. 1 |
-| Drain Scroll | `DrainConsumable` | Part 9, Ex. 2 |
-| Teleport Scroll | `TeleportConsumable` | Part 9, Ex. 3 |
+| Backpack Growing Scroll | `BackpackConsumable` | Part 8b, Ex. 2 |
+| Lightning Scroll | `LightningDamageConsumable` | Part 9a |
+| Confusion Scroll | `ConfusionConsumable` | Part 9a |
+| Fireball Scroll | `FireballDamageConsumable` | Part 9b |
+| Mapping Scroll | `MappingConsumable` | Part 9b, Ex. 1 |
+| Drain Scroll | `DrainConsumable` | Part 9b, Ex. 2 |
+| Teleport Scroll | `TeleportConsumable` | Part 9b, Ex. 3 |
 
 The Chest (`TreasureConsumable`) is auto-collected and has no active effect, so it is excluded from scaling considerations.
 

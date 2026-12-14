@@ -9,7 +9,7 @@ By the end of this part, deeper dungeon floors will feel harder in a way the pla
 In this part we will:
 
 - Replace the fixed room and spawn limits with floor-keyed tables
-- Turn the flat weighted spawn table from Part 5 into a depth-aware encounter table
+- Turn the flat weighted spawn table from Part 5a into a depth-aware encounter table
 - Add the ogre, a heavy monster for the deep floors
 - Make both monster variety and item variety scale with dungeon depth
 - Write a reusable generic helper with Python 3.12 type parameter syntax
@@ -60,7 +60,7 @@ What is new in this part is the floor dimension: the weight of each entry now de
 !!! info "Where you stand"
     Two Part 5a exercises built the current spawn system. Exercise 1 added minimum and maximum counts per room, and Exercise 2 replaced the hardcoded monster split with a `monster_chances` table and `rng.choices`. This chapter takes both further: the counts become floor-keyed tables in `config.py`, and the weight tables gain a floor dimension.
 
-    If you skipped those exercises, the diffs below still match your code: Part 8 made the weighted tables part of the main path, and Part 11's listings already carried the per-room limit parameters. Where a deleted line is something you never added (an exercise item, for example), there is nothing to delete.
+    If you skipped those exercises, the diffs below still match your code: Part 8a made the weighted tables part of the main path, and Part 11a's listings already carried the per-room limit parameters. Where a deleted line is something you never added (an exercise item, for example), there is nothing to delete.
 
 A **floor-keyed table** is a list of `(floor, value)` pairs meaning "from this floor onward, the value is this". To find the value for floor N, take the last entry whose floor is less than or equal to N. Entries must be sorted by floor.
 
@@ -79,7 +79,7 @@ The same format works for things that are not weights at all. A table like `[(1,
 
 ## config.py: limits become tables
 
-`MAX_ROOMS` and the four per-room constants from Part 5 turn into floor-keyed tables. Update `game/data/config.py`:
+`MAX_ROOMS` and the four per-room constants from Parts 5a and 8a turn into floor-keyed tables. Update `game/data/config.py`:
 
 ```diff
  # Map generation
@@ -331,7 +331,7 @@ The min/max parameters are gone: counts now come from the config tables, scaled 
 
 ## generate_dungeon() loses five parameters
 
-`generate_dungeon` no longer needs the room limit or the per-room limits as parameters. Note what does *not* change: `current_floor` has arrived here since Part 11 (the up stairs need it), the first room still spawns nothing (your starting room stays safe), and the stairs placement at the end is untouched.
+`generate_dungeon` no longer needs the room limit or the per-room limits as parameters. Note what does *not* change: `current_floor` has arrived here since Part 11a (the up stairs need it), the first room still spawns nothing (your starting room stays safe), and the stairs placement at the end is untouched.
 
 ```diff
  def generate_dungeon(
@@ -445,7 +445,7 @@ Remove the five limits from `game/game_world.py`:
          self.floors.append(self.engine.game_map)
 ```
 
-The other arguments keep their values; only their `=` signs move to the new, shorter column. The `self.floors.append(...)` line stays exactly where it is: floor persistence from Part 11 is not affected by any of this.
+The other arguments keep their values; only their `=` signs move to the new, shorter column. The `self.floors.append(...)` line stays exactly where it is: floor persistence from Part 11a is not affected by any of this.
 
 Finally, remove the five arguments from `new_game()` in `game/setup_game.py`, and realign the rest in the same way:
 
@@ -537,7 +537,7 @@ Spawn rates now scale with dungeon depth. Key additions:
 
 - `game/entities/factories.py`: owns the spawn data (templates and their floor-keyed weights)
 - `game/map/map_generator.py`: owns the selection algorithm and entity placement
-- `GameWorld`: passes `current_floor` into generation (since Part 11); room and spawn limits no longer travel through it
+- `GameWorld`: passes `current_floor` into generation (since Part 11a); room and spawn limits no longer travel through it
 - Adding new floor-scaled content means editing data tables, not changing signatures
 
 **File structure**:

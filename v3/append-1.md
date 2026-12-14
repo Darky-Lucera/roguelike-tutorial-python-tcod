@@ -384,7 +384,7 @@ The formula is part of the game's progression model. Revisit it whenever you cha
 
 ### What This Tutorial Uses
 
-It helps to see the three formulas side by side with the numbers this tutorial actually uses. These are the base stats of the player and the main-path monsters (Parts 6 and 12). Level-ups (Part 11b) and equipment (Part 13) change them, Part 13a makes the ogre stronger, and so can you: if you change a stat, the tables below change with it.
+It helps to see the three formulas side by side with the numbers this tutorial actually uses. These are the base stats of the player and the main-path monsters (Parts 6 and 12a). Level-ups (Part 11b) and equipment (Part 13a) change them, Part 13a makes the ogre stronger, and so can you: if you change a stat, the tables below change with it.
 
 **Initial stats**:
 
@@ -409,7 +409,7 @@ When the player attacks, the three formulas agree: these monsters have so little
 
 **HP cost for the player**:
 
-This is the HP the player loses while killing each monster, assuming the player starts with full HP, strikes first, and the monster hits back after every hit it survives. It ignores the special behaviors from the exercises, such as the troll fleeing (Part 6) or regenerating (Part 12):
+This is the HP the player loses while killing each monster, assuming the player starts with full HP, strikes first, and the monster hits back after every hit it survives. It ignores the special behaviors from the exercises, such as the troll fleeing (Part 6) or regenerating (Part 12a):
 
 | Fight | Linear | Fixed-`K` (`K = 10`) | Attacker-scaled |
 | --- | ---: | ---: | ---: |
@@ -423,7 +423,7 @@ Tables like this one help with balance: add up the HP cost of the monsters on a 
 
 **Number of hits needed for an enemy to kill the player**:
 
-Defense grows during the game, through level-ups and armor. Chain Mail (Part 13) adds 3 defense to the player, so this table shows each monster with and without it:
+Defense grows during the game, through level-ups and armor. Chain Mail (Part 13a) adds 3 defense to the player, so this table shows each monster with and without it:
 
 | Fight | Linear | Fixed-`K` (`K = 10`) | Attacker-scaled |
 | --- | ---: | ---: | ---: |

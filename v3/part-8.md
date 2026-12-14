@@ -77,7 +77,7 @@ For now, we use 44 rows for the map (rows 0 to 43) and 6 rows for a UI panel at 
 
 ## Extending `game/data/colors.py` with UI colors
 
-`game/data/colors.py` already holds entity colors (`PLAYER`, `ORC`, `TROLL`, `CORPSE` from Parts 5 and 6). The UI we are about to build needs more constants: combat message colors, the welcome banner, and the health bar's filled and empty states.
+`game/data/colors.py` already holds entity colors (`PLAYER`, `ORC`, `TROLL`, `CORPSE` from Parts 5a and 6). The UI we are about to build needs more constants: combat message colors, the welcome banner, and the health bar's filled and empty states.
 
 Add `WHITE` and `BLACK` to the generic colors, right after `DEFAULT_FG`:
 
@@ -209,7 +209,7 @@ class MessageLog:
 
 `MessageLog` has no `__init__`. `messages` is a class variable that every part of the game shares, and the methods work on it without an instance. The `ClassVar` annotation says that this sharing is intentional.
 
-`render` first turns all messages into one list of `(line, color)` pairs, wrapping long messages to the panel width. Then it takes the last `height` lines (the most recent ones) and prints them from top to bottom. `clear()` empties the list; Part 10 calls it when a new game starts.
+`render` first turns all messages into one list of `(line, color)` pairs, wrapping long messages to the panel width. Then it takes the last `height` lines (the most recent ones) and prints them from top to bottom. `clear()` empties the list; Part 10a calls it when a new game starts.
 
 !!! info "@classmethod vs @staticmethod"
     A **`@classmethod`** receives the class itself as its first argument (`cls`). That is what `add_message` needs: it reads and writes `cls.messages`, the shared list.
@@ -360,7 +360,7 @@ Each state:
 !!! info "Pattern: State"
     This is the *State* design pattern. [Game states](#game-states), in the Background section, explains the idea and links to further reading.
 
-Replace `game/input_handlers.py` with `game/game_states.py`. Here we see a small benefit of the Part 5 decision to keep the key tables in `game/data/keys.py`: there are no key maps to move, so the new file contains only the states and their drawing helpers. Start with the imports and the panel-drawing helper that every state will share:
+Replace `game/input_handlers.py` with `game/game_states.py`. Here we see a small benefit of the Part 5a decision to keep the key tables in `game/data/keys.py`: there are no key maps to move, so the new file contains only the states and their drawing helpers. Start with the imports and the panel-drawing helper that every state will share:
 
 ```python
 from __future__ import annotations
@@ -562,7 +562,7 @@ class GameOverState(GameState):
 
 ![Screenshot Game Over](images/part_8_screenshot_gameover.png)
 
-`GameOverState` declares three class variables (`TITLE`, `FG_COLOR`, and `BG_COLOR`), so a subclass can change any of them without touching the others. Part 8 uses the same idea for the inventory overlays.
+`GameOverState` declares three class variables (`TITLE`, `FG_COLOR`, and `BG_COLOR`), so a subclass can change any of them without touching the others. Part 8b uses the same idea for the inventory overlays.
 
 `on_render()` starts by dimming everything already on the console. `console.fg[:] = console.fg // 2` halves every foreground color channel in place, and the matching `bg` line halves the backgrounds. The map and HUD stay visible but faded, so the player looks at the panel. Every modal screen from here on (inventory, popups, level-up) uses this dimming trick again.
 
@@ -676,7 +676,7 @@ These coordinates map directly onto the panel layout from the start of the chapt
     +        console.print(x=0, y=console.height - 1, text=f"Turns: {self.turn_count}")
     ```
 
-    `console.height - 1` is the last row of the screen, which is also the last row of the panel. Later parts add more HUD pieces (the gold counter in Part 8, the floor display and the XP bar in Part 11), but they all sit on the first three rows of the panel, so the counter keeps its place.
+    `console.height - 1` is the last row of the screen, which is also the last row of the panel. Later parts add more HUD pieces (the gold counter in Part 8a, the floor display in Part 11a and the XP bar in Part 11b), but they all sit on the first three rows of the panel, so the counter keeps its place.
 
 Update `run()` to delegate rendering to the active game state and to capture the result of `context.convert_event`:
 
@@ -734,7 +734,7 @@ Post the welcome message after creating the engine:
 
 ## Replace print() with message_log in fighter.py
 
-All the `print()` calls from Parts 5 and 6 now go through `MessageLog.add_message()`. Because `MessageLog` is a static class, `melee_attack()` and `die()` can call it directly, with no extra parameters. `die()` is still called from the `hp` setter, as in Part 6.
+All the `print()` calls from Parts 5a and 6 now go through `MessageLog.add_message()`. Because `MessageLog` is a static class, `melee_attack()` and `die()` can call it directly, with no extra parameters. `die()` is still called from the `hp` setter, as in Part 6.
 
 Add the import at the top of `game/entities/components/fighter.py`:
 
@@ -763,7 +763,7 @@ First, add `heal()` and `take_damage()` to `Fighter` in `game/entities/component
 
 `take_damage()` only runs `self.hp -= amount`, but it gives the call sites a readable name. `melee_attack()` will use it next, and later damage sources use the same method. The assignment still goes through the `hp` setter, so death works exactly as before.
 
-`heal()` never raises HP above `max_hp`, and it returns the amount actually recovered. No code calls it yet in this part: the healing potions in Part 8 will be the first to use it, but it belongs here, next to the other HP methods.
+`heal()` never raises HP above `max_hp`, and it returns the amount actually recovered. No code calls it yet in this part: the healing potions in Part 8a will be the first to use it, but it belongs here, next to the other HP methods.
 
 Update `Fighter.melee_attack()` in `game/entities/components/fighter.py`:
 
@@ -806,7 +806,7 @@ Update `Fighter.die()` in `game/entities/components/fighter.py` to write to the 
 +    MessageLog.add_message(death_message, death_message_color)
 ```
 
-!!! note "If you kept Part 5/6 exercise code"
+!!! note "If you kept Part 5a/6 exercise code"
     Change those messages to `MessageLog.add_message(...)` too. For example, the non-combat blocker message in `actions.py`, the flee message in `ai.py`, and the critical-hit message in `fighter.py` should keep the same behavior but send their text to the message log. Use `colors.BLOCKED` for the blocker and `colors.ENEMY_FLEE` for the flee message; `actions.py` and `ai.py` need `from game.data import colors` for that.
 
 !!! tip "Run it now"

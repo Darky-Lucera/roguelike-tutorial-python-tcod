@@ -4,7 +4,7 @@
 
     This document is a parking place for future ideas. It is not part of the main tutorial flow yet, and the details below should be revisited and balanced before being turned into a finished appendix.
 
-[Part 13](part-24.md#a-toolkit-not-a-power-ladder) closes with a claim that mirrors Part 12's: the boring way to grow the player's power is to scale numbers (a sword that is a bigger dagger), and the interesting way is to give each piece a *personality*, a distinct decision it changes for the player. Part 13 proves the point by *not* doing it: it ships a clean stat ladder on purpose, because its real subject is the equipment *system*, not the arsenal.
+[Part 13b](part-24.md#a-toolkit-not-a-power-ladder) closes with a claim that mirrors Part 12a's: the boring way to grow the player's power is to scale numbers (a sword that is a bigger dagger), and the interesting way is to give each piece a *personality*, a distinct decision it changes for the player. Part 13a proves the point by *not* doing it: it ships a clean stat ladder on purpose, because its real subject is the equipment *system*, not the arsenal.
 
 This appendix is where that arsenal can grow without bloating the chapter. The main tutorial stays a thin trunk that teaches the *system* (`Equippable` data, two slots, bonuses through the `Fighter` properties); here we collect *content*: weapons and armor whose value is a behavior, not a number. These cross the line the chapter drew deliberately: a piece earns its own code when it needs different *behavior*, not different *numbers*.
 
@@ -19,14 +19,14 @@ Armor is the deliberate exception. As the chapter argues, personality lives in *
 Most behaviors are one of a handful of techniques, reused from systems the tutorial (or these appendices) already built:
 
 - **An action hook on the piece.** Today `Equippable` is pure data. A behavioral piece gains an optional method that runs at a moment in combat: `on_attack` for a weapon (after its wielder lands a hit), `on_hit` for armor (when its wearer takes one). This is the same split the consumables use: plain data for the common case, a method for the few that *act*. Whether that method lives on an `Equippable` subclass or on a separate effect object is the main open question below.
-- **Area effects (cleave).** Reuse the area logic from the Fireball scroll (Part 9): the actors within a radius of a center. An axe applies its damage to every actor adjacent to the wielder, not just the target.
-- **Status effects (stun).** Reuse the confusion machinery (Part 9) and the [Combat Effects appendix](append-2.md): a "stunned" status that consumes the target's next turn or two. A war hammer applies it on a hit, probably with a chance rather than every swing.
+- **Area effects (cleave).** Reuse the area logic from the Fireball scroll (Part 9b): the actors within a radius of a center. An axe applies its damage to every actor adjacent to the wielder, not just the target.
+- **Status effects (stun).** Reuse the confusion machinery (Part 9a) and the [Combat Effects appendix](append-2.md): a "stunned" status that consumes the target's next turn or two. A war hammer applies it on a hit, probably with a chance rather than every swing.
 - **Ranged attack and line of sight.** The same genuinely new system the archers need in the [enemies appendix](append-5.md): a `ranged_attack` path on `Fighter` plus a line-of-sight check. A bow turns the *player* into that archer. Build it once, share it both ways.
 - **On-hit reaction (active armor).** The defensive mirror of `on_attack`, applied where `Fighter` resolves incoming damage. Thorns reflect a fraction back at the attacker; regeneration reuses the troll's `hp`-over-time plumbing (Part 12a Exercise 3); resistance needs a damage-type system, the one real new dependency in the list.
 
 ## The cast (current and proposed)
 
-Already in Part 13 (do not duplicate here when this is finished):
+Already in Parts 13a and 13b (do not duplicate here when this is finished):
 
 - **Dagger, Sword** (main): the weapon ladder, attack bonus only. The honest baseline; keep them plain.
 - **Leather Armor, Chain Mail** (main): the armor ladder, defense bonus only. The steady passive axis everything else is measured against.
@@ -62,4 +62,4 @@ The exception that proves the rule: armor with a behavior. Reflects a fraction o
 - **Where the ranged system lives.** Shared with the archers in Appendix 5, so it is not really an equipment topic. It may deserve its own short section, or a place in the main tutorial, before either the bow or the archer can exist.
 - **Armor balance vs the chapter's stance.** Active armor contradicts "armor is the honest baseline" if overused. Keep it to one or two exceptional pieces; the bulk of armor should stay a number.
 - **Balance:** every entry here needs the usual "play it ten times per floor" tuning before it is more than a sketch.
-- Once this appendix has real content, add a pointer to it from the end of Part 13's "A toolkit, not a power ladder" section. Holding that link until then, so readers are not sent to a draft.
+- Once this appendix has real content, add a pointer to it from the end of Part 13b's "A toolkit, not a power ladder" section. Holding that link until then, so readers are not sent to a draft.

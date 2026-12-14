@@ -1,8 +1,8 @@
 # Part 8a: The Item System
 
-**Part 8** is the longest and densest chapter in this tutorial. It adds more new pieces at once than any earlier chapter: a new entity subclass (`Item`), two specialized component bases (`ActorComponent` and `ItemComponent`), and two consumable components (`HealingConsumable` and `TreasureConsumable`). It also adds an ownership model that lets an item move between the map and an inventory, and a way for an action that cannot succeed to say why.
+This part and the next add items. Together they are the longest and densest step in this tutorial. They add more new pieces at once than any earlier chapter: a new entity subclass (`Item`), two specialized component bases (`ActorComponent` and `ItemComponent`), and two consumable components (`HealingConsumable` and `TreasureConsumable`). It also adds an ownership model that lets an item move between the map and an inventory, and a way for an action that cannot succeed to say why.
 
-**Part 8a** builds the data model: items appear in the dungeon and can be inspected, and the player collects a chest by walking over it. Nothing can be picked up, used, or dropped yet.
+This part builds the data model: items appear in the dungeon and can be inspected, and the player collects a chest by walking over it. Nothing can be picked up, used, or dropped yet.
 
 **Part 8b** adds the player-facing side: actions, keyboard bindings, and the inventory overlay.
 
@@ -54,7 +54,7 @@ In both cases the item is the same Python object. `owner` is a back-reference to
 
 ### Saying why an action failed
 
-Until now, an action that could not happen just returned early, and the player got no feedback. Part 8 changes that: **when the game rejects an action and the player needs to know, it should say why**. "Your inventory is full." is more useful than a key press that does nothing.
+Until now, an action that could not happen just returned early, and the player got no feedback. This part changes that: **when the game rejects an action and the player needs to know, it should say why**. "Your inventory is full." is more useful than a key press that does nothing.
 
 A function can report a failure in three ways:
 
@@ -435,7 +435,7 @@ The constructor parameter is `GameMap | None`: entities start on the map or unow
 
 ### Step 3: Update `spawn()`
 
-`spawn()` has existed since Part 5. It creates a deep copy and adds it to the map's entity list. Now it also sets `owner` on the clone:
+`spawn()` has existed since Part 5a. It creates a deep copy and adds it to the map's entity list. Now it also sets `owner` on the clone:
 
 ```diff
      def spawn(self, game_map: GameMap, x: int, y: int) -> Entity:
@@ -624,7 +624,7 @@ item_chances = [
 ]
 ```
 
-`item_chances` mirrors the `monster_chances` pattern from Part 5: a list of `(template, weight)` pairs that `map_generator.py` uses to select which item to spawn. Weights are relative: a chest (60) is created more often than a potion (40). Part 8b's Exercise 2 adds `backpack_scroll` to this list.
+`item_chances` mirrors the `monster_chances` pattern from Part 5a: a list of `(template, weight)` pairs that `map_generator.py` uses to select which item to spawn. Weights are relative: a chest (60) is created more often than a potion (40). Part 8b's Exercise 2 adds `backpack_scroll` to this list.
 
 !!! note "If you completed the Part 5a chest exercise"
     Replace the passive `Entity` definition with this `Item` definition, and remove any old spawn logic or spawn table entry you added for it. The `item_chances` table above replaces them.
@@ -664,7 +664,7 @@ This does not create a circular import: `entity.py`'s only references to `GameMa
 
 ## Update `game/map/map_generator.py`
 
-In Part 5, `place_entities` accepted a single monster limit. Part 8 adds **item** spawning, so the function receives both monster and item limits.
+In Part 5a, `place_entities` accepted a single monster limit. This part adds **item** spawning, so the function receives both monster and item limits.
 
 !!! tip "If you completed Exercise 1 from Part 5a"
     That exercise added `min_monsters` to `place_entities`. The diffs below assume it is already there. If you skipped it, add it now, all the way from `main.py`:
@@ -972,7 +972,7 @@ Run the game and verify the following:
 - The gold counter above the HP bar increments each time a chest is collected.
 - No keyboard interactions with items exist yet. The `G`, `I`, and `D` keys will be added in Part 8b.
 
-As with monsters in Part 5, occupied positions are skipped rather than retried, so `max_items_per_room` is an upper bound, not a guarantee. If your first few rooms only show one item type, that is normal randomness, not a bug. To check both types reliably while testing, you can temporarily raise the floor with `min_items_per_room = max_items_per_room = 2`, then restore the tutorial values once you have confirmed both appear.
+As with monsters in Part 5a, occupied positions are skipped rather than retried, so `max_items_per_room` is an upper bound, not a guarantee. If your first few rooms only show one item type, that is normal randomness, not a bug. To check both types reliably while testing, you can temporarily raise the floor with `min_items_per_room = max_items_per_room = 2`, then restore the tutorial values once you have confirmed both appear.
 
 If both item types appear, hover names work, and chests add to your gold, Part 8a is complete.
 
