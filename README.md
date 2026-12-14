@@ -44,19 +44,30 @@ A complete, playable roguelike featuring:
 | 2 | [Entities, the Map, and the Engine](https://darky-lucera.github.io/roguelike-tutorial-python-tcod/part-2.html) |
 | 3 | [Generating a Dungeon](https://darky-lucera.github.io/roguelike-tutorial-python-tcod/part-3.html) |
 | 4 | [Field of View](https://darky-lucera.github.io/roguelike-tutorial-python-tcod/part-4.html) |
-| 5a | [Monsters](https://darky-lucera.github.io/roguelike-tutorial-python-tcod/part-5a.html) |
-| 5b | [Enemies That Hunt](https://darky-lucera.github.io/roguelike-tutorial-python-tcod/part-5b.html) |
-| 6 | [Combat](https://darky-lucera.github.io/roguelike-tutorial-python-tcod/part-6.html) |
-| 7 | [The User Interface](https://darky-lucera.github.io/roguelike-tutorial-python-tcod/part-7.html) |
-| 8a | [The Item System](https://darky-lucera.github.io/roguelike-tutorial-python-tcod/part-8a.html) |
-| 8b | [Inventory](https://darky-lucera.github.io/roguelike-tutorial-python-tcod/part-8b.html) |
-| 9a | [Targeting](https://darky-lucera.github.io/roguelike-tutorial-python-tcod/part-9a.html) |
-| 9b | [Area of Effect](https://darky-lucera.github.io/roguelike-tutorial-python-tcod/part-9b.html) |
-| 10 | [Save and Load](https://darky-lucera.github.io/roguelike-tutorial-python-tcod/part-10.html) |
-| 11 | [Dungeon Levels and Experience](https://darky-lucera.github.io/roguelike-tutorial-python-tcod/part-11.html) |
-| 12 | [Procedural Difficulty](https://darky-lucera.github.io/roguelike-tutorial-python-tcod/part-12.html) |
-| 13a | [Weapons and Armor](https://darky-lucera.github.io/roguelike-tutorial-python-tcod/part-13a.html) |
-| 13b | [The Inventory Screen](https://darky-lucera.github.io/roguelike-tutorial-python-tcod/part-13b.html) |
+| 5 | [Monsters](https://darky-lucera.github.io/roguelike-tutorial-python-tcod/part-5.html) |
+| 6 | [Enemies That Hunt](https://darky-lucera.github.io/roguelike-tutorial-python-tcod/part-6.html) |
+| 7 | [Combat](https://darky-lucera.github.io/roguelike-tutorial-python-tcod/part-7.html) |
+| 8 | [The User Interface](https://darky-lucera.github.io/roguelike-tutorial-python-tcod/part-8.html) |
+| 9 | [The Item System](https://darky-lucera.github.io/roguelike-tutorial-python-tcod/part-9.html) |
+| 10 | [Inventory](https://darky-lucera.github.io/roguelike-tutorial-python-tcod/part-10.html) |
+| 11 | [Targeting](https://darky-lucera.github.io/roguelike-tutorial-python-tcod/part-11.html) |
+| 12 | [Area of Effect](https://darky-lucera.github.io/roguelike-tutorial-python-tcod/part-12.html) |
+| 13 | [The Main Menu](https://darky-lucera.github.io/roguelike-tutorial-python-tcod/part-13.html) |
+| 14 | [Save and Load](https://darky-lucera.github.io/roguelike-tutorial-python-tcod/part-14.html) |
+| 15 | [Controls](https://darky-lucera.github.io/roguelike-tutorial-python-tcod/part-15.html) |
+| 16 | [Dungeon Levels](https://darky-lucera.github.io/roguelike-tutorial-python-tcod/part-16.html) |
+| 17 | [Experience](https://darky-lucera.github.io/roguelike-tutorial-python-tcod/part-17.html) |
+| 18 | [Procedural Difficulty](https://darky-lucera.github.io/roguelike-tutorial-python-tcod/part-18.html) |
+| 19 | [An Ending](https://darky-lucera.github.io/roguelike-tutorial-python-tcod/part-19.html) |
+| 20 | [The Run Summary](https://darky-lucera.github.io/roguelike-tutorial-python-tcod/part-20.html) |
+| 21 | [A Camera for Bigger Maps](https://darky-lucera.github.io/roguelike-tutorial-python-tcod/part-21.html) |
+| 22 | [A Window of Any Size](https://darky-lucera.github.io/roguelike-tutorial-python-tcod/part-22.html) |
+| 23 | [Weapons and Armor](https://darky-lucera.github.io/roguelike-tutorial-python-tcod/part-23.html) |
+| 24 | [The Inventory Screen](https://darky-lucera.github.io/roguelike-tutorial-python-tcod/part-24.html) |
+| 25 | [Animations](https://darky-lucera.github.io/roguelike-tutorial-python-tcod/part-25.html) |
+| 26 | [Hits You Can See](https://darky-lucera.github.io/roguelike-tutorial-python-tcod/part-26.html) |
+| 27 | [Ranged Combat](https://darky-lucera.github.io/roguelike-tutorial-python-tcod/part-27.html) |
+| 30 | [Custom Keys](https://darky-lucera.github.io/roguelike-tutorial-python-tcod/part-30.html) |
 
 Plus six appendices on damage formulas, combat effects, consumable scaling, advanced dungeon generation, and designing enemies and equipment with personality.
 
@@ -104,7 +115,7 @@ Every push to `master` triggers a [GitHub Actions workflow](.github/workflows/pa
 roguelike-tutorial-python-tcod/
 ├── v3/                   # tutorial source (Markdown, images, assets)
 │   ├── index.md          # landing page
-│   ├── part-0.md … part-13b.md
+│   ├── part-0.md … part-31.md
 │   ├── append-1.md … append-6.md
 │   └── images/
 ├── mkdocs.yml            # MkDocs Material configuration and navigation
