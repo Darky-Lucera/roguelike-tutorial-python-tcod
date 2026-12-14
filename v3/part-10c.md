@@ -37,7 +37,7 @@ Once keys are data, one more step is cheap: reading that data from a file. That 
 
 ### One key, several meanings
 
-The same key can do different things on different screens. `Esc` saves and returns to the menu during play, quits the game from the main menu, and closes the inventory. `C` continues the last game in the menu, and with Part 8 Exercises 3 and 4 it is the confusion scroll's key during play.
+The same key can do different things on different screens. `Esc` saves and returns to the menu during play, quits the game from the main menu, and closes the inventory. `C` continues the last game in the menu, and with Part 8b Exercises 3 and 4 it is the confusion scroll's key during play.
 
 So a description belongs to a key **in a context**, not to the key alone. Two decisions follow from this:
 
@@ -47,7 +47,7 @@ So a description belongs to a key **in a context**, not to the key alone. Two de
 Two kinds of key constants stay as they are, and they are not commands:
 
 - **Modifiers.** `CURSOR_FAST` and `CURSOR_FASTER` are not keys: they are flags (Shift, Ctrl) that change what another key does, and the code tests them with `event.mod & keys.CURSOR_FAST`, not with the pressed key. The help screen still lists them, as their own lines.
-- **Item keys.** Part 8 Exercise 4 gives each item kind a key (`HEALTH_POTION`, `FIREBALL_SCROLL`, ...), and Part 13a does the same for weapons and armor ([Part 13b](part-13b.md#two-kinds-of-keys) explains why gear uses numbers and the rest uses letters). These keys belong to an item, not to an action. The item already has a name, the inventory already shows each key next to its item, and there can be many of them: listing them all would turn the help screen into a second inventory.
+- **Item keys.** Part 8b Exercise 4 gives each item kind a key (`HEALTH_POTION`, `FIREBALL_SCROLL`, ...), and Part 13a does the same for weapons and armor ([Part 13b](part-13b.md#two-kinds-of-keys) explains why gear uses numbers and the rest uses letters). These keys belong to an item, not to an action. The item already has a name, the inventory already shows each key next to its item, and there can be many of them: listing them all would turn the help screen into a second inventory.
 
 ---
 
@@ -106,7 +106,7 @@ class Command:
 
 Finally, **`label`** builds the text shown to the player, such as `[ . ] [ KP_5 ] [ CLEAR ]`, from the current keys. It is a property, not a stored field, so it is always up to date when the keys change.
 
-!!! note "If you completed Part 8 Exercise 4"
+!!! note "If you completed Part 8b Exercise 4"
     Your `keys.py` also has the item key constants (`HEALTH_POTION`, `FIREBALL_SCROLL`, ...). Keep them at the end of the file as they are: item keys are not commands (see the Background section).
 
 ### Movement as eight commands
@@ -350,7 +350,7 @@ In `MainGameState.event_keydown`, movement asks `move_direction()`, and the othe
              return InventoryDropState(self.engine)
 ```
 
-If you did Part 8 Exercise 3, the loop over the item keys at the end of this method does not change: item keys are still plain keys.
+If you did Part 8b Exercise 3, the loop over the item keys at the end of this method does not change: item keys are still plain keys.
 
 `GameOverState.event_keydown`:
 
@@ -366,7 +366,7 @@ If you did Part 8 Exercise 3, the loop over the item keys at the end of this met
 +        hint    = f"Press {keys.QUIT.label} to quit"
 ```
 
-!!! note "If you completed Part 10 Exercise 1"
+!!! note "If you completed Part 10a Exercise 1"
     Your `GameOverState.on_render` builds its hint with `key_label(keys.KEY_QUIT_GAME)` instead of the line above. Use the command's label, `hint_key = keys.QUIT.label`, now that `key_label` is no longer imported here.
 
 ### Inventory and targeting
@@ -624,7 +624,7 @@ Then add this method at the end of `MainGameState`:
 
 ## Complete file listing for Part 10c
 
-Most of the work in this part is in `game/data/keys.py`. Open the box below to compare your file with the complete version (the item keys at the end come from Part 8 Exercise 4 and Part 9; skip them if you did not do those exercises).
+Most of the work in this part is in `game/data/keys.py`. Open the box below to compare your file with the complete version (the item keys at the end come from Part 8b Exercise 4 and Part 9; skip them if you did not do those exercises).
 
 ??? example "Complete game/data/keys.py"
 
@@ -732,15 +732,15 @@ Most of the work in this part is in `game/data/keys.py`. Open the box below to c
         ("[ Ctrl ] + move",  "Move the cursor 10 tiles"),
     ]
 
-    # Part-8. Exercise 4: Item hotkey constants and key_label
+    # Part-8b. Exercise 4: Item hotkey constants and key_label
     HEALTH_POTION    = tcod.event.KeySym.H
     BACKPACK_SCROLL  = tcod.event.KeySym.B
     CONFUSION_SCROLL = tcod.event.KeySym.C
     FIREBALL_SCROLL  = tcod.event.KeySym.F
     LIGHTNING_SCROLL = tcod.event.KeySym.L
-    MAPPING_SCROLL   = tcod.event.KeySym.M  # Part-9. Exercise 1: Scroll of mapping
-    DRAIN_SCROLL     = tcod.event.KeySym.R  # Part-9. Exercise 2: Drain scroll
-    TELEPORT_SCROLL  = tcod.event.KeySym.T  # Part-9. Exercise 3: Teleport scroll
+    MAPPING_SCROLL   = tcod.event.KeySym.M  # Part-9b. Exercise 1: Scroll of mapping
+    DRAIN_SCROLL     = tcod.event.KeySym.R  # Part-9b. Exercise 2: Drain scroll
+    TELEPORT_SCROLL  = tcod.event.KeySym.T  # Part-9b. Exercise 3: Teleport scroll
     ```
 
 The other changes:
@@ -827,7 +827,7 @@ game/
 
 The next parts assume you did these exercises. Try each one on your own first. If one is too hard for now, do not let it stop you: where a reference solution is given, read it and type it in, and when a later part builds on an exercise, it points out the code that comes from it.
 
-3. **Friendlier key names**:
+1. **Friendlier key names**:
 
     The help screen shows `[ PAGEUP ]`, `[ RETURN ]`, and `[ UP ]`. These are SDL's names, not the ones printed on most keyboards. Make the labels read `[ PgUp ]`, `[ PgDn ]`, `[ Enter ]`, and `[ Up ]` (and the same for the other arrows), without changing any command.
 
@@ -837,7 +837,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
         ```diff
          _SPECIAL_KEY_NAMES = {
              tcod.event.KeySym.ESCAPE: "Esc",
-        +    # Part-10. Exercise 3: Friendlier key names
+        +    # Part-10c. Exercise 1: Friendlier key names
         +    tcod.event.KeySym.PAGEUP:   "PgUp",
         +    tcod.event.KeySym.PAGEDOWN: "PgDn",
         +    tcod.event.KeySym.RETURN:   "Enter",

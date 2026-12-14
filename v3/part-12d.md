@@ -491,7 +491,7 @@ To avoid it, update the camera before placing the cursor, in `SelectIndexState._
          engine.mouse_location = player.x, player.y
 ```
 
-!!! note "If you did Part 9 Exercise 3"
+!!! note "If you did Part 9b Exercise 3"
     The teleport scroll can send you to any tile you have explored. With these limits, you can only choose a tile that is in the view. Exercise 2 of this part removes the limit.
 
 !!! tip "Run it now"
@@ -895,7 +895,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
 
 2. **Look mode**:
 
-    A floor can now be larger than the screen, so the player cannot see all of it at once, not even after reading a mapping scroll (Part 9 Exercise 1). Add a command, on the `X` key, that moves a cursor over the whole map without moving the player and without using a turn. When the cursor comes to the border, the view follows it. `Esc` returns to the player.
+    A floor can now be larger than the screen, so the player cannot see all of it at once, not even after reading a mapping scroll (Part 9b Exercise 1). Add a command, on the `X` key, that moves a cursor over the whole map without moving the player and without using a turn. When the cursor comes to the border, the view follows it. `Esc` returns to the player.
 
     `SelectIndexState` already does most of the work. Change it so that the view follows the cursor, and the teleport scroll can also reach the whole map again.
 

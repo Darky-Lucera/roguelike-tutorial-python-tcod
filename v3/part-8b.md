@@ -873,7 +873,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
         Additions to `game/data/keys.py`. The helper goes near the top of the file, after the `tcod.event` import; the hotkey constants go at the end. The `LOG_SCROLL_*` block appears as context: it comes from Part 7 Exercise 2, not from this one:
 
         ```python
-        # Part-8. Exercise 4: Item hotkey constants and key_label
+        # Part-8b. Exercise 4: Item hotkey constants and key_label
         _SPECIAL_KEY_NAMES = {
             tcod.event.KeySym.ESCAPE: "Esc",
         }
@@ -889,7 +889,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
         LOG_SCROLL_UP   = tcod.event.KeySym.PAGEUP
         LOG_SCROLL_DOWN = tcod.event.KeySym.PAGEDOWN
 
-        # Part-8. Exercise 4: Item hotkey constants and key_label
+        # Part-8b. Exercise 4: Item hotkey constants and key_label
         HEALTH_POTION   = tcod.event.KeySym.H
         BACKPACK_SCROLL = tcod.event.KeySym.B
         ```

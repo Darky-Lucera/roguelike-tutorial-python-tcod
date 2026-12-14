@@ -16,7 +16,7 @@ In this part we will:
 - Add a character screen by reusing the popup of the help screen
 
 !!! info "Where you stand"
-    If you did the Part 8 inventory exercises (item stacking and persistent keys), your overlay differs from the base code in this part. The inventory section says where your path splits and gives you a version to type. Readers without those exercises can ignore it.
+    If you did the Part 8b inventory exercises (item stacking and persistent keys), your overlay differs from the base code in this part. The inventory section says where your path splits and gives you a version to type. Readers without those exercises can ignore it.
 
 ---
 
@@ -42,7 +42,7 @@ A separate *Equipped* header also makes a per-item marker like `(E)` unnecessary
 `InventoryState` in `game/game_states.py` draws both overlays, so all the changes in this part go there: a helper that sorts the items into groups, a second one that turns the groups into rows, a new drawing loop, and key handling for numbers and letters.
 
 !!! warning "Two paths through this section"
-    The code below builds the overlay on the **base** inventory: positional letters, one flat list. If you did the Part 8 inventory exercises (Exercise 1, item stacking, and Exercise 3, persistent keys), your inventory already stacks and selects by a fixed key, so this base code will not match yours. Read the base code to see how the overlay works, but do not type it. Then go to [If you did the Part 8 inventory exercises](#if-you-did-the-part-8-inventory-exercises) at the end of this section, expand the box there, type that version, and continue with [A file past 1,000 lines](#a-file-past-1000-lines) right after it. If you did only the stacking exercise, use that version too, but give each row its key by position, as the base code does, instead of reading `Item.key`. Everyone else, read on.
+    The code below builds the overlay on the **base** inventory: positional letters, one flat list. If you did the Part 8b inventory exercises (Exercise 1, item stacking, and Exercise 3, persistent keys), your inventory already stacks and selects by a fixed key, so this base code will not match yours. Read the base code to see how the overlay works, but do not type it. Then go to [If you did the Part 8b inventory exercises](#if-you-did-the-part-8-inventory-exercises) at the end of this section, expand the box there, type that version, and continue with [A file past 1,000 lines](#a-file-past-1000-lines) right after it. If you did only the stacking exercise, use that version too, but give each row its key by position, as the base code does, instead of reading `Item.key`. Everyone else, read on.
 
 First, a helper that sorts the inventory into the three groups, in the order they appear on screen. Add it to `InventoryState` (`game\game_states.py`):
 
@@ -211,10 +211,10 @@ Selection now has two namespaces, so `InventoryState.event_keydown` checks numbe
 
 The two key ranges never overlap, so a number always means "equip or unequip" and a letter always means "use". An equipped item still shows its number in the *Equipped* section, and pressing it again toggles the gear back off through the `on_item_selected` routing you added in Part 13a. The base class drives both the use and drop overlays, so the grouping and the new keys appear in both with no extra code.
 
-### If you did the Part 8 inventory exercises
+### If you did the Part 8b inventory exercises
 
 ??? note "Adapted overlay: stacking and persistent keys"
-    Your overlay already stacks identical items and selects them by a fixed `key` (Part 8 Exercises 1 and 3). The grouped overlay builds on that, and it ends up *simpler* than the positional code above: equipment carries number keys and consumables carry letter keys, so every label is just `chr(stack[0].key)` and the number/letter split disappears.
+    Your overlay already stacks identical items and selects them by a fixed `key` (Part 8b Exercises 1 and 3). The grouped overlay builds on that, and it ends up *simpler* than the positional code above: equipment carries number keys and consumables carry letter keys, so every label is just `chr(stack[0].key)` and the number/letter split disappears.
 
     `_grouped_items` classifies stacks instead of loose items:
 
@@ -276,7 +276,7 @@ The two key ranges never overlap, so a number always means "equip or unequip" an
     ```diff
                      return self.on_item_selected(stack[0])
 
-             # Part-8. Exercise 3: Persistent item keys
+             # Part-8b. Exercise 3: Persistent item keys
     -        if ord("a") <= int(key) <= ord("z"):
     +        # Part-13: equipment uses number keys, so reject stray digits too.
     +        if ord("a") <= int(key) <= ord("z") or ord("0") <= int(key) <= ord("9"):
@@ -467,7 +467,7 @@ Try each one on your own first. If one is too hard for now, do not let it stop y
         A helper in `game/game_states.py`, next to `_trim_text`. The bonuses are floats, and the `:g` format prints `4.0` as `4`:
 
         ```python
-        # Part-13. Exercise 1: Show equipment bonuses in the inventory
+        # Part-13b. Exercise 1: Show equipment bonuses in the inventory
         def _item_display_name(item: Item) -> str:
             equippable = item.equippable
             if equippable is None:
@@ -491,7 +491,7 @@ Try each one on your own first. If one is too hard for now, do not let it stop y
 
         ```diff
         -        item_width = max((len(item.name) for item in inventory.items), default=0) + 18
-        +        # Part-13. Exercise 1: Show equipment bonuses in the inventory
+        +        # Part-13b. Exercise 1: Show equipment bonuses in the inventory
         +        item_width = max((len(_item_display_name(item)) for item in inventory.items), default=0) + 18
         ```
 
@@ -501,13 +501,13 @@ Try each one on your own first. If one is too hard for now, do not let it stop y
                              row_x + 10,
                              row_y,
         -                    _trim_text(item.name, name_width),
-        +                    _trim_text(_item_display_name(item), name_width),  # Part-13. Exercise 1
+        +                    _trim_text(_item_display_name(item), name_width),  # Part-13b. Exercise 1
                              fg = colors.INVENTORY_MENU_TEXT,
                              bg = self.ROW_BG_COLOR,
                          )
         ```
 
-        If you did the Part 8 stacking exercise, change `stack_name` instead: replace both `stack[0].name` reads with `_item_display_name(stack[0])`. The width line and the drawn name already go through `stack_name`.
+        If you did the Part 8b stacking exercise, change `stack_name` instead: replace both `stack[0].name` reads with `_item_display_name(stack[0])`. The width line and the drawn name already go through `stack_name`.
 
 2. **Worn equipment on the character screen**:
 
@@ -519,7 +519,7 @@ Try each one on your own first. If one is too hard for now, do not let it stop y
         A helper in `game/game_states.py`, after `_stat_text()`:
 
         ```python
-        # Part-13. Exercise 2: Worn equipment on the character screen
+        # Part-13b. Exercise 2: Worn equipment on the character screen
         def _slot_text(item: Item | None) -> str:
             return "None" if item is None else _item_display_name(item)
         ```
@@ -531,38 +531,13 @@ Try each one on your own first. If one is too hard for now, do not let it stop y
         ```diff
                  ("Attack",  _stat_text(fighter.base_strength, equipment.attack_bonus)),
                  ("Defense", _stat_text(fighter.base_defense,  equipment.defense_bonus)),
-        +        # Part-13. Exercise 2: Worn equipment on the character screen
+        +        # Part-13b. Exercise 2: Worn equipment on the character screen
         +        ("Weapon",  _slot_text(equipment.weapon)),
         +        ("Armor",   _slot_text(equipment.armor)),
              ]
         ```
 
         The column of labels needs no change, because `label_width` is computed from the rows.
-
-3. **Place guaranteed equipment away from the arrival room**:
-
-    On floors after the first, the guaranteed piece can currently land in `rooms[0]`, the room you arrive in, which also holds the up stairs, so the reward appears with no exploration. In the placement loop in `generate_dungeon` (`game/map/map_generator.py`), the deeper-floor branch is `rng.choice(rooms)`; restrict it to `rooms[1:]` so the arrival room is excluded.
-
-    Fall back safely when the dungeon has only one room (so `rooms[1:]` is empty): `rooms[1:] or rooms` gives you the candidate list in a single expression. Leave the floor-1 special case (`rooms[0]`) untouched, since placing the dagger in the safe starting room is deliberate.
-
-    ??? note "Reference implementation"
-        One line changes in the placement loop at the end of `generate_dungeon`:
-
-        ```diff
-             for item_template in equipment:
-        -        room = rooms[0] if current_floor == 1 else rng.choice(rooms)
-        +        # Part-13. Exercise 3: Place guaranteed equipment away from the arrival room
-        +        room = rooms[0] if current_floor == 1 else rng.choice(rooms[1:] or rooms)
-                 free = free_positions(room, dungeon)
-        ```
-
-        `rooms[1:] or rooms` works because an empty list is false: when `rooms[1:]` is empty, `or` returns `rooms` instead.
-
-4. **Challenge: equipment for monsters**:
-
-    Every actor already carries an `Equipment` component, so the machinery for armed monsters is mostly in place. Give one monster template (say the orc) an equipped weapon in `factories.py` (`equipment = Equipment(weapon=...)`). Python runs `factories.py` from top to bottom, so the weapon template must be defined above the orc, or the name does not exist yet. Because `Fighter.attack` reads `entity.equipment`, that orc immediately hits harder, with no other change. Each monster is deep-copied from its template on spawn (Part 5), so every orc gets its own weapon instance.
-
-    Then make the kill rewarding: in the death logic in `Fighter` (the `die` handler that turns an actor into a corpse), check whether the dying actor has anything in a slot and, if so, drop it onto the corpse's tile (set the item's `x`/`y` and add it to the map's entities) so the player can pick it up and equip it. That turns equipment from a player-only system into a general actor feature.
 
 ---
 

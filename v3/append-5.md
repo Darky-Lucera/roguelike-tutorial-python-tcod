@@ -20,7 +20,7 @@ Most personalities are one of a handful of techniques, reused:
 
 - **Threshold on `Fighter`.** A behavior that switches on below a fraction of max HP. `flee_threshold` (Part 6 Exercise 3) makes the troll run; the same shape with the sign flipped makes a **berserker** hit harder. A `should_X()` helper mirroring `should_flee()` keeps it readable.
 - **Self-healing.** Two flavors on the same `hp` plumbing: **lifesteal** heals on a landed hit, inside `Fighter.melee_attack` (the ghoul); **regeneration** heals over time, ticked from the turn loop (the troll, only when idle). Both are capped by `max_hp` via the `hp` setter.
-- **Temporary AI swap with revert.** `ConfusedEnemy` (confusion scroll) and the reversible `CowardEnemy` (Part 12 Exercise 3) both replace the AI, remember the previous one, and restore it on a condition. Any "the creature changes how it acts for a while" behavior fits here.
+- **Temporary AI swap with revert.** `ConfusedEnemy` (confusion scroll) and the reversible `CowardEnemy` (Part 12a Exercise 3) both replace the AI, remember the previous one, and restore it on a condition. Any "the creature changes how it acts for a while" behavior fits here.
 - **Ranged attack and line of sight.** Not yet in the tutorial as an enemy capability. An archer needs a way to strike at range (a `ranged_attack` path on `Fighter`) and a line-of-sight check, so it only fires when it can actually see the player. This is the one genuinely new system in the list below.
 - **Distance-keeping AI (kiting).** Move *away* toward a preferred range and attack from there, the opposite of the chase-and-bump `HostileEnemy`.
 
@@ -29,9 +29,9 @@ Most personalities are one of a handful of techniques, reused:
 Already in Part 12 (do not duplicate here when this is finished):
 
 - **Orc** (main): the plain baseline, no twist, the honest fight everything else is measured against. Deliberately has no gimmick; keep it that way.
-- **Troll** (main, plus Part 12 Exercise 3): weak, flees at low HP, regenerates while standing still, returns to the fight when fully healed or when cornered and provoked.
+- **Troll** (main, plus Part 12a Exercise 3): weak, flees at low HP, regenerates while standing still, returns to the fight when fully healed or when cornered and provoked.
 - **Ogre** (main): a wall. High HP, heavy hit, no trick. Forces "do not trade blows, use range or control".
-- **Ghoul** (Part 12 Exercise 2): frail but high lifesteal. Forces "burst it down or stay out of reach".
+- **Ghoul** (Part 12a Exercise 2): frail but high lifesteal. Forces "burst it down or stay out of reach".
 
 Proposed entries (to design and balance later):
 

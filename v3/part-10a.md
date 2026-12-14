@@ -641,7 +641,7 @@ def key_label(sym: tcod.event.KeySym) -> str:
 
 `key_label` picks a name with three rules, in order: an entry in `_SPECIAL_KEY_NAMES` wins first (`ESCAPE` becomes `Esc`); otherwise, a printable ASCII code (32 to 126) becomes `chr(v).upper()`, so the period key reads `.` instead of the verbose `"PERIOD"`; everything else falls back to `sym.name` (`"F1"`, `"KP_8"`, `"UP"`).
 
-!!! note "If you completed Part 8 Exercise 4"
+!!! note "If you completed Part 8b Exercise 4"
     You already wrote `key_label` there; skip the listing above. This is the canonical version, same story as `WaitAction`: what an earlier exercise introduced, the main path now adopts.
 
 The menu also needs the image loader, the config constants, `key_label`, and `new_game()`. Add these near the top of `game/game_states.py`:
@@ -900,5 +900,64 @@ game/
     ├── tile_types.py
     └── map_generator.py
 ```
+
+---
+
+## Exercises
+
+The next parts assume you did these exercises. Try each one on your own first. If one is too hard for now, do not let it stop you: where a reference solution is given, read it and type it in, and when a later part builds on an exercise, it points out the code that comes from it.
+
+1. **Return to main menu on death**:
+
+    On death the game currently quits on `Escape`. Make it return to the main menu instead, so the player can start a fresh run without relaunching the program, and update the on-screen hint so it tells the truth about what `Escape` now does. Draw the hint as a key **badge** (dark text on an accent background, the same style as the Part 8 inventory rows) followed by its description, which means building it from two pieces so the badge and the text can be styled and positioned independently.
+
+    ??? note "Reference implementation"
+        The handler change is in `GameOverState.event_keydown` (`game/game_states.py`): return `MainMenuState()` where it used to quit. The method now returns a state, so widen its return type the same way Step 3 did for the other states:
+
+        ```diff
+        -    def event_keydown(self, event: tcod.event.KeyDown) -> Action | None:
+        +    def event_keydown(self, event: tcod.event.KeyDown) -> Action | BaseGameState | None:
+                 if event.sym == keys.KEY_QUIT_GAME:
+        -            return EscapeAction()
+        +            return MainMenuState()
+        ```
+
+        Add the accent color in `game/data/colors.py`:
+
+        ```python
+        GAME_OVER_ACCENT = Color(160,  32,  32)
+        ```
+
+        Build the hint from two pieces in `GameOverState.on_render` (`game/game_states.py`); the combined string is still handy for the width calculation:
+
+        ```python
+        hint_key  = key_label(keys.KEY_QUIT_GAME)
+        hint_text = "Return to menu"
+        hint      = f"{hint_key} {hint_text}"
+        ```
+
+        ...then draw the badge and its description separately:
+
+        ```python
+        # Draw the hint for returning to the main menu
+        hint_x = (console.width - len(hint)) // 2
+        hint_y = y + height - 2
+        # Draw the key that returns to the main menu
+        console.print(
+            x    = hint_x,
+            y    = hint_y,
+            text = hint_key,
+            fg   = colors.BLACK,
+            bg   = colors.GAME_OVER_ACCENT,
+        )
+
+        # Draw the description for the return-to-menu action
+        console.print(
+            x    = hint_x + len(hint_key) + 1,
+            y    = hint_y,
+            text = hint_text,
+            fg   = colors.GAME_OVER_DIM,
+        )
+        ```
 
 Continue to [Part 10b: Save and Load](part-10b.md) to save the game, continue it from the menu, and delete the save when the player dies.

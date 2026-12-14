@@ -343,7 +343,7 @@ Update the spell damage in `game/entities/components/consumable.py` too. The pla
 +        target.fighter.take_damage(amount_drained, attacker=consumer)
 ```
 
-`DrainConsumable` comes from Part 9 Exercise 2; if you skipped that exercise, ignore its lines.
+`DrainConsumable` comes from Part 9b Exercise 2; if you skipped that exercise, ignore its lines.
 
 Add the color for the XP message to `game/data/colors.py`:
 
@@ -791,7 +791,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
         Colors at the end of `game/data/colors.py`. They must come after `LEVEL_UP`, because the last tier reuses it:
 
         ```python
-        # Part-11. Exercise 1: XP display
+        # Part-11b. Exercise 1: XP display
         XP_BAR_LOW_FILLED  = Color(0x70, 0x30, 0xC8)
         XP_BAR_LOW_EMPTY   = Color(0x30, 0x10, 0x54)
         XP_BAR_MID_FILLED  = Color(0x20, 0x60, 0xC0)
@@ -811,7 +811,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
             total_width: int      = config.BAR_WIDTH,
             y: int                = config.HUD_Y + 2,
         ) -> None:
-            # Part-11. Exercise 1: XP display
+            # Part-11b. Exercise 1: XP display
             xp_ratio  = min(1.0, float(current_xp) / xp_to_next_level)
             bar_width = int(xp_ratio * total_width)
             if xp_ratio < 0.33:
@@ -898,7 +898,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
         Constants in `game/data/config.py`:
 
         ```python
-        # Part-11. Exercise 2: XP from exploration
+        # Part-11b. Exercise 2: XP from exploration
         EXPLORATION_MILESTONES = (0.25, 0.50, 0.75, 1.00)
         EXPLORATION_MESSAGES = (
             "You have explored 25% of this floor. You gain {xp} XP.",
@@ -911,10 +911,10 @@ The next parts assume you did these exercises. Try each one on your own first. I
         DESCENT_XP_PER_FLOOR = 50
         ```
 
-        Per-floor state at the end of `GameMap.__init__` (`game/map/game_map.py`). `seen` records every tile the player has had in view; unlike `explored`, it only grows, whatever the fading memory does. Tiles shown by the scroll of mapping (Part 9 Exercise 1) do not count: the reward is for going there, not for reading the map. The tile count is filled in later, once the map is dug:
+        Per-floor state at the end of `GameMap.__init__` (`game/map/game_map.py`). `seen` records every tile the player has had in view; unlike `explored`, it only grows, whatever the fading memory does. Tiles shown by the scroll of mapping (Part 9b Exercise 1) do not count: the reward is for going there, not for reading the map. The tile count is filled in later, once the map is dug:
 
         ```python
-                # Part-11. Exercise 2: XP from exploration
+                # Part-11b. Exercise 2: XP from exploration
                 self.seen = np.full((width, height), fill_value=False, order="F")
                 self.explorable_tiles: int = 0
                 self.exploration_milestones = [False, False, False, False]
@@ -924,14 +924,14 @@ The next parts assume you did these exercises. Try each one on your own first. I
         At the end of `generate_dungeon`, after all tiles are placed, right before `return dungeon`:
 
         ```python
-            # Part-11. Exercise 2: XP from exploration
+            # Part-11b. Exercise 2: XP from exploration
             dungeon.explorable_tiles = int(dungeon.tiles["walkable"].sum())
         ```
 
         Award the milestones in `Engine` (`game/engine.py`), called after each FOV update. The escalating, depth-scaled payoff is `(EXPLORATION_XP_BASE + index * EXPLORATION_XP_TIER) * current_floor`, and the per-floor `exploration_milestones` flags stop a milestone paying twice. The messages use `colors`, which `engine.py` does not import yet; add it to the `from game.data import config` line:
 
         ```python
-            # Part-11. Exercise 2: XP from exploration
+            # Part-11b. Exercise 2: XP from exploration
             def award_exploration_xp(self) -> None:
                 game_map = self.game_map
                 if game_map.explorable_tiles == 0:
@@ -961,7 +961,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
         `award_exploration_xp` does nothing until it is called. At the end of `Engine.update_fov()`, add the tiles in view to `seen` and check the milestones, so they are checked every time the player's view refreshes:
 
         ```python
-                # Part-11. Exercise 2: XP from exploration
+                # Part-11b. Exercise 2: XP from exploration
                 self.game_map.seen |= self.game_map.visible
                 self.award_exploration_xp()
         ```
@@ -970,7 +970,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
 
         ```diff
                  if stairs.direction == StairsDirection.DOWN:
-        +            # Part-11. Exercise 2: XP from exploration
+        +            # Part-11b. Exercise 2: XP from exploration
         +            if not engine.game_map.descent_xp_awarded:
         +                xp_reward = config.DESCENT_XP_PER_FLOOR * engine.game_world.current_floor
         +                entity.level.add_xp(xp_reward)

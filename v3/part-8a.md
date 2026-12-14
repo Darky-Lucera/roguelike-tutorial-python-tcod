@@ -111,7 +111,7 @@ Add `GOLD` to the UI colors, since the same color will later be used by the gold
 
 `HEALTH_RECOVERED` is a bright green used for HP-recovery messages. `GOLD` is used when `TreasureConsumable.activate()` reports that the player has found treasure, and later by the gold counter in the HUD.
 
-!!! note "If you completed the Part 5 chest exercise"
+!!! note "If you completed the Part 5a chest exercise"
     `sprites.CHEST` and `colors.CHEST` may already be defined. Keep the existing definitions instead of adding duplicates.
 
 ---
@@ -626,7 +626,7 @@ item_chances = [
 
 `item_chances` mirrors the `monster_chances` pattern from Part 5: a list of `(template, weight)` pairs that `map_generator.py` uses to select which item to spawn. Weights are relative: a chest (60) is created more often than a potion (40). Part 8b's Exercise 2 adds `backpack_scroll` to this list.
 
-!!! note "If you completed the Part 5 chest exercise"
+!!! note "If you completed the Part 5a chest exercise"
     Replace the passive `Entity` definition with this `Item` definition, and remove any old spawn logic or spawn table entry you added for it. The `item_chances` table above replaces them.
 
     Your import line also has `Entity`, and you may have a `RenderOrder` import used only by the old chest. Remove both, so the imports match the diff above.
@@ -666,20 +666,20 @@ This does not create a circular import: `entity.py`'s only references to `GameMa
 
 In Part 5, `place_entities` accepted a single monster limit. Part 8 adds **item** spawning, so the function receives both monster and item limits.
 
-!!! tip "If you completed Exercise 1 from Part 5"
+!!! tip "If you completed Exercise 1 from Part 5a"
     That exercise added `min_monsters` to `place_entities`. The diffs below assume it is already there. If you skipped it, add it now, all the way from `main.py`:
 
     - In `place_entities`, add `min_monsters: int` next to `max_monsters`, and replace `max_monsters` with `rng.randint(min_monsters, max_monsters)`.
     - In `generate_dungeon`, add a `min_monsters_per_room: int` parameter and pass it to `place_entities`.
     - In `main.py`, add `min_monsters_per_room = 0` next to `max_monsters_per_room`, and pass it to `generate_dungeon`.
 
-!!! tip "If you skipped Exercise 2 from Part 5"
+!!! tip "If you skipped Exercise 2 from Part 5a"
     If your code still has a hardcoded orc/troll `if/else`, replace it with the weighted version below: `factories.monster_chances` split into `monster_templates` and `monster_weights`, then selected with `rng.choices`. It is the version future spawn tables build on.
 
     First declare the table in `game/entities/factories.py`, after the troll template:
 
     ```python
-    # Part-5. Exercise 2: Weighted monster table
+    # Part-5a. Exercise 2: Weighted monster table
     monster_chances = [
         (orc,   25),
         (troll, 75),
@@ -689,7 +689,7 @@ In Part 5, `place_entities` accepted a single monster limit. Part 8 adds **item*
     Then use it in `place_entities`:
 
     ```python
-    # Part-5. Exercise 2: Weighted monster table
+    # Part-5a. Exercise 2: Weighted monster table
     monster_templates, monster_weights = zip(*factories.monster_chances)
 
     for _ in range(number_of_monsters):
@@ -722,7 +722,7 @@ Expand the function signature:
      number_of_monsters = rng.randint(min_monsters, max_monsters)
 +    number_of_items    = rng.randint(min_items, max_items)
 
-     # Part-5. Exercise 2: Weighted monster table
+     # Part-5a. Exercise 2: Weighted monster table
      monster_templates, monster_weights = zip(*factories.monster_chances)
 +    item_templates, item_weights       = zip(*factories.item_chances)
 ```

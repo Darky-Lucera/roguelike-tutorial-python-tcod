@@ -20,7 +20,7 @@ In this part we will:
 - Build the simplest ranged AI, a turret, in a few lines
 
 !!! info "Where you stand"
-    This part touches code from several exercises: the persistent item keys (Part 8 Exercises 3 and 4), `max_capacity` (Part 8 Exercise 2), the ghoul (Part 12 Exercise 2), and the inventory bonuses (Part 13 Exercise 1). The listings keep their marked lines; if you skipped one of those exercises, omit its lines.
+    This part touches code from several exercises: the persistent item keys (Part 8b Exercises 3 and 4), `max_capacity` (Part 8b Exercise 2), the ghoul (Part 12a Exercise 2), and the inventory bonuses (Part 13b Exercise 1). The listings keep their marked lines; if you skipped one of those exercises, omit its lines.
 
 ---
 
@@ -164,7 +164,7 @@ Add the bow and the archer to `game/data/sprites.py`:
 
 ```diff
  OGRE    = "O"
- GHOUL   = "g"  # Part-12. Exercise 2: New monster: Ghoul
+ GHOUL   = "g"  # Part-12a. Exercise 2: New monster: Ghoul
 +ARCHER  = "a"
 ```
 
@@ -209,7 +209,7 @@ In `game/data/config.py`, add the level-up bonus and realign the block:
 
 ## The bow template
 
-!!! note "If you did the persistent-keys exercise (Part 8 Exercise 3)"
+!!! note "If you did the persistent-keys exercise (Part 8b Exercise 3)"
     Weapons use the number keys 1 to 5. The bow takes the next free one. If you did Exercise 4 too, add it to `game/data/keys.py` before you write the template:
 
     ```python
@@ -230,8 +230,8 @@ bow = Item(
         dexterity_bonus = 2.0,
         ranged          = True,
     ),
-    # Part-8. Exercise 3: Persistent item keys
-    key        = keys.BOW,  # Part-8. Exercise 4: Item hotkey constants and key_label
+    # Part-8b. Exercise 3: Persistent item keys
+    key        = keys.BOW,  # Part-8b. Exercise 4: Item hotkey constants and key_label
 )
 ```
 
@@ -264,7 +264,7 @@ The numbers explain the choice. Against an orc (defense 1), each weapon does thi
 
 The bow does less damage than the dagger, but it hits first: an orc that walks four tiles to you takes three or four arrows on the way. With a few levels in dexterity, the bow does as much damage as the sword.
 
-!!! note "If you did Part 13 Exercise 1"
+!!! note "If you did Part 13b Exercise 1"
     `_item_display_name()` shows a weapon's attack bonus, so the bow would show up as "Bow (+0 attack)". Check the flag first:
 
     ```diff
@@ -670,7 +670,7 @@ archer = Actor(
     name      = "Archer",
     ai        = ArcherEnemy(),
     fighter   = Fighter(hp=10.0, defense=0.0, strength=2.0, dexterity=2.0),
-    # Part-8. Exercise 2: Backpack growing scroll
+    # Part-8b. Exercise 2: Backpack growing scroll
     inventory = Inventory(capacity=0, max_capacity=0),
     level     = Level(xp_given=60),
     equipment = Equipment(weapon=bow),
@@ -682,13 +682,13 @@ monster_chances = {
     orc:    [(1, 10), (3, 20), (5, 40), (7, 60), (9, 80)],
     archer: [(3, 15), (6, 25)],
     ogre:   [(6, 15), (7, 30), (8, 45), (9, 60)],
-    ghoul:  [(6,  5), (8, 15), (9, 30)],  # Part-12. Exercise 2: New monster: Ghoul
+    ghoul:  [(6,  5), (8, 15), (9, 30)],  # Part-12a. Exercise 2: New monster: Ghoul
 }
 ```
 
-If you skipped Part 8 Exercise 2, `Inventory` has no `max_capacity`. Do not delete the marked line, because `Actor` needs an inventory: write `inventory = Inventory(capacity=0),` instead.
+If you skipped Part 8b Exercise 2, `Inventory` has no `max_capacity`. Do not delete the marked line, because `Actor` needs an inventory: write `inventory = Inventory(capacity=0),` instead.
 
-`Equipment(weapon=bow)` puts the template bow in the archer's hand. `spawn()` makes a deep copy of the archer, and the bow inside it is copied too, so every archer carries its own bow. This is the "equipment for monsters" idea from the Part 13 Exercise 4 challenge, in its smallest form.
+`Equipment(weapon=bow)` puts the template bow in the archer's hand. `spawn()` makes a deep copy of the archer, and the bow inside it is copied too, so every archer carries its own bow. This is the "equipment for monsters" idea from the Part 13a Exercise 2 challenge, in its smallest form.
 
 The stats make the archer fragile and annoying. With dexterity 2 and the bow's +2, it does 16 / (4 + defense) per arrow: 2.7 against your starting defense, 2.3 with leather armor. It has 10 HP and no defense, so one sword hit or two arrows kill it. It gives 60 XP, a little more than an orc, because reaching it costs hit points.
 
@@ -846,7 +846,7 @@ game/
 
 Try each one on your own first. If one is too hard for now, do not let it stop you: where a reference solution is given, read it and type it in.
 
-6. **Archers keep their distance**:
+1. **Archers keep their distance**:
 
     A turret archer is easy prey once you reach it: it keeps shooting at point-blank range, and you kill it. Make it step back instead. When the player is next to it, the archer moves to a free neighbor tile that is not next to the player, and spends its turn on that. If there is no such tile, it shoots as before.
 
@@ -857,7 +857,7 @@ Try each one on your own first. If one is too hard for now, do not let it stop y
                  if not engine.game_map.visible[entity.x, entity.y]:
                      return
 
-        +        # Part-13. Exercise 6: Archers keep their distance
+        +        # Part-13e. Exercise 1: Archers keep their distance
         +        if self.step_away(engine, entity):
         +            return
         +
@@ -867,7 +867,7 @@ Try each one on your own first. If one is too hard for now, do not let it stop y
         And add the method to `ArcherEnemy`:
 
         ```python
-            # Part-13. Exercise 6: Archers keep their distance
+            # Part-13e. Exercise 1: Archers keep their distance
             def step_away(self, engine: Engine, entity: Actor) -> bool:
                 player   = engine.player
                 game_map = engine.game_map
@@ -892,7 +892,7 @@ Try each one on your own first. If one is too hard for now, do not let it stop y
 
         The distance is the Chebyshev distance, the same "king's move" measure that `HostileEnemy` uses to decide when to attack. A tile at distance 2 from the player is out of melee reach, so the player must spend a turn to follow. In a corridor, the archer backs away one tile per turn; in a dead end it has nowhere to go and fights.
 
-7. **One enemy at a time**:
+2. **One enemy at a time**:
 
     In an enemy turn, every monster acts before any animation plays. So a monster that an archer's arrow will kill can still attack you first. Add an option that plays the animations of each monster before the next one acts. It has a price: the turn gets slower, because two orcs that hit you now flash one after the other, with no overlap. So keep it off by default, and let the player choose.
 
@@ -902,7 +902,7 @@ Try each one on your own first. If one is too hard for now, do not let it stop y
         ```diff
          ANIMATION_DURATION_SCALE = 1.0     # 0.0 resolves every animation at once
         +
-        +# Part-13. Exercise 7: One enemy at a time
+        +# Part-13e. Exercise 2: One enemy at a time
         +ONE_ENEMY_AT_A_TIME      = False   # True plays each monster's animations before the next one acts
         ```
 
@@ -917,7 +917,7 @@ Try each one on your own first. If one is too hard for now, do not let it stop y
         ```diff
         -    def handle_enemy_turns(self) -> None:
         -        for actor in list(self.game_map.actors):
-        +    # Part-13. Exercise 7: One enemy at a time
+        +    # Part-13e. Exercise 2: One enemy at a time
         +    def handle_enemy_turns(self, waiting: list[Actor]) -> None:
         +        while waiting:
         +            if config.ONE_ENEMY_AT_A_TIME and Animations.playing:
@@ -940,7 +940,7 @@ Try each one on your own first. If one is too hard for now, do not let it stop y
         -    def run_enemy_turns(self) -> BaseGameState:
         -        if self.engine.player.is_alive:
         -            self.engine.handle_enemy_turns()
-        +    # Part-13. Exercise 7: One enemy at a time
+        +    # Part-13e. Exercise 2: One enemy at a time
         +    def run_enemy_turns(self, waiting: list[Actor] | None = None) -> BaseGameState:
         +        player = self.engine.player
         +        if waiting is None:

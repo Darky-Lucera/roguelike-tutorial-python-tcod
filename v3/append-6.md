@@ -22,7 +22,7 @@ Most behaviors are one of a handful of techniques, reused from systems the tutor
 - **Area effects (cleave).** Reuse the area logic from the Fireball scroll (Part 9): the actors within a radius of a center. An axe applies its damage to every actor adjacent to the wielder, not just the target.
 - **Status effects (stun).** Reuse the confusion machinery (Part 9) and the [Combat Effects appendix](append-2.md): a "stunned" status that consumes the target's next turn or two. A war hammer applies it on a hit, probably with a chance rather than every swing.
 - **Ranged attack and line of sight.** The same genuinely new system the archers need in the [enemies appendix](append-5.md): a `ranged_attack` path on `Fighter` plus a line-of-sight check. A bow turns the *player* into that archer. Build it once, share it both ways.
-- **On-hit reaction (active armor).** The defensive mirror of `on_attack`, applied where `Fighter` resolves incoming damage. Thorns reflect a fraction back at the attacker; regeneration reuses the troll's `hp`-over-time plumbing (Part 12 Exercise 3); resistance needs a damage-type system, the one real new dependency in the list.
+- **On-hit reaction (active armor).** The defensive mirror of `on_attack`, applied where `Fighter` resolves incoming damage. Thorns reflect a fraction back at the attacker; regeneration reuses the troll's `hp`-over-time plumbing (Part 12a Exercise 3); resistance needs a damage-type system, the one real new dependency in the list.
 
 ## The cast (current and proposed)
 

@@ -518,14 +518,14 @@ If the target is already confused, a second scroll only restarts its count. Wrap
 
 ## game/entities/factories.py: add scrolls
 
-!!! note "If you skipped Part 8 Exercises 2, 3 or 4"
-    This section reuses Part 8 exercises. **Exercise 2** added `BackpackConsumable` and the `backpack_scroll` template: if you skipped it, omit the `BackpackConsumable` import and the `backpack_scroll` line in `item_chances`. **Exercise 3** added the `key` parameter to `Item`: if you skipped it, omit the `key=` lines on each scroll and the `keys.py` hotkey additions below. **Exercise 4** gave those hotkeys named constants: if you did Exercise 3 but not 4, write raw values (`key=tcod.event.KeySym.C`) instead of the `keys.*` constants.
+!!! note "If you skipped Part 8b Exercises 2, 3 or 4"
+    This section reuses Part 8b exercises. **Exercise 2** added `BackpackConsumable` and the `backpack_scroll` template: if you skipped it, omit the `BackpackConsumable` import and the `backpack_scroll` line in `item_chances`. **Exercise 3** added the `key` parameter to `Item`: if you skipped it, omit the `key=` lines on each scroll and the `keys.py` hotkey additions below. **Exercise 4** gave those hotkeys named constants: if you did Exercise 3 but not 4, write raw values (`key=tcod.event.KeySym.C`) instead of the `keys.*` constants.
 
 Add the scroll hotkeys to `keys.py`:
 
 ```diff
  HEALTH_POTION    = tcod.event.KeySym.H
- BACKPACK_SCROLL  = tcod.event.KeySym.B  # Part-8. Exercise 2: Backpack growing scroll
+ BACKPACK_SCROLL  = tcod.event.KeySym.B  # Part-8b. Exercise 2: Backpack growing scroll
 +CONFUSION_SCROLL = tcod.event.KeySym.C
 +LIGHTNING_SCROLL = tcod.event.KeySym.L
 ```
@@ -533,7 +533,7 @@ Add the scroll hotkeys to `keys.py`:
 ```python
 from game.data import colors, keys, sprites
 from game.entities.components.consumable import (
-    BackpackConsumable,  # Part-8. Exercise 2: Backpack growing scroll
+    BackpackConsumable,  # Part-8b. Exercise 2: Backpack growing scroll
     ConfusionConsumable,
     HealingConsumable,
     LightningDamageConsumable,
@@ -545,8 +545,8 @@ confusion_scroll = Item(
     color      = colors.CONFUSION_SCROLL,
     name       = "Confusion Scroll",
     consumable = ConfusionConsumable(number_of_turns=10),
-    # Part-8. Exercise 3: Persistent item keys
-    key        = keys.CONFUSION_SCROLL,     # Part-8. Exercise 4: Item hotkey constants and key_label
+    # Part-8b. Exercise 3: Persistent item keys
+    key        = keys.CONFUSION_SCROLL,     # Part-8b. Exercise 4: Item hotkey constants and key_label
 )
 
 lightning_scroll = Item(
@@ -554,8 +554,8 @@ lightning_scroll = Item(
     color      = colors.LIGHTNING_SCROLL,
     name       = "Lightning Scroll",
     consumable = LightningDamageConsumable(damage=30.0),
-    # Part-8. Exercise 3: Persistent item keys
-    key        = keys.LIGHTNING_SCROLL,      # Part-8. Exercise 4: Item hotkey constants and key_label
+    # Part-8b. Exercise 3: Persistent item keys
+    key        = keys.LIGHTNING_SCROLL,      # Part-8b. Exercise 4: Item hotkey constants and key_label
 )
 ```
 

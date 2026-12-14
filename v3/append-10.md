@@ -904,10 +904,10 @@ The old code built the message in two pieces: a shared prefix such as `f"{attack
          attack_color,
      )
 
- target_hp = target.fighter.hp  # Part-12. Exercise 2: New monster: Ghoul
+ target_hp = target.fighter.hp  # Part-12a. Exercise 2: New monster: Ghoul
  target.fighter.take_damage(damage, attacker=self.entity)
 
- # Part-12. Exercise 2: New monster: Ghoul
+ # Part-12a. Exercise 2: New monster: Ghoul
  if self.lifesteal > 0:
      drained_life = min(damage, target_hp) * self.lifesteal
      self.heal(drained_life)

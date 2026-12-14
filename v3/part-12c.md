@@ -50,7 +50,7 @@ The morgue file is for people. It is plain text with aligned columns, so any edi
 ## A record of the run
 
 !!! info "Where you stand"
-    This part starts from the end of Part 12b. Some listings show lines from earlier exercises (marked with comments like `# Part-10. Exercise 1`). If you skipped an exercise, skip its lines too; each one is pointed out where it appears.
+    This part starts from the end of Part 12b. Some listings show lines from earlier exercises (marked with comments like `# Part-10a. Exercise 1`). If you skipped an exercise, skip its lines too; each one is pointed out where it appears.
 
 We need a place for the numbers of a run. They belong to the player: they describe what *this* player did. So we create a small class for them and attach an instance to the player. Create a new file, `game/run_stats.py`:
 
@@ -299,7 +299,7 @@ The summary goes on the game-over panel as two **cards**: blocks with a title an
 The cards need two colors on each screen: one for the card background, and a brighter one for the bars. In `game/data/colors.py`:
 
 ```diff
- GAME_OVER_ACCENT    = Color(160,  32,  32)  # Part-10. Exercise 1: Return to main menu on death
+ GAME_OVER_ACCENT    = Color(160,  32,  32)  # Part-10a. Exercise 1: Return to main menu on death
 +GAME_OVER_ROW_BG    = Color( 64,  12,  16)
 +GAME_OVER_KILL_BAR  = Color(112,  26,  34)
 
@@ -310,7 +310,7 @@ The cards need two colors on each screen: one for the card background, and a bri
 +VICTORY_KILL_BAR    = Color(112,  88,  18)
 ```
 
-If you skipped Part 10 Exercise 1, you have no `GAME_OVER_ACCENT`; add the new lines after `GAME_OVER_DIM`.
+If you skipped Part 10a Exercise 1, you have no `GAME_OVER_ACCENT`; add the new lines after `GAME_OVER_DIM`.
 
 In `game/game_states.py`, import the summary functions:
 
@@ -469,7 +469,7 @@ Now `on_render()` makes room for the new lines and calls the card methods. The p
          title   = f" {self.TITLE} "
          message = self.MESSAGE
 +        outcome = describe_outcome(self.engine)
-         # Part-10. Exercise 1: Return to main menu on death
+         # Part-10a. Exercise 1: Return to main menu on death
          hint_key  = keys.QUIT.label
          hint_text = "Return to menu"
          hint      = f"{hint_key} {hint_text}"
@@ -495,7 +495,7 @@ Now `on_render()` makes room for the new lines and calls the card methods. The p
 
 Both cards get the same height, so they line up: enough rows for the longer of the two lists, and at least one, for the *Nobody* row. The `+ 9` makes room for everything else: the frame, the message, the outcome, the card titles, the hint, and the empty lines between them.
 
-If you skipped Part 10 Exercise 1, you build `hint` in a single line. Keep it as it is, and add everything else as shown.
+If you skipped Part 10a Exercise 1, you build `hint` in a single line. Keep it as it is, and add everything else as shown.
 
 Then draw the outcome under the message, and the two cards under it:
 
@@ -527,7 +527,7 @@ Then draw the outcome under the message, and the two cards under it:
 +            kills,
 +        )
 +
-         # Part-10. Exercise 1: Return to main menu on death
+         # Part-10a. Exercise 1: Return to main menu on death
 ```
 
 The hint keeps its place at `y + height - 2`, so it moves down with the taller panel on its own.
@@ -834,7 +834,7 @@ The four exercises build on each other. The first one keeps a record of every ru
     Why JSON and not pickle? Think about what happens to the file when you change a class next month.
 
     ??? note "Reference implementation"
-        A pickle stores Python objects, so it breaks when their classes change (you saw it in Part 10b, Exercise 2). JSON stores only plain data: numbers, strings, booleans, lists and dictionaries. Any program can read it, and a person can open it in an editor.
+        A pickle stores Python objects, so it breaks when their classes change (you saw it in Part 10b, Exercise 1). JSON stores only plain data: numbers, strings, booleans, lists and dictionaries. Any program can read it, and a person can open it in an editor.
 
         Add the path to `game/data/config.py`:
 
@@ -1237,7 +1237,7 @@ The four exercises build on each other. The first one keeps a record of every ru
         ]
         ```
 
-        If you skipped Part 12 Exercise 2, you have no ghouls: remove the Ghoul Warden.
+        If you skipped Part 12a Exercise 2, you have no ghouls: remove the Ghoul Warden.
 
         `RunStats.record_kill()` knows the new count, so it can tell which achievements the kill unlocks. In `game/run_stats.py`:
 

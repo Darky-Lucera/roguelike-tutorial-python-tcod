@@ -24,7 +24,7 @@ In this part we will:
 - Make the deep floors harder again, now that the player is stronger
 
 !!! info "Where you stand"
-    This part touches files that earlier exercises also modified. If you did Part 8 Exercise 3 (persistent item keys), the new equipment templates take fixed number keys instead of letters; the factories section shows them. If you did Part 9 Exercise 3 (teleport scroll), one extra guard applies to it; the section that adds it says where. If you did Part 11 Exercise 2 or Part 12 Exercise 1, the equipment placement goes in a slightly different spot; a note next to it says where. Readers without those exercises can ignore these notes.
+    This part touches files that earlier exercises also modified. If you did Part 8b Exercise 3 (persistent item keys), the new equipment templates take fixed number keys instead of letters; the factories section shows them. If you did Part 9b Exercise 3 (teleport scroll), one extra guard applies to it; the section that adds it says where. If you did Part 11b Exercise 2 or Part 12a Exercise 1, the equipment placement goes in a slightly different spot; a note next to it says where. Readers without those exercises can ignore these notes.
 
 ---
 
@@ -342,7 +342,7 @@ Since Part 8, `MovementAction` lets items react when an actor steps on them; tha
 This is the usual cost of relaxing an invariant (a rule the code assumes is always true). Other code depended on "every item has a consumable", so changing `Consumable` to `Consumable | None` breaks every `.consumable.` access without a guard. The type checker is the fastest way to find them all: `mypy` flags each one as a possible `None` as soon as the annotation changes.
 
 !!! info "Same guard in the teleport scroll"
-    If you did Part 9 Exercise 3, `TeleportConsumable` runs the same auto-collect loop after teleporting. Give it the same `if item.consumable is not None:` guard.
+    If you did Part 9b Exercise 3, `TeleportConsumable` runs the same auto-collect loop after teleporting. Give it the same `if item.consumable is not None:` guard.
 
 ---
 
@@ -410,7 +410,7 @@ Then update `InventoryUseState.on_item_selected`:
 
 The final `return None` covers an item with neither component: no such item exists today, but if one ever does, selecting it does nothing instead of crashing.
 
-!!! note "If you did the persistent-keys exercise (Part 8 Exercise 3)"
+!!! note "If you did the persistent-keys exercise (Part 8b Exercise 3)"
     That exercise also added a direct item-key shortcut to `MainGameState.event_keydown` in `game/game_states.py`. It still calls `item.consumable.get_action()` unconditionally, so update that method with the same component dispatch:
 
     ```diff
@@ -483,7 +483,7 @@ Wire the new components into `game/entities/factories.py`. First the imports:
 +from game.entities.equipment_type import EquipmentType
 ```
 
-Every actor now needs an `Equipment` component. Add the empty default to every actor template (shown for the player; do the same for `orc`, `troll`, the Part 12 `ogre`, the Part 12b boss `grakh`, and any monster you added in the Part 12 exercises):
+Every actor now needs an `Equipment` component. Add the empty default to every actor template (shown for the player; do the same for `orc`, `troll`, the Part 12 `ogre`, the Part 12b boss `grakh`, and any monster you added in the Part 12a exercises):
 
 ```diff
  player = Actor(
@@ -528,7 +528,7 @@ chain_mail = Item(
 )
 ```
 
-!!! note "If you did the persistent-keys exercise (Part 8 Exercise 3)"
+!!! note "If you did the persistent-keys exercise (Part 8b Exercise 3)"
     These templates take their keys by position. With persistent keys, give each piece a fixed **number** key, reserving **1-5 for weapons and 6-0 for armor** so the two ranges never collide. Numbers keep gear apart from the letters your consumables already use, and Part 13b builds the inventory sections on that split. If you did Exercise 4 too, the item keys live in `game/data/keys.py`; add these constants there. Otherwise write the raw `tcod.event.KeySym.N1` values directly in the templates, as you did for the consumables:
 
     ```python
@@ -539,7 +539,7 @@ chain_mail = Item(
     CHAIN_MAIL    = tcod.event.KeySym.N7
     ```
 
-    Then give each template its key, `key = keys.DAGGER`, `key = keys.SWORD`, `key = keys.LEATHER_ARMOR`, and `key = keys.CHAIN_MAIL`, and mark those lines `# Part-8. Exercise 3: Persistent item keys`, like the consumables. The gap between `2` and `6` leaves room to add more weapons or armor later without renumbering.
+    Then give each template its key, `key = keys.DAGGER`, `key = keys.SWORD`, `key = keys.LEATHER_ARMOR`, and `key = keys.CHAIN_MAIL`, and mark those lines `# Part-8b. Exercise 3: Persistent item keys`, like the consumables. The gap between `2` and `6` leaves room to add more weapons or armor later without renumbering.
 
 The whole definition of a dagger fits in one template: sprite, color, name, slot, numbers. Changing the sword's bonus is a one-line edit here, with no other file to update.
 
@@ -682,17 +682,17 @@ And place each piece after the stairs, just before the return:
      return dungeon
 ```
 
-!!! note "If you did Part 11 Exercise 2 or Part 12 Exercise 1"
-    Your `generate_dungeon` has more lines between the stairs and the `return`. Put the equipment loop after the stairs guardian call (Part 12 Exercise 1), so the guardian keeps its place next to the stairs, and before the `explorable_tiles` count (Part 11 Exercise 2).
+!!! note "If you did Part 11b Exercise 2 or Part 12a Exercise 1"
+    Your `generate_dungeon` has more lines between the stairs and the `return`. Put the equipment loop after the stairs guardian call (Part 12a Exercise 1), so the guardian keeps its place next to the stairs, and before the `explorable_tiles` count (Part 11b Exercise 2).
 
     The guardian exercise also turned the entity import into a multi-line block with `Actor`. Add `Item` to that block instead of using the one-line diff above.
 
-The floor 1 special case is deliberate level design. Your starting room spawns no monsters (it never has, since Part 5), so the dagger sits in a safe spot. There you can practice the whole sequence with no enemy nearby: walk over it, pick it up with `g`, open the inventory, and equip it. The game teaches its own mechanic before the first fight. On deeper floors the rule changes. The arrival room holds the up stairs, and gear there would be loot without exploration, so the piece goes to a random room. That random room can still be the arrival room; Exercise 3 of Part 13b closes that gap.
+The floor 1 special case is deliberate level design. Your starting room spawns no monsters (it never has, since Part 5), so the dagger sits in a safe spot. There you can practice the whole sequence with no enemy nearby: walk over it, pick it up with `g`, open the inventory, and equip it. The game teaches its own mechanic before the first fight. On deeper floors the rule changes. The arrival room holds the up stairs, and gear there would be loot without exploration, so the piece goes to a random room. That random room can still be the arrival room; Exercise 1 at the end of this part closes that gap.
 
 The `if free:` guard mirrors the stairs code above it: a room with no free tile is almost impossible, but the check makes sure generation never crashes on one. The price is that the piece is lost on that floor, so the guarantee of one piece per floor holds only with the room sizes and item limits of this tutorial.
 
 !!! tip "Run it now"
-    If you run the game now and start a new game, a light blue `/` lies in your starting room: the Dagger. Walk over it, press `g`, open the inventory with `i`, and press the Dagger's key to equip it: the letter next to it in the list, or `1` if you did Part 8 Exercise 3. Select it again to remove it, and equip it once more. Then go down the stairs and look for the Leather Armor (`[`), which waits on floor 2 or 3. Equipping and removing gear a few times is the quickest way to check the messages.
+    If you run the game now and start a new game, a light blue `/` lies in your starting room: the Dagger. Walk over it, press `g`, open the inventory with `i`, and press the Dagger's key to equip it: the letter next to it in the list, or `1` if you did Part 8b Exercise 3. Select it again to remove it, and equip it once more. Then go down the stairs and look for the Leather Armor (`[`), which waits on floor 2 or 3. Equipping and removing gear a few times is the quickest way to check the messages.
 
 ---
 
@@ -738,7 +738,7 @@ This is what a fight against one ogre looks like, with the player's starting str
 | Sword and Chain Mail, old ogre | 4 | 3.3 |
 | Sword and Chain Mail, new ogre | 5 | 5.8 |
 
-!!! note "If you did Part 12 Exercise 2"
+!!! note "If you did Part 12a Exercise 2"
     The ghoul exercise already changed the ogre's line to `[(7,  15), (9,  30)]`. Replace it with the same new line, and leave the ghoul as it is.
 
 !!! tip "Reaching the end should be hard"
@@ -822,3 +822,34 @@ game/
     ├── tile_types.py
     └── map_generator.py        ← modified
 ```
+
+---
+
+## Exercises
+
+The next parts assume you did these exercises. Try each one on your own first. If one is too hard for now, do not let it stop you: where a reference solution is given, read it and type it in, and when a later part builds on an exercise, it points out the code that comes from it.
+
+1. **Place guaranteed equipment away from the arrival room**:
+
+    On floors after the first, the guaranteed piece can currently land in `rooms[0]`, the room you arrive in, which also holds the up stairs, so the reward appears with no exploration. In the placement loop in `generate_dungeon` (`game/map/map_generator.py`), the deeper-floor branch is `rng.choice(rooms)`; restrict it to `rooms[1:]` so the arrival room is excluded.
+
+    Fall back safely when the dungeon has only one room (so `rooms[1:]` is empty): `rooms[1:] or rooms` gives you the candidate list in a single expression. Leave the floor-1 special case (`rooms[0]`) untouched, since placing the dagger in the safe starting room is deliberate.
+
+    ??? note "Reference implementation"
+        One line changes in the placement loop at the end of `generate_dungeon`:
+
+        ```diff
+             for item_template in equipment:
+        -        room = rooms[0] if current_floor == 1 else rng.choice(rooms)
+        +        # Part-13a. Exercise 1: Place guaranteed equipment away from the arrival room
+        +        room = rooms[0] if current_floor == 1 else rng.choice(rooms[1:] or rooms)
+                 free = free_positions(room, dungeon)
+        ```
+
+        `rooms[1:] or rooms` works because an empty list is false: when `rooms[1:]` is empty, `or` returns `rooms` instead.
+
+2. **Challenge: equipment for monsters**:
+
+    Every actor already carries an `Equipment` component, so the machinery for armed monsters is mostly in place. Give one monster template (say the orc) an equipped weapon in `factories.py` (`equipment = Equipment(weapon=...)`). Python runs `factories.py` from top to bottom, so the weapon template must be defined above the orc, or the name does not exist yet. Because `Fighter.attack` reads `entity.equipment`, that orc immediately hits harder, with no other change. Each monster is deep-copied from its template on spawn (Part 5), so every orc gets its own weapon instance.
+
+    Then make the kill rewarding: in the death logic in `Fighter` (the `die` handler that turns an actor into a corpse), check whether the dying actor has anything in a slot and, if so, drop it onto the corpse's tile (set the item's `x`/`y` and add it to the map's entities) so the player can pick it up and equip it. That turns equipment from a player-only system into a general actor feature.

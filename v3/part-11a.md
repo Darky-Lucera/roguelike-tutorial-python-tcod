@@ -236,7 +236,7 @@ class Stairs(Entity):
         self.direction = direction
 ```
 
-`stays_visible=True` keeps the stairs drawn once the player has discovered their tile, even outside the FOV, so they are easy to find again. If you wrote the mapping scroll (Part 9 Exercise 1), it now shows the stairs too.
+`stays_visible=True` keeps the stairs drawn once the player has discovered their tile, even outside the FOV, so they are easy to find again. If you wrote the mapping scroll (Part 9b Exercise 1), it now shows the stairs too.
 
 Add to `game/data/sprites.py`:
 
