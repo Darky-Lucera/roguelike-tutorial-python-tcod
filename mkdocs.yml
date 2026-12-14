@@ -89,30 +89,33 @@ nav:
   - "Part 2: Entities, the Map, and the Engine": part-2.md
   - "Part 3: Generating a Dungeon": part-3.md
   - "Part 4: Field of View": part-4.md
-  - "Part 5a: Monsters": part-5a.md
-  - "Part 5b: Enemies That Hunt": part-5b.md
-  - "Part 6: Combat": part-6.md
-  - "Part 7: The User Interface": part-7.md
-  - "Part 8a: The Item System": part-8a.md
-  - "Part 8b: Inventory": part-8b.md
-  - "Part 9a: Targeting": part-9a.md
-  - "Part 9b: Area of Effect": part-9b.md
-  - "Part 10a: The Main Menu": part-10a.md
-  - "Part 10b: Save and Load": part-10b.md
-  - "Part 10c: Controls": part-10c.md
-  - "Part 10d: Custom Keys": part-10d.md
-  - "Part 11a: Dungeon Levels": part-11a.md
-  - "Part 11b: Experience": part-11b.md
-  - "Part 12a: Procedural Difficulty": part-12a.md
-  - "Part 12b: An Ending": part-12b.md
-  - "Part 12c: The Run Summary": part-12c.md
-  - "Part 12d: A Camera for Bigger Maps": part-12d.md
-  - "Part 12e: A Window of Any Size": part-12e.md
-  - "Part 13a: Weapons and Armor": part-13a.md
-  - "Part 13b: The Inventory Screen": part-13b.md
-  - "Part 13c: Animations": part-13c.md
-  - "Part 13d: Hits You Can See": part-13d.md
-  - "Part 13e: Ranged Combat": part-13e.md
+  - "Part 5: Monsters": part-5.md
+  - "Part 6: Enemies That Hunt": part-6.md
+  - "Part 7: Combat": part-7.md
+  - "Part 8: The User Interface": part-8.md
+  - "Part 9: The Item System": part-9.md
+  - "Part 10: Inventory": part-10.md
+  - "Part 11: Targeting": part-11.md
+  - "Part 12: Area of Effect": part-12.md
+  - "Part 13: The Main Menu": part-13.md
+  - "Part 14: Save and Load": part-14.md
+  - "Part 15: Controls": part-15.md
+  - "Part 16: Dungeon Levels": part-16.md
+  - "Part 17: Experience": part-17.md
+  - "Part 18: Procedural Difficulty": part-18.md
+  - "Part 19: An Ending": part-19.md
+  - "Part 20: The Run Summary": part-20.md
+  - "Part 21: A Camera for Bigger Maps": part-21.md
+  - "Part 22: A Window of Any Size": part-22.md
+  - "Part 23: Weapons and Armor": part-23.md
+  - "Part 24: The Inventory Screen": part-24.md
+  - "Part 25: Animations": part-25.md
+  - "Part 26: Hits You Can See": part-26.md
+  - "Part 27: Ranged Combat": part-27.md
+  - "Part 28: Big Monsters (not written yet)": part-28.md
+  - "Part 29: A Telegraphed Attack (not written yet)": part-29.md
+  - "Part 30: Custom Keys": part-30.md
+  - "Part 31: Packaging (not written yet)": part-31.md
   - Appendices:
     - "Appendix 1: Damage Formulas": append-1.md
     - "Appendix 2: Combat Effects": append-2.md
