@@ -624,7 +624,7 @@ Then add this method at the end of `MainGameState`:
 
 ## Complete file listing for Part 10c
 
-Most of the work in this part is in `game/data/keys.py`. Open the box below to compare your file with the complete version (the item keys at the end come from Part 8b Exercise 4 and Part 9; skip them if you did not do those exercises).
+Most of the work in this part is in `game/data/keys.py`. Open the box below to compare your file with the complete version (the item keys at the end come from Part 8b Exercise 4 and Parts 9a and 9b; skip them if you did not do those exercises).
 
 ??? example "Complete game/data/keys.py"
 

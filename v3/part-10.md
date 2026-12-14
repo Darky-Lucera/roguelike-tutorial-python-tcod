@@ -345,7 +345,7 @@ Remove the vi keys block from `MOVE_KEYS` in `game/data/keys.py`:
 ```
 
 !!! info "Numpad vs. regular number keys"
-    `tcod.event.KeySym.KP_1`–`KP_9` are different key codes from `tcod.event.KeySym.N1`–`N9`. Numpad keys still work for movement. Regular number keys (`1`–`9`, `0`) remain free for future use, such as equipment slots in Part 13.
+    `tcod.event.KeySym.KP_1`–`KP_9` are different key codes from `tcod.event.KeySym.N1`–`N9`. Numpad keys still work for movement. Regular number keys (`1`–`9`, `0`) remain free for future use, such as equipment slots in Part 13b.
 
 !!! warning "No numpad, no default diagonals"
     Some laptop keyboards have no numpad. On those keyboards, removing the vi keys leaves no diagonal movement: the arrow keys only cover the four cardinal directions. This tutorial does not add a replacement binding for that case. Part 10d lets every player choose their own keys from a file; until then, add your own keys to `MOVE_KEYS` in `game/data/keys.py` if you need diagonals without a numpad.
@@ -354,7 +354,7 @@ Remove the vi keys block from `MOVE_KEYS` in `game/data/keys.py`:
 
 ## Update `MainGameState`
 
-The three new actions get named bindings in `game/data/keys.py` first, like every key since Part 5. Add them at the end of the file:
+The three new actions get named bindings in `game/data/keys.py` first, like every key since Part 5a. Add them at the end of the file:
 
 ```python
 KEY_PICKUP      = tcod.event.KeySym.G
@@ -699,7 +699,7 @@ class InventoryDropState(InventoryState):
 !!! info "Pattern: Template Method"
     `InventoryState` defines the complete algorithm (render the overlay, map keys to items, call `on_item_selected`) but leaves the final step as an abstract hook that each concrete subclass fills in. `InventoryUseState` uses the item; `InventoryDropState` drops it. The skeleton of the algorithm lives in the base class; the variation lives in the subclasses.
 
-    The same structure appears with `on_index_selected` in `SelectIndexState` (Part 9).
+    The same structure appears with `on_index_selected` in `SelectIndexState` (Part 9a).
 
     → [Refactoring Guru: Template Method](https://refactoring.guru/design-patterns/template-method) ([Python example](https://refactoring.guru/design-patterns/template-method/python/example))
 
@@ -755,7 +755,7 @@ The items from Part 8a are now part of play. Key additions:
 
 ![classes](images/classes/part10_local_classes.png)
 
-**Full Class Diagram** (all of Part 8):
+**Full Class Diagram** (Parts 8a and 8b):
 
 ![classes](images/classes/part10_classes.png)
 
@@ -856,7 +856,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
 
         `InventoryState.event_keydown()`: replace the index computation with a loop checking `stack[0].key is not None and stack[0].key == key`. After it (and the escape check), add a fallback for stray letters: if `ord("a") <= int(key) <= ord("z")`, log `"Invalid entry."` in `colors.INVALID` and return `None`.
 
-        `MainGameState.event_keydown()`: add a fallback at the end that scans the inventory for an item whose `key` matches `event.sym` and calls `item.consumable.get_action()`. Same effect as opening the inventory and selecting it; if it needs targeting (Part 9), the targeting UI opens just the same.
+        `MainGameState.event_keydown()`: add a fallback at the end that scans the inventory for an item whose `key` matches `event.sym` and calls `item.consumable.get_action()`. Same effect as opening the inventory and selecting it; if it needs targeting (Part 9a), the targeting UI opens just the same.
 
         `PickupAction`: after the `"You picked up the ..."` message, if `item.key is not None`, log a second line: `MessageLog.add_message(f"Press {chr(item.key).upper()} to use it.")`. Exercise 4 turns the key into a proper badge.
 
@@ -864,7 +864,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
 
 4. **Item hotkey constants and `key_label`**:
 
-    Exercise 3 wired the item hotkeys as raw `tcod.event.KeySym` values in `game/entities/factories.py`; they are the only bindings left outside `game/data/keys.py`. Bring them home as named constants (`HEALTH_POTION`, `BACKPACK_SCROLL`), and add a small `key_label` helper that formats a key as a badge like `[ H ]` or `[ Esc ]` (the pickup hint from Exercise 3 renders through it, and the Part 10 main menu will use it too).
+    Exercise 3 wired the item hotkeys as raw `tcod.event.KeySym` values in `game/entities/factories.py`; they are the only bindings left outside `game/data/keys.py`. Bring them home as named constants (`HEALTH_POTION`, `BACKPACK_SCROLL`), and add a small `key_label` helper that formats a key as a badge like `[ H ]` or `[ Esc ]` (the pickup hint from Exercise 3 renders through it, and the Part 10a main menu will use it too).
 
     !!! tip "How `key_label` picks a name"
         Three rules, in order: an entry in `_SPECIAL_KEY_NAMES` wins first (`ESCAPE` becomes `Esc`); otherwise, a printable ASCII code (32 to 126) becomes `chr(v).upper()`, so the period key reads `.` instead of the verbose `"PERIOD"`; everything else falls back to `sym.name` (`"F1"`, `"KP_8"`, `"UP"`).

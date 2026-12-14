@@ -189,7 +189,7 @@ If you did not complete Part 2's Exercise 3, ignore the `water` tile definition;
 Right now, entities are stored in `Engine`. But entities live *in* the dungeon; it makes more sense for the map to own them. Moving them to `GameMap` also makes the rendering code simpler: the map knows both the tile grid and what is on it.
 
 !!! info "Design decision: entities belong to the map"
-    Storing entities in `Engine` worked while we had one player and no enemies. Once we add dozens of enemies per floor, pathfinding and collision queries become much easier if the map already knows where everything is. We make this change now, before Part 5 places enemies.
+    Storing entities in `Engine` worked while we had one player and no enemies. Once we add dozens of enemies per floor, pathfinding and collision queries become much easier if the map already knows where everything is. We make this change now, before Part 5a places enemies.
 
 Update `game/map/game_map.py`:
 
@@ -329,7 +329,7 @@ Key points:
 - `explored |= visible` is an element-wise OR: a tile becomes explored the first time it is visible, and it stays explored after that
 
 !!! note "If you kept the Part 1 turn counter"
-    This listing replaces the whole `engine.py`, so copy your three `# Part-1. Exercise 3` lines into it: `self.turn_count    = 0` at the end of `__init__`, `self.turn_count += 1` after the `if action is None:` block in `handle_events`, and the `console.print(x=0, y=44, text=f"Turns: {self.turn_count}")` in `render()`, before `context.present(console)`. Part 10 will build on this counter.
+    This listing replaces the whole `engine.py`, so copy your three `# Part-1. Exercise 3` lines into it: `self.turn_count    = 0` at the end of `__init__`, `self.turn_count += 1` after the `if action is None:` block in `handle_events`, and the `console.print(x=0, y=44, text=f"Turns: {self.turn_count}")` in `render()`, before `context.present(console)`. Part 10a will build on this counter.
 
 !!! note "What does `[:]` mean?"
     `visible[:] = ...` updates the contents of the existing array in-place. Without `[:]`, the assignment would replace the array with a new one, and any other code holding a reference to the original would still see the old data.

@@ -23,7 +23,7 @@ This section is for reading; there is nothing to type yet. If you want to start 
 
 So far, every keypress either moves the player or triggers an action. Spells that require targeting need a different mode: the player moves a cursor around the map and confirms a target, or presses Escape to cancel.
 
-This is a job for the game states from Part 8. When the player uses a targeting scroll, we switch to a new game state. That state:
+This is a job for the game states from Part 8b. When the player uses a targeting scroll, we switch to a new game state. That state:
 
 1. Intercepts all keyboard and mouse input
 2. Draws the cursor (and, for an area spell, the area that will be hit) on every frame
@@ -75,7 +75,7 @@ def distance(self, x: int, y: int) -> float:
 ## ActionModalState: a marker for auto-closing states
 
 Some states (inventory screens, targeting cursors, ...) should return the player
-to normal gameplay automatically after a successful action. In Part 8,
+to normal gameplay automatically after a successful action. In Part 8b,
 `handle_events` identified these states by listing them explicitly:
 
 ```python
@@ -93,7 +93,7 @@ class ActionModalState(GameState):
 
 Any state that inherits from `ActionModalState` closes automatically after a successful action.
 
-Update `InventoryState` from Part 8 to inherit from it:
+Update `InventoryState` from Part 8b to inherit from it:
 
 ```diff
 -class InventoryState(GameState):
@@ -111,7 +111,7 @@ And update the isinstance check in `GameState.handle_events`:
 Adding a new modal state in the future requires no changes to `handle_events`.
 
 !!! tip "Run it now"
-    If you run the game now, it should play exactly as at the end of Part 8: this was a refactor, so nothing visible changes. Once an enemy has hurt you, open the inventory with `i`, drink a potion, and check that the overlay still closes by itself. Do it again with `d` to drop an item. Running the game after a refactor like this one is a good habit: if something broke, you know it was this small change.
+    If you run the game now, it should play exactly as at the end of Part 8b: this was a refactor, so nothing visible changes. Once an enemy has hurt you, open the inventory with `i`, drink a potion, and check that the overlay still closes by itself. Do it again with `d` to drop an item. Running the game after a refactor like this one is a good habit: if something broke, you know it was this small change.
 
 ---
 
@@ -130,7 +130,7 @@ Before writing the class, add the cursor navigation constants to `game/data/keys
 +CURSOR_FASTER   = tcod.event.Modifier.LCTRL  | tcod.event.Modifier.RCTRL   # x10
 ```
 
-`KEY_EXIT` already exists from Part 8 and closes any modal overlay (menus, cursors, dialogs), so the cursor reuses it. We only add `KEY_SELECT`, `CURSOR_FAST`, and `CURSOR_FASTER`.
+`KEY_EXIT` already exists from Part 8b and closes any modal overlay (menus, cursors, dialogs), so the cursor reuses it. We only add `KEY_SELECT`, `CURSOR_FAST`, and `CURSOR_FASTER`.
 
 Now add to `game/game_states.py`:
 
@@ -284,7 +284,7 @@ The targeting actions build an `ItemAction` that also carries the chosen tile, s
 +        self.target_pos = target_pos
 ```
 
-`perform` is unchanged from Part 8: it still asserts `isinstance(entity, Actor)` before calling `activate`. Items that need no target, such as the health potion, simply leave `target_pos` as `None`.
+`perform` is unchanged from Part 8a: it still asserts `isinstance(entity, Actor)` before calling `activate`. Items that need no target, such as the health potion, simply leave `target_pos` as `None`.
 
 Then add the targeting actions after `DropItem`:
 
@@ -561,7 +561,7 @@ lightning_scroll = Item(
 
 Each scroll pairs a sprite and color constant with its consumable. The parameters set the default difficulty values: confusion lasts 10 turns, lightning deals 30 damage.
 
-`item_chances` already exists from Part 8 with `health_potion`, `chest`, and `backpack_scroll`. Extend it with the two new scroll types:
+`item_chances` already exists from Part 8a with `health_potion`, `chest`, and `backpack_scroll`. Extend it with the two new scroll types:
 
 ```diff
  item_chances = [

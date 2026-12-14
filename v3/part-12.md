@@ -329,7 +329,7 @@ Now add two straight-line checks. They share the same shape, but answer differen
 
 The fireball AoE uses `has_line_of_sight`, so the blast follows the same rule as vision: opaque tiles stop it, transparent tiles do not.
 
-`has_line_of_movement` has the same shape but answers a different question: can something travel along this straight line, or does a non-walkable tile block it? Part 9 never calls it. We write it now, next to its twin, because it is what a straight-line movement effect needs, such as a charge or dash spell that must stop at the first wall.
+`has_line_of_movement` has the same shape but answers a different question: can something travel along this straight line, or does a non-walkable tile block it? This part never calls it. We write it now, next to its twin, because it is what a straight-line movement effect needs, such as a charge or dash spell that must stop at the first wall.
 
 Both use `tcod.los`, and the AoE helpers below use `math`, so update the imports at the top of `game/map/game_map.py`:
 
@@ -559,7 +559,7 @@ def on_render(self, console: tcod.console.Console) -> None:
                 console.bg[grid_x, grid_y] = self.color.scale(alpha)
 ```
 
-The bounds `min_x/max_x/min_y/max_y` are precomputed to avoid iterating the entire map on every render frame. `Color.scale(factor)` multiplies each RGB channel by `factor` and rounds to the nearest integer; it is the method we added to `Color` back in Part 5. At `factor = 1.0` the color is unchanged; at `factor = 0.5` it is half as bright.
+The bounds `min_x/max_x/min_y/max_y` are precomputed to avoid iterating the entire map on every render frame. `Color.scale(factor)` multiplies each RGB channel by `factor` and rounds to the nearest integer; it is the method we added to `Color` back in Part 5a. At `factor = 1.0` the color is unchanged; at `factor = 0.5` it is half as bright.
 
 ![Fireball smooth](images/fireball_3.png)
 
@@ -681,7 +681,7 @@ game/
 
 The next parts assume you did these exercises. Try each one on your own first. If one is too hard for now, do not let it stop you: where a reference solution is given, read it and type it in, and when a later part builds on an exercise, it points out the code that comes from it.
 
-Each exercise adds a new scroll. Register it the same way Parts 9a and 9b registered the spell scrolls: a sprite, a color, a template in `factories.py`, and an entry in `item_chances`. If you did Part 8b Exercises 3 and 4, give it a hotkey too. Name the templates `mapping_scroll`, `drain_scroll`, and `teleport_scroll`: Part 12 refers to them by those names when it rebuilds the item table.
+Each exercise adds a new scroll. Register it the same way Parts 9a and 9b registered the spell scrolls: a sprite, a color, a template in `factories.py`, and an entry in `item_chances`. If you did Part 8b Exercises 3 and 4, give it a hotkey too. Name the templates `mapping_scroll`, `drain_scroll`, and `teleport_scroll`: Part 12a refers to them by those names when it rebuilds the item table.
 
 ??? note "Reference: registering the three scrolls"
     The listings register all three scrolls at once. Register each one after you write its class, so `factories.py` never imports a class that does not exist yet. Without Part 8b Exercise 3, leave out the `key` lines. With Exercise 3 but not Exercise 4, write the raw key instead of the constant, for example `key = tcod.event.KeySym.M`.

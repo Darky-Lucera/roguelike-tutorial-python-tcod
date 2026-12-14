@@ -287,7 +287,7 @@ The keys must be loaded once, before the first screen appears. `main.py` already
 
 ## Complete file listing for Part 10d
 
-`game/data/keys.py` is the only file with real work in this part. Open the box below to compare your file with the complete version (the lines marked with an exercise, and the item and equipment keys of Parts 8, 9, 13a and 13e, come from exercises; skip the ones you did not do).
+`game/data/keys.py` is the only file with real work in this part. Open the box below to compare your file with the complete version (the lines marked with an exercise, and the item and equipment keys of Parts 8b, 9a, 9b, 13a and 13e, come from exercises; skip the ones you did not do).
 
 ??? example "Complete game/data/keys.py"
 
@@ -462,7 +462,7 @@ The keys must be loaded once, before the first screen appears. `main.py` already
     DRAIN_SCROLL     = tcod.event.KeySym.R  # Part-9b. Exercise 2: Drain scroll
     TELEPORT_SCROLL  = tcod.event.KeySym.T  # Part-9b. Exercise 3: Teleport scroll
 
-    # Part-13: equipment keys are numbers; weapons 1-5, armor 6-0.
+    # Part-13a: equipment keys are numbers; weapons 1-5, armor 6-0.
     DAGGER        = tcod.event.KeySym.N1
     SWORD         = tcod.event.KeySym.N2
     BOW           = tcod.event.KeySym.N3

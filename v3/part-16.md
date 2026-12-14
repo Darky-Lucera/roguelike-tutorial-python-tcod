@@ -1,8 +1,8 @@
 # Part 11a: Dungeon Levels
 
-**Part 11** gives the dungeon depth and the player a way to grow stronger. The two systems are almost independent, so the chapter comes in two parts.
+This part and the next give the dungeon depth and the player a way to grow stronger. The two systems are almost independent, so each one gets its own part.
 
-**Part 11a** adds more floors: stairs down to new floors and back up to the ones already visited.
+This part adds more floors: stairs down to new floors and back up to the ones already visited.
 
 **Part 11b** adds experience: enemies give XP when they die, and the player levels up and chooses a bonus.
 
@@ -181,12 +181,12 @@ Update `game/setup_game.py` to replace the direct `generate_dungeon` call with `
 The engine is now created first, because `GameWorld` needs it, and `GameWorld` gets the player from the engine instead of a `player` argument. If you skipped Part 4 Exercise 4, create the engine with `Engine(player=player)`.
 
 !!! warning "Save file compatibility"
-    Adding `game_world` to `Engine` changes the structure of the pickled objects. A save file from Part 10 still loads, but the saved engine has no `game_world`, so the game crashes as soon as it needs one: when you take the stairs and, once the HUD shows the floor number at the end of this part, as soon as it draws the screen.
+    Adding `game_world` to `Engine` changes the structure of the pickled objects. A save file from Part 10b still loads, but the saved engine has no `game_world`, so the game crashes as soon as it needs one: when you take the stairs and, once the HUD shows the floor number at the end of this part, as soon as it draws the screen.
 
     Delete `savegames/savegame.sav` before testing this part.
 
 !!! tip "Run it now"
-    If you run the game now with `uv run main.py` (or `python main.py`), you can check that nothing broke: start a new game and it plays exactly as in Part 10. The map now comes from `GameWorld`, but there is only one floor and nothing on screen has changed.
+    If you run the game now with `uv run main.py` (or `python main.py`), you can check that nothing broke: start a new game and it plays exactly as in Part 10c. The map now comes from `GameWorld`, but there is only one floor and nothing on screen has changed.
 
     Running the game after a refactor like this one is a good habit: if something broke, you know it was one of the last few changes.
 

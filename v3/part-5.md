@@ -1,8 +1,8 @@
 # Part 5a: Monsters
 
-**Part 5** fills the dungeon with enemies. It comes in two parts: first the monsters appear, then they come to life.
+This part and the next fill the dungeon with enemies: first the monsters appear, then they come to life.
 
-**Part 5a** puts orcs and trolls in the dungeon rooms. They block your way, and you can bump into them, but they do not move yet.
+This part puts orcs and trolls in the dungeon rooms. They block your way, and you can bump into them, but they do not move yet.
 
 **Part 5b** gives them a turn after each of yours: they hunt you down, walking around walls to reach you.
 
@@ -40,7 +40,7 @@ This idea has a name: the **Prototype** pattern. Each template is a fully config
 
 → [Refactoring Guru: Prototype](https://refactoring.guru/design-patterns/prototype) ([Python example](https://refactoring.guru/design-patterns/prototype/python/example))
 
-Templates have a known cost. They are module-level objects, created when the module is imported. In bigger projects, that timing often causes import-order problems and surprises when saving objects to a file (serialization). We accept that cost here. In Part 13 we meet one of those surprises and design around it.
+Templates have a known cost. They are module-level objects, created when the module is imported. In bigger projects, that timing often causes import-order problems and surprises when saving objects to a file (serialization). We accept that cost here. In Part 13a we meet one of those surprises and design around it.
 
 ---
 
@@ -144,9 +144,9 @@ WATER_FG_IN_FOV     = Color(180, 255, 255)
 WATER_BG_IN_FOV     = Color( 20,  90, 220)
 ```
 
-`Color` is a `NamedTuple` with three integer fields (`r`, `g`, `b`). Because `NamedTuple` subclasses `tuple`, `tcod` accepts any `Color` value wherever it expects a plain `(r, g, b)` tuple. We also give `Color` two helpers of its own: the method `color.scale(factor)` returns a dimmed copy (Part 9 uses it for the fireball highlight), and the property `color.grey` returns a greyscale copy. Any module can use `Color(r, g, b)` as a constructor and import the type with `from game.data.colors import Color`.
+`Color` is a `NamedTuple` with three integer fields (`r`, `g`, `b`). Because `NamedTuple` subclasses `tuple`, `tcod` accepts any `Color` value wherever it expects a plain `(r, g, b)` tuple. We also give `Color` two helpers of its own: the method `color.scale(factor)` returns a dimmed copy (Part 9b uses it for the fireball highlight), and the property `color.grey` returns a greyscale copy. Any module can use `Color(r, g, b)` as a constructor and import the type with `from game.data.colors import Color`.
 
-We will extend both files as the game grows: more sprites in Parts 8 (items), 9 (scrolls), 11 (stairs), 13 (equipment); more colors in Parts 6 (corpse), 7 (UI and combat messages), 8-13 (each new feature). A third module joins the package later in this same part: `keys.py`, for key bindings.
+We will extend both files as the game grows: more sprites in Parts 8a (items), 9a (scrolls), 11a (stairs) and 13a (equipment); more colors in Parts 6 (corpse), 7 (UI and combat messages), and each part after them. A third module joins the package later in this same part: `keys.py`, for key bindings.
 
 Now update `game/map/tile_types.py` to use those constants instead of inline visual values:
 
@@ -585,7 +585,7 @@ Then replace the whole `event_keydown` method with:
         return None
 ```
 
-One honest note about the vi keys: they are temporary. Part 8 starts using letter keys for items and actions, several of those letters collide with the vi block, and that chapter removes it (with the full reasoning there). Arrow keys and the numpad work unchanged for the rest of the tutorial.
+One honest note about the vi keys: they are temporary. Part 8b starts using letter keys for items and actions, several of those letters collide with the vi block, and that chapter removes it (with the full reasoning there). Arrow keys and the numpad work unchanged for the rest of the tutorial.
 
 !!! tip "Run it now"
     If you run the game now, you can try the new movement keys: the numpad and the vi keys move you diagonally, and the wait keys are accepted too (waiting will start to matter once enemies take their turns, in Part 5b). Checking each change while it is still small is much easier than debugging all of them together at the end.
@@ -673,7 +673,7 @@ Update `generate_dungeon` to call `place_entities` and accept the new parameter:
 ```
 
 !!! note "If you did the Part 3 exercises"
-    The tunnel line above is the main-path version (connect to the previous room with `tunnel_between(rng, rooms[-1].center, new_room.center)`). If you connected to the nearest room (Exercise 2) or used `roughly_center` as the tunnel endpoints (Exercise 3, converted to take `rng` in Part 4), keep your own version of those lines. The only additions Part 5 needs are the `max_monsters_per_room` parameter and the `place_entities(rng, new_room, dungeon, max_monsters_per_room)` call inside the `else` branch:
+    The tunnel line above is the main-path version (connect to the previous room with `tunnel_between(rng, rooms[-1].center, new_room.center)`). If you connected to the nearest room (Exercise 2) or used `roughly_center` as the tunnel endpoints (Exercise 3, converted to take `rng` in Part 4), keep your own version of those lines. The only additions this part needs are the `max_monsters_per_room` parameter and the `place_entities(rng, new_room, dungeon, max_monsters_per_room)` call inside the `else` branch:
 
     ```diff
              else:
@@ -847,4 +847,4 @@ The next parts assume you did these exercises. Try each one on your own first. I
 
 3. **Passive blocking entities**:
 
-    Add a `chest` entity that blocks movement (`blocks_movement=True`) but is not a monster, and place one during generation with `chest.spawn(...)` on a free floor tile (the center of a room works). Verify that `BumpAction` prints an attack message when you walk into it (because it is blocking). In Part 8, items like chests will have a different interaction.
+    Add a `chest` entity that blocks movement (`blocks_movement=True`) but is not a monster, and place one during generation with `chest.spawn(...)` on a free floor tile (the center of a room works). Verify that `BumpAction` prints an attack message when you walk into it (because it is blocking). In Part 8a, items like chests will have a different interaction.

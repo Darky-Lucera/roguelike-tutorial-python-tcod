@@ -40,7 +40,7 @@ Static state
   └── MessageLog.messages
 ```
 
-The challenge: `Fighter.entity` points back to the `Actor` that owns it, `HostileEnemy.entity` points to the orc, and in Part 9 `ConfusedEnemy.previous_ai` holds another AI. These references form cycles: follow them and you come back to where you started. The message log is a separate static list, so we save it next to the engine.
+The challenge: `Fighter.entity` points back to the `Actor` that owns it, `HostileEnemy.entity` points to the orc, and in Part 9a `ConfusedEnemy.previous_ai` holds another AI. These references form cycles: follow them and you come back to where you started. The message log is a separate static list, so we save it next to the engine.
 
 ### JSON or pickle
 
@@ -733,7 +733,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
 
 1. **Break and fix an old save file**:
 
-    Saves are pickled, so they break when `Fighter`'s shape changes underneath them. This exercise reproduces that on purpose and shows the two tools that fix it: `__getattr__` for a **new** field, `__setstate__` for a **renamed** one. Each part starts from the normal Part 10 code, and the order matters: first create the save, then change the code, so you reproduce the real problem of a player carrying a save across versions.
+    Saves are pickled, so they break when `Fighter`'s shape changes underneath them. This exercise reproduces that on purpose and shows the two tools that fix it: `__getattr__` for a **new** field, `__setstate__` for a **renamed** one. Each part starts from the normal Part 10b code, and the order matters: first create the save, then change the code, so you reproduce the real problem of a player carrying a save across versions.
 
     **Part A: a new field (`__getattr__`)**
 
@@ -778,7 +778,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
 
     **Part B: a renamed field (`__setstate__`)**
 
-    Return to the normal Part 10 code, delete the Part A save, and save again. This save contains `Fighter._hp`. Now pretend the next version renames the stored field: rename `_hp` to `_health` throughout `game/entities/components/fighter.py` (the `__init__` assignment, the `hp` getter and setter, and `heal()`). The public `hp` property keeps its name; only the stored attribute changes.
+    Return to the normal Part 10b code, delete the Part A save, and save again. This save contains `Fighter._hp`. Now pretend the next version renames the stored field: rename `_hp` to `_health` throughout `game/entities/components/fighter.py` (the `__init__` assignment, the `hp` getter and setter, and `heal()`). The public `hp` property keeps its name; only the stored attribute changes.
 
     Load the old save: the same kind of crash, `AttributeError: 'Fighter' object has no attribute '_health'`. `__getattr__` could hide it, but a rename is better fixed once, at load time. Try it before you peek.
 
@@ -797,5 +797,5 @@ The next parts assume you did these exercises. Try each one on your own first. I
 
     ---
 
-    !!! warning "Delete your save before starting Part 11"
+    !!! warning "Delete your save before starting Part 11a"
         This exercise intentionally creates incompatible save files. Delete `savegames/savegame.sav` before continuing. Part 11a adds a `game_world` to the engine and Part 11b a `Level` component to every actor; a save written now has neither, so any leftover save will fail after you load it.

@@ -174,7 +174,7 @@ The attributes describe the life of the animation:
 
 `on_finish` has the type `Callable[[], None]`: a function that takes no arguments and returns nothing. It is the same idea as the targeting callbacks of Part 9a, which receive a position and return an action. Here the callback receives nothing, because it already knows its target when it is created.
 
-`is_visible()` and `render()` are for the subclasses, like `Consumable.activate()` since Part 8. Each subclass knows which tiles it covers, so it decides whether the player can see it, and how to draw it.
+`is_visible()` and `render()` are for the subclasses, like `Consumable.activate()` since Part 8a. Each subclass knows which tiles it covers, so it decides whether the player can see it, and how to draw it.
 
 ---
 

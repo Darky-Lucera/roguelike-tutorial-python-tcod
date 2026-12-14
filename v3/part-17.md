@@ -91,7 +91,7 @@ keeping `attack` and `defense` as properties. Level-ups can then modify the stor
 directly, while the existing combat code continues to use the same public attributes.
 
 !!! info "base_strength and base_defense"
-    The new names also make room for equipment bonuses in Part 13. Both values are
+    The new names also make room for equipment bonuses in Part 13a. Both values are
     stored as `float` so equipment can apply multipliers (for example,
     `base_defense *= 1.1`) without losing precision. Keeping `attack` and `defense` as
     properties means later changes will not require edits at every combat call site.
@@ -544,7 +544,7 @@ Last, draw one row per option. Every row uses the same four columns, at fixed of
             )
 ```
 
-The dimming and the drop shadow come straight from Part 7: `// 2` halves every color channel of the frame already rendered, and `_draw_panel` draws the shadow, fill, and frame in one call. The key badges (`[ a ]`, dark text over the accent color) match the style of the inventory rows from Part 8, so every selectable option in the game now looks the same.
+The dimming and the drop shadow come straight from Part 7: `// 2` halves every color channel of the frame already rendered, and `_draw_panel` draws the shadow, fill, and frame in one call. The key badges (`[ a ]`, dark text over the accent color) match the style of the inventory rows from Part 8b, so every selectable option in the game now looks the same.
 
 ### event_keydown
 

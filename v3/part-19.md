@@ -49,7 +49,7 @@ Our ending mixes the first two. Grakh guards the last floor; when he dies, he dr
 ## The last floor
 
 !!! info "Where you stand"
-    This part starts from the end of Part 12. Some listings show lines from earlier exercises (marked with comments like `# Part-9b. Exercise 1`). If you skipped an exercise, skip its lines too; each one is pointed out where it appears.
+    This part starts from the end of Part 12a. Some listings show lines from earlier exercises (marked with comments like `# Part-9b. Exercise 1`). If you skipped an exercise, skip its lines too; each one is pointed out where it appears.
 
 The dungeon needs a bottom. Add the number of floors and the size of the boss room to `game/data/config.py`, after the map generation settings:
 
@@ -65,7 +65,7 @@ The dungeon needs a bottom. Add the number of floors and the size of the boss ro
  # Limits by floor: (floor_minimum, value), sorted by floor
 ```
 
-Nine normal floors and the boss floor are enough for a full run that does not take an evening. If you want a longer game later, this is the only number to change, together with the spawn tables of Part 12 (they say what appears on each floor).
+Nine normal floors and the boss floor are enough for a full run that does not take an evening. If you want a longer game later, this is the only number to change, together with the spawn tables of Part 12a (they say what appears on each floor).
 
 ---
 
@@ -106,7 +106,7 @@ grakh = Actor(
 
 If you skipped Part 8b Exercise 2, write `Inventory(capacity=0)` as in your other monsters.
 
-Grakh has no entry in `monster_chances`, so the random spawns of Part 12 never pick him. He appears in one place only, placed by hand.
+Grakh has no entry in `monster_chances`, so the random spawns of Part 12a never pick him. He appears in one place only, placed by hand.
 
 !!! info "How strong is Grakh?"
     The player's level on floor 10 depends on how much they fought and explored; the table shows a few likely cases. It counts melee hits only, using the damage formula from Part 6 and the average effect of critical hits:
@@ -121,7 +121,7 @@ Grakh has no entry in `monster_chances`, so the random spawns of Part 12 never p
     In every row, Grakh needs fewer hits than the player does. A player who only uses melee loses. The way to win is the one the Background talks about: keep a few lightning, fireball or confusion scrolls for this fight.
 
 !!! question "Isn't this the boring kind of enemy?"
-    Yes. Part 12 ended by warning about enemies that are only bigger numbers, and Grakh is exactly that: an orc with more of everything. For now that is fine, because this part is about the ending, not about the boss. Later parts make him bigger than one tile and give him an attack the player can see coming.
+    Yes. Part 12a ended by warning about enemies that are only bigger numbers, and Grakh is exactly that: an orc with more of everything. For now that is fine, because this part is about the ending, not about the boss. Later parts make him bigger than one tile and give him an attack the player can see coming.
 
 ---
 
@@ -552,7 +552,7 @@ Last, `GameState.handle_events()` checks the flag right after the death check:
 Death comes first: if the player picks up the Durum and dies in the same turn, the run is lost. On floor 10 that cannot happen, because Grakh is already dead, but the order makes the rule clear in the code.
 
 !!! warning "Old save files break"
-    This part adds attributes: `won` on the engine, `drops` on actors and `on_pickup` on items. A save from Part 12 loads, but the saved objects do not have them, and the game crashes with an `AttributeError` on the first turn.
+    This part adds attributes: `won` on the engine, `drops` on actors and `on_pickup` on items. A save from Part 12a loads, but the saved objects do not have them, and the game crashes with an `AttributeError` on the first turn.
 
     Delete `savegames/savegame.sav` before testing, as in Part 11b.
 
@@ -575,7 +575,7 @@ Run the game with `uv run main.py` (or `python main.py`). For the first six chec
 - [ ] When Grakh dies, the Durum appears on a free tile next to his corpse
 - [ ] Picking up the Durum shows the victory screen; with a full inventory it fails until you drop something
 - [ ] After a victory, *Continue* in the main menu is dimmed: there is no save to load
-- [ ] With `FINAL_FLOOR = 10`, floors 1 to 9 play as in Part 12, and the `>` of floor 9 leads to Grakh
+- [ ] With `FINAL_FLOOR = 10`, floors 1 to 9 play as in Part 12a, and the `>` of floor 9 leads to Grakh
 
 ---
 
