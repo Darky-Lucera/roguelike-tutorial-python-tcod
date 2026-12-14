@@ -73,7 +73,7 @@ game.entities.components.consumable.Consumable <|-- game.entities.components.con
 game.entities.components.consumable.Consumable <|-- game.entities.components.consumable.DrainConsumable
 game.entities.components.consumable.Consumable <|-- game.entities.components.consumable.TeleportConsumable
 
-' Same path as Part 9a: the consumable returns data, GameState installs the cursor.
+' Same path as Part 11: the consumable returns data, GameState installs the cursor.
 game.entities.components.consumable.FireballDamageConsumable --> game.actions.AreaRangedTargetingAction : get_action() returns
 game.game_states.GameState --> game.game_states.AreaRangedAttackState : installs
 game.game_states.AreaRangedAttackState --> game.actions.AreaRangedTargetingAction : callback
@@ -84,7 +84,7 @@ game.game_states.AreaRangedAttackState --> game.actions.AreaRangedTargetingActio
 game.game_states.AreaRangedAttackState ---> game.map.game_map.GameMap : get_aoe_weights_in_radius()
 game.entities.components.consumable.FireballDamageConsumable ---> game.map.game_map.GameMap : get_aoe_weights_in_radius()
 
-' Exercise consumables reuse the Part 9a single-target path.
+' Exercise consumables reuse the Part 11 single-target path.
 game.entities.components.consumable.DrainConsumable --> game.actions.SingleRangedTargetingAction : get_action() returns
 game.entities.components.consumable.TeleportConsumable --> game.actions.SingleRangedTargetingAction : get_action() returns
 game.entities.components.consumable.MappingConsumable ---> game.map.game_map.GameMap : reveals mapped_tiles

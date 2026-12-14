@@ -1,10 +1,10 @@
-# Part 10b: Save and Load
+# Part 14: Save and Load
 
-In **Part 10a** we built the main menu and moved the current state into the main loop. This part saves that state to disk, so the player can quit and continue later.
+In **Part 13** we built the main menu and moved the current state into the main loop. This part saves that state to disk, so the player can quit and continue later.
 
 ## What You Will Build
 
-By the end of Part 10b, the player can quit at any moment, with `Esc` or by closing the window, and continue later from the main menu: same spot, same map, same inventory, same message log. Continue is dimmed when there is nothing to load, and a broken save shows a message instead of crashing the game. Dying deletes the save.
+By the end of Part 14, the player can quit at any moment, with `Esc` or by closing the window, and continue later from the main menu: same spot, same map, same inventory, same message log. Continue is dimmed when there is nothing to load, and a broken save shows a message instead of crashing the game. Dying deletes the save.
 
 ## Learning goals
 
@@ -40,7 +40,7 @@ Static state
   └── MessageLog.messages
 ```
 
-The challenge: `Fighter.entity` points back to the `Actor` that owns it, `HostileEnemy.entity` points to the orc, and in Part 9a `ConfusedEnemy.previous_ai` holds another AI. These references form cycles: follow them and you come back to where you started. The message log is a separate static list, so we save it next to the engine.
+The challenge: `Fighter.entity` points back to the `Actor` that owns it, `HostileEnemy.entity` points to the orc, and in Part 11 `ConfusedEnemy.previous_ai` holds another AI. These references form cycles: follow them and you come back to where you started. The message log is a separate static list, so we save it next to the engine.
 
 ### JSON or pickle
 
@@ -155,13 +155,13 @@ The dice are module-level state too. `getstate()` returns the exact point the ge
 
 The active state is now the root of the saved object graph. Any state that inherits from `GameState` stores the engine on `self.engine`, so code that needs the engine can access it through the current state after checking that the state is engine-backed.
 
-`engine.py` imports `BaseGameState` only inside `if TYPE_CHECKING:`, the same trick `game_states.py` already uses for `Engine`. The type checker sees the name, but at run time `engine.py` still does not import `game_states.py`, so the import cycle that Part 10a removed does not come back.
+`engine.py` imports `BaseGameState` only inside `if TYPE_CHECKING:`, the same trick `game_states.py` already uses for `Engine`. The type checker sees the name, but at run time `engine.py` still does not import `game_states.py`, so the import cycle that Part 13 removed does not come back.
 
 ---
 
 ## load_game()
 
-`setup_game.py` gets the second function promised in Part 10a: one that loads a save and returns the saved state. First the new imports:
+`setup_game.py` gets the second function promised in Part 13: one that loads a save and returns the saved state. First the new imports:
 
 ```diff
  import copy
@@ -311,7 +311,7 @@ class PopupMessageState(BaseGameState):
         return self.parent
 ```
 
-`PopupMessageState` renders its parent state first, then dims the whole console by halving every color channel (the `// 2` trick from Part 7) and draws the box with `_draw_panel()`.
+`PopupMessageState` renders its parent state first, then dims the whole console by halving every color channel (the `// 2` trick from Part 8) and draws the box with `_draw_panel()`.
 
 The body makes sure the text always fits on screen:
 
@@ -391,7 +391,7 @@ The second `except` covers every other load failure, and a corrupt or incompatib
 
 ## Save on Escape
 
-In Part 10a, `Esc` during play returns to the menu and the game is lost. Now it saves first. If saving fails, the error is logged, so add `logging` and a logger for the module at the top of `game/game_states.py`:
+In Part 13, `Esc` during play returns to the menu and the game is lost. Now it saves first. If saving fails, the error is logged, so add `logging` and a logger for the module at the top of `game/game_states.py`:
 
 ```diff
 +import logging
@@ -522,11 +522,11 @@ The `try/except SystemExit` inside `run()` catches the quit signal raised by any
 
 `save_game()` is the fallback for closing the window with the X button. It does not run after a crash: `run()` only catches `SystemExit`, so any other exception skips it. The normal in-game quit path (Escape) already saves explicitly before transitioning to `MainMenuState`, so `save_game` mainly catches the case where the player is mid-game and closes the window without pressing Escape. If they are at the main menu or game-over screen there is nothing to save.
 
-The first two checks save the game, not the screen. A popup (an error message, and from Part 10c the help) is saved as the screen behind it. An `ActionModalState` (the inventory or a targeting cursor) is a temporary screen: opening it costs no turn, so it is saved as a plain `MainGameState` with the same engine. Continue then always starts on the map, with nothing half done. If the player closed the window while aiming a scroll, the scroll is still in the inventory and the turn was not used.
+The first two checks save the game, not the screen. A popup (an error message, and from Part 15 the help) is saved as the screen behind it. An `ActionModalState` (the inventory or a targeting cursor) is a temporary screen: opening it costs no turn, so it is saved as a plain `MainGameState` with the same engine. Continue then always starts on the map, with nothing half done. If the player closed the window while aiming a scroll, the scroll is still in the inventory and the turn was not used.
 
 This also keeps the cursors out of the save file, and they could not be saved anyway: a cursor holds a `callback` lambda, and `pickle` cannot serialize lambdas or closures, only named top-level functions and ordinary data. This is a general rule worth remembering: `pickle` works well with plain classes and top-level functions; lambdas, open file handles, and GUI contexts will fail. The `try/except` is still there for every other failure, such as a full disk: the save is skipped and the error is logged, instead of crashing.
 
-`SAVE_DIR` and `SAVE_PATH`, staged in `config.py` in Part 10a, are absolute `Path` values like `RES_DIR`. `save_game`, `MainGameState`, the menu, and `load_game` agree on the save file without any path-joining at call sites.
+`SAVE_DIR` and `SAVE_PATH`, staged in `config.py` in Part 13, are absolute `Path` values like `RES_DIR`. `save_game`, `MainGameState`, the menu, and `load_game` agree on the save file without any path-joining at call sites.
 
 !!! tip "Run it now"
     If you run `uv run main.py` now, you can check the whole save cycle before we handle death. The main menu appears, with Continue dimmed. Press `N`, walk a few steps, and press `Esc`: the terminal prints where the game was saved, and you are back at the menu with Continue enabled. Press `C` and you are back in the same spot, with the same message log.
@@ -574,7 +574,7 @@ Deleting can still fail. On Windows, for example, `unlink()` raises a `Permissio
 
 ---
 
-## Complete file listing for Part 10b
+## Complete file listing for Part 14
 
 After this part, the save and load code in `game/engine.py` looks like this:
 
@@ -635,7 +635,7 @@ The other changes:
 
 ---
 
-## Testing Part 10b
+## Testing Part 14
 
 Run the game with `uv run main.py` (or `python main.py`):
 
@@ -733,7 +733,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
 
 1. **Break and fix an old save file**:
 
-    Saves are pickled, so they break when `Fighter`'s shape changes underneath them. This exercise reproduces that on purpose and shows the two tools that fix it: `__getattr__` for a **new** field, `__setstate__` for a **renamed** one. Each part starts from the normal Part 10b code, and the order matters: first create the save, then change the code, so you reproduce the real problem of a player carrying a save across versions.
+    Saves are pickled, so they break when `Fighter`'s shape changes underneath them. This exercise reproduces that on purpose and shows the two tools that fix it: `__getattr__` for a **new** field, `__setstate__` for a **renamed** one. Each part starts from the normal Part 14 code, and the order matters: first create the save, then change the code, so you reproduce the real problem of a player carrying a save across versions.
 
     **Part A: a new field (`__getattr__`)**
 
@@ -778,7 +778,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
 
     **Part B: a renamed field (`__setstate__`)**
 
-    Return to the normal Part 10b code, delete the Part A save, and save again. This save contains `Fighter._hp`. Now pretend the next version renames the stored field: rename `_hp` to `_health` throughout `game/entities/components/fighter.py` (the `__init__` assignment, the `hp` getter and setter, and `heal()`). The public `hp` property keeps its name; only the stored attribute changes.
+    Return to the normal Part 14 code, delete the Part A save, and save again. This save contains `Fighter._hp`. Now pretend the next version renames the stored field: rename `_hp` to `_health` throughout `game/entities/components/fighter.py` (the `__init__` assignment, the `hp` getter and setter, and `heal()`). The public `hp` property keeps its name; only the stored attribute changes.
 
     Load the old save: the same kind of crash, `AttributeError: 'Fighter' object has no attribute '_health'`. `__getattr__` could hide it, but a rename is better fixed once, at load time. Try it before you peek.
 
@@ -797,5 +797,5 @@ The next parts assume you did these exercises. Try each one on your own first. I
 
     ---
 
-    !!! warning "Delete your save before starting Part 11a"
-        This exercise intentionally creates incompatible save files. Delete `savegames/savegame.sav` before continuing. Part 11a adds a `game_world` to the engine and Part 11b a `Level` component to every actor; a save written now has neither, so any leftover save will fail after you load it.
+    !!! warning "Delete your save before starting Part 16"
+        This exercise intentionally creates incompatible save files. Delete `savegames/savegame.sav` before continuing. Part 16 adds a `game_world` to the engine and Part 17 a `Level` component to every actor; a save written now has neither, so any leftover save will fail after you load it.

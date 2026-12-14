@@ -55,7 +55,7 @@ tcod is the Python version of libtcod, a C library for roguelikes. The classic R
 
 ### How the project will be organized
 
-As the tutorial progresses, we add files step by step. To give you a map, here is the shape of the project at the end of Part 5b. Later parts add more files and move some of these into subfolders:
+As the tutorial progresses, we add files step by step. To give you a map, here is the shape of the project at the end of Part 6. Later parts add more files and move some of these into subfolders:
 
 ```text
 roguelike-tutorial/

@@ -1,16 +1,16 @@
-# Part 5a: Monsters
+# Part 5: Monsters
 
 This part and the next fill the dungeon with enemies: first the monsters appear, then they come to life.
 
 This part puts orcs and trolls in the dungeon rooms. They block your way, and you can bump into them, but they do not move yet.
 
-**Part 5b** gives them a turn after each of yours: they hunt you down, walking around walls to reach you.
+**Part 6** gives them a turn after each of yours: they hunt you down, walking around walls to reach you.
 
 ---
 
 ## What You Will Build
 
-By the end of Part 5a, orcs and trolls appear in the dungeon rooms. You see them only inside your field of view, you cannot walk through them, and bumping into one prints an attack message in the terminal. For now they stand still.
+By the end of Part 5, orcs and trolls appear in the dungeon rooms. You see them only inside your field of view, you cannot walk through them, and bumping into one prints an attack message in the terminal. For now they stand still.
 
 ## Learning goals
 
@@ -30,7 +30,7 @@ This section is for reading; there is nothing to type yet. If you want to start 
 
 ### Describing monsters as data
 
-An orc and a troll behave the same way in this game: they walk, they chase the player, and from Part 6 they fight. What makes them different is data: a glyph, a color, a name, and later a few numbers for hit points and attack.
+An orc and a troll behave the same way in this game: they walk, they chase the player, and from Part 7 they fight. What makes them different is data: a glyph, a color, a name, and later a few numbers for hit points and attack.
 
 We could still write one class per monster, `class Orc(Entity): ...`. But once we add components (Fighter, AI), the difference between an Orc and a Troll is just their stats: same code, different numbers. Templates let us define that difference as data, not code. Adding a new monster type is then a one-liner in `game/entity_factories.py`.
 
@@ -40,7 +40,7 @@ This idea has a name: the **Prototype** pattern. Each template is a fully config
 
 → [Refactoring Guru: Prototype](https://refactoring.guru/design-patterns/prototype) ([Python example](https://refactoring.guru/design-patterns/prototype/python/example))
 
-Templates have a known cost. They are module-level objects, created when the module is imported. In bigger projects, that timing often causes import-order problems and surprises when saving objects to a file (serialization). We accept that cost here. In Part 13a we meet one of those surprises and design around it.
+Templates have a known cost. They are module-level objects, created when the module is imported. In bigger projects, that timing often causes import-order problems and surprises when saving objects to a file (serialization). We accept that cost here. In Part 23 we meet one of those surprises and design around it.
 
 ---
 
@@ -144,9 +144,9 @@ WATER_FG_IN_FOV     = Color(180, 255, 255)
 WATER_BG_IN_FOV     = Color( 20,  90, 220)
 ```
 
-`Color` is a `NamedTuple` with three integer fields (`r`, `g`, `b`). Because `NamedTuple` subclasses `tuple`, `tcod` accepts any `Color` value wherever it expects a plain `(r, g, b)` tuple. We also give `Color` two helpers of its own: the method `color.scale(factor)` returns a dimmed copy (Part 9b uses it for the fireball highlight), and the property `color.grey` returns a greyscale copy. Any module can use `Color(r, g, b)` as a constructor and import the type with `from game.data.colors import Color`.
+`Color` is a `NamedTuple` with three integer fields (`r`, `g`, `b`). Because `NamedTuple` subclasses `tuple`, `tcod` accepts any `Color` value wherever it expects a plain `(r, g, b)` tuple. We also give `Color` two helpers of its own: the method `color.scale(factor)` returns a dimmed copy (Part 12 uses it for the fireball highlight), and the property `color.grey` returns a greyscale copy. Any module can use `Color(r, g, b)` as a constructor and import the type with `from game.data.colors import Color`.
 
-We will extend both files as the game grows: more sprites in Parts 8a (items), 9a (scrolls), 11a (stairs) and 13a (equipment); more colors in Parts 6 (corpse), 7 (UI and combat messages), and each part after them. A third module joins the package later in this same part: `keys.py`, for key bindings.
+We will extend both files as the game grows: more sprites in Parts 9 (items), 9a (scrolls), 11a (stairs) and 13a (equipment); more colors in Parts 7 (corpse), 7 (UI and combat messages), and each part after them. A third module joins the package later in this same part: `keys.py`, for key bindings.
 
 Now update `game/map/tile_types.py` to use those constants instead of inline visual values:
 
@@ -262,7 +262,7 @@ So far we create entities inline, like `Entity(0, 0, "@", (255, 255, 255))`. We 
 
 The `name` field is not new: it was Exercise 1 in Part 2. If you skipped that exercise, the listing below adds the field for you. From this part on it belongs to the main code, because entity templates and the combat messages of the coming parts depend on it. The next section uses `name`, `blocks_movement`, and `spawn()` to define our monster prototypes.
 
-The `stays_visible` field was Exercise 3 in Part 4. Like `name`, the listing below adds it for you if you skipped that exercise: Part 6 uses it on the main path, when it draws the entities.
+The `stays_visible` field was Exercise 3 in Part 4. Like `name`, the listing below adds it for you if you skipped that exercise: Part 7 uses it on the main path, when it draws the entities.
 
 Update `game/entity.py`:
 
@@ -365,7 +365,7 @@ These are *prototypes*: for dungeon entities, we call `spawn()` on them to creat
     Each module-level `Entity` here is a fully configured object that `spawn()` copies with `copy.deepcopy`: the Prototype pattern. [Describing monsters as data](#describing-monsters-as-data) in the Background section explains why we prefer it to one subclass per monster, and what it costs.
 
 !!! question "Why lowercase `orc` when `colors.ORC` is uppercase?"
-    The UPPERCASE convention is for constant *values*: passive data you read, like a color tuple. A template is an *object* with identity and behavior: it has `spawn()`, and from Part 6 it will carry a fighter component with hit points. Python names module-level instances in lowercase; an uppercase `ORC` would promise an immutability that a live object cannot keep.
+    The UPPERCASE convention is for constant *values*: passive data you read, like a color tuple. A template is an *object* with identity and behavior: it has `spawn()`, and from Part 7 it will carry a fighter component with hit points. Python names module-level instances in lowercase; an uppercase `ORC` would promise an immutability that a live object cannot keep.
 
     The difference in case also carries information. The same word lives in three namespaces: `sprites.ORC` and `colors.ORC` are values from the `data` package, while `entity_factories.orc` is a prototype you clone. The casing tells you which layer of the game you are touching.
 
@@ -585,10 +585,10 @@ Then replace the whole `event_keydown` method with:
         return None
 ```
 
-One honest note about the vi keys: they are temporary. Part 8b starts using letter keys for items and actions, several of those letters collide with the vi block, and that chapter removes it (with the full reasoning there). Arrow keys and the numpad work unchanged for the rest of the tutorial.
+One honest note about the vi keys: they are temporary. Part 10 starts using letter keys for items and actions, several of those letters collide with the vi block, and that chapter removes it (with the full reasoning there). Arrow keys and the numpad work unchanged for the rest of the tutorial.
 
 !!! tip "Run it now"
-    If you run the game now, you can try the new movement keys: the numpad and the vi keys move you diagonally, and the wait keys are accepted too (waiting will start to matter once enemies take their turns, in Part 5b). Checking each change while it is still small is much easier than debugging all of them together at the end.
+    If you run the game now, you can try the new movement keys: the numpad and the vi keys move you diagonally, and the wait keys are accepted too (waiting will start to matter once enemies take their turns, in Part 6). Checking each change while it is still small is much easier than debugging all of them together at the end.
 
 ---
 
@@ -771,7 +771,7 @@ The player no longer uses `colors.PLAYER` in `main.py` (the template has it now)
 
 ---
 
-## Testing Part 5a
+## Testing Part 5
 
 Run the game with `uv run main.py` (or `python main.py`):
 
@@ -782,7 +782,7 @@ Run the game with `uv run main.py` (or `python main.py`):
 - [ ] Enemies stay where they are, even when you stand next to them
 - [ ] Diagonal movement works (numpad or vi keys)
 
-If the monsters are there and block your way, Part 5a is complete. They still look like statues; Part 5b wakes them up.
+If the monsters are there and block your way, Part 5 is complete. They still look like statues; Part 6 wakes them up.
 
 ---
 
@@ -847,4 +847,4 @@ The next parts assume you did these exercises. Try each one on your own first. I
 
 3. **Passive blocking entities**:
 
-    Add a `chest` entity that blocks movement (`blocks_movement=True`) but is not a monster, and place one during generation with `chest.spawn(...)` on a free floor tile (the center of a room works). Verify that `BumpAction` prints an attack message when you walk into it (because it is blocking). In Part 8a, items like chests will have a different interaction.
+    Add a `chest` entity that blocks movement (`blocks_movement=True`) but is not a monster, and place one during generation with `chest.spawn(...)` on a free floor tile (the center of a room works). Verify that `BumpAction` prints an attack message when you walk into it (because it is blocking). In Part 9, items like chests will have a different interaction.

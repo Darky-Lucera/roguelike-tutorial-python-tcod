@@ -134,7 +134,7 @@ if __name__ == "__main__":
 ![Screenshot 1](images/part_1_screenshot_1.png)
 
 !!! info "Why 80 × 50?"
-    The 80-column width is the classic terminal convention. Terminals such as the [VT100](https://en.wikipedia.org/wiki/VT100) (1978) showed 80 columns by default, the same width as an IBM punched card, which held 80 characters. The 50 rows leave comfortable space for the map plus a UI strip we will add in Part 7.
+    The 80-column width is the classic terminal convention. Terminals such as the [VT100](https://en.wikipedia.org/wiki/VT100) (1978) showed 80 columns by default, the same width as an IBM punched card, which held 80 characters. The 50 rows leave comfortable space for the map plus a UI strip we will add in Part 8.
 
 Let's go through each part.
 
@@ -750,4 +750,4 @@ The next parts assume you did these exercises. Try each one on your own first. I
 
     In many roguelikes, pressing `.` or `5` (numpad) passes a turn without moving. Create a `WaitAction(Action)` class and handle it in both `game/input_handlers.py` and `main.py`.
 
-    Done? Then you will notice that... nothing happens. The `@` stays put, and there is no way to tell whether the game even heard you. Make the turn visible: keep a `turn_count` counter in `game_loop`, add 1 every time `dispatch` returns an action that is not `None`, and draw it each frame with `console.print(x=1, y=0, text=f"Turns: {turn_count}")`, in the top row that exercise 2 left outside the walls. Now hold `.` down: the `@` stands still while time passes. That is the soul of a roguelike, in one corner of the screen: time only passes when you act. Walking into the wall also adds a turn: the counter goes up when the action arrives, before the game knows whether the move works. This tutorial keeps that rule; [Part 5b](part-6.md) explains why.
+    Done? Then you will notice that... nothing happens. The `@` stays put, and there is no way to tell whether the game even heard you. Make the turn visible: keep a `turn_count` counter in `game_loop`, add 1 every time `dispatch` returns an action that is not `None`, and draw it each frame with `console.print(x=1, y=0, text=f"Turns: {turn_count}")`, in the top row that exercise 2 left outside the walls. Now hold `.` down: the `@` stands still while time passes. That is the soul of a roguelike, in one corner of the screen: time only passes when you act. Walking into the wall also adds a turn: the counter goes up when the action arrives, before the game knows whether the move works. This tutorial keeps that rule; [Part 6](part-6.md) explains why.

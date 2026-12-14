@@ -1,10 +1,10 @@
-# Part 13b: The Inventory Screen
+# Part 24: The Inventory Screen
 
-In **Part 13a** the player got weapons and armor: a dagger in the first room, and one more piece every couple of floors. This part makes the inventory show what the player is wearing, and adds a screen with the player's stats.
+In **Part 23** the player got weapons and armor: a dagger in the first room, and one more piece every couple of floors. This part makes the inventory show what the player is wearing, and adds a screen with the player's stats.
 
 ## What You Will Build
 
-By the end of Part 13b, the inventory overlay groups items into three sections, *Equipped*, *Equippable*, and *Items*. Gear is selected with number keys, and everything else keeps its letter. Pressing `S` opens a character screen that shows your level, XP, HP, attack and defense, and how much of your attack and defense comes from your equipment.
+By the end of Part 24, the inventory overlay groups items into three sections, *Equipped*, *Equippable*, and *Items*. Gear is selected with number keys, and everything else keeps its letter. Pressing `S` opens a character screen that shows your level, XP, HP, attack and defense, and how much of your attack and defense comes from your equipment.
 
 ## Learning goals
 
@@ -16,7 +16,7 @@ In this part we will:
 - Add a character screen by reusing the popup of the help screen
 
 !!! info "Where you stand"
-    If you did the Part 8b inventory exercises (item stacking and persistent keys), your overlay differs from the base code in this part. The inventory section says where your path splits and gives you a version to type. Readers without those exercises can ignore it.
+    If you did the Part 10 inventory exercises (item stacking and persistent keys), your overlay differs from the base code in this part. The inventory section says where your path splits and gives you a version to type. Readers without those exercises can ignore it.
 
 ---
 
@@ -42,7 +42,7 @@ A separate *Equipped* header also makes a per-item marker like `(E)` unnecessary
 `InventoryState` in `game/game_states.py` draws both overlays, so all the changes in this part go there: a helper that sorts the items into groups, a second one that turns the groups into rows, a new drawing loop, and key handling for numbers and letters.
 
 !!! warning "Two paths through this section"
-    The code below builds the overlay on the **base** inventory: positional letters, one flat list. If you did the Part 8b inventory exercises (Exercise 1, item stacking, and Exercise 3, persistent keys), your inventory already stacks and selects by a fixed key, so this base code will not match yours. Read the base code to see how the overlay works, but do not type it. Then go to [If you did the Part 8b inventory exercises](#if-you-did-the-part-8b-inventory-exercises) at the end of this section, expand the box there, type that version, and continue with [A file past 1,000 lines](#a-file-past-1000-lines) right after it. If you did only the stacking exercise, use that version too, but give each row its key by position, as the base code does, instead of reading `Item.key`. Everyone else, read on.
+    The code below builds the overlay on the **base** inventory: positional letters, one flat list. If you did the Part 10 inventory exercises (Exercise 1, item stacking, and Exercise 3, persistent keys), your inventory already stacks and selects by a fixed key, so this base code will not match yours. Read the base code to see how the overlay works, but do not type it. Then go to [If you did the Part 10 inventory exercises](#if-you-did-the-part-10-inventory-exercises) at the end of this section, expand the box there, type that version, and continue with [A file past 1,000 lines](#a-file-past-1000-lines) right after it. If you did only the stacking exercise, use that version too, but give each row its key by position, as the base code does, instead of reading `Item.key`. Everyone else, read on.
 
 First, a helper that sorts the inventory into the three groups, in the order they appear on screen. Add it to `InventoryState` (`game\game_states.py`):
 
@@ -209,12 +209,12 @@ Selection now has two namespaces, so `InventoryState.event_keydown` checks numbe
         return super().event_keydown(event)
 ```
 
-The two key ranges never overlap, so a number always means "equip or unequip" and a letter always means "use". An equipped item still shows its number in the *Equipped* section, and pressing it again toggles the gear back off through the `on_item_selected` routing you added in Part 13a. The base class drives both the use and drop overlays, so the grouping and the new keys appear in both with no extra code.
+The two key ranges never overlap, so a number always means "equip or unequip" and a letter always means "use". An equipped item still shows its number in the *Equipped* section, and pressing it again toggles the gear back off through the `on_item_selected` routing you added in Part 23. The base class drives both the use and drop overlays, so the grouping and the new keys appear in both with no extra code.
 
-### If you did the Part 8b inventory exercises
+### If you did the Part 10 inventory exercises
 
 ??? note "Adapted overlay: stacking and persistent keys"
-    Your overlay already stacks identical items and selects them by a fixed `key` (Part 8b Exercises 1 and 3). The grouped overlay builds on that, and it ends up *simpler* than the positional code above: equipment carries number keys and consumables carry letter keys, so every label is just `chr(stack[0].key)` and the number/letter split disappears.
+    Your overlay already stacks identical items and selects them by a fixed `key` (Part 10 Exercises 1 and 3). The grouped overlay builds on that, and it ends up *simpler* than the positional code above: equipment carries number keys and consumables carry letter keys, so every label is just `chr(stack[0].key)` and the number/letter split disappears.
 
     `_grouped_items` classifies stacks instead of loose items:
 
@@ -276,15 +276,15 @@ The two key ranges never overlap, so a number always means "equip or unequip" an
     ```diff
                      return self.on_item_selected(stack[0])
 
-             # Part-8b. Exercise 3: Persistent item keys
+             # Part-10. Exercise 3: Persistent item keys
     -        if ord("a") <= int(key) <= ord("z"):
-    +        # Part-13a: equipment uses number keys, so reject stray digits too.
+    +        # Part-23: equipment uses number keys, so reject stray digits too.
     +        if ord("a") <= int(key) <= ord("z") or ord("0") <= int(key) <= ord("9"):
                  MessageLog.add_message("Invalid entry.", colors.INVALID)
                  return None
     ```
 
-    The equipment templates already carry their number keys from Part 13a, so nothing else changes.
+    The equipment templates already carry their number keys from Part 23, so nothing else changes.
 
 ### A file past 1,000 lines
 
@@ -299,7 +299,7 @@ So we accept the length, and say so in the file itself. Add this line at the ver
  from __future__ import annotations
 ```
 
-The comment tells pylint, and any reader of the file, that the length is a decision and not an accident. If your file is still under the limit, the line does no harm. If you added it in Part 11b, you already have it. In a larger game, the usual next step is a `game/states/` package with one module per group of screens.
+The comment tells pylint, and any reader of the file, that the length is a decision and not an accident. If your file is still under the limit, the line does no harm. If you added it in Part 17, you already have it. In a larger game, the usual next step is a `game/states/` package with one module per group of screens.
 
 ---
 
@@ -325,11 +325,11 @@ Add it to the help screen:
 ```
 
 !!! info "Why S and not C"
-    Moria and Angband open the character sheet with `C`, and many games and tutorials do the same. Here `C` already reads a confusion scroll, if you did the item hotkeys of Part 8b, so we use `S`, for *stats*.
+    Moria and Angband open the character sheet with `C`, and many games and tutorials do the same. Here `C` already reads a confusion scroll, if you did the item hotkeys of Part 10, so we use `S`, for *stats*.
 
 ### Build the text
 
-The screen is a title and a few lines of text, and `PopupMessageState` already draws that: Part 10c uses it for the help. So there is no new state to write, only the text. Add these two functions to `game/game_states.py`, after `_help_text()`:
+The screen is a title and a few lines of text, and `PopupMessageState` already draws that: Part 15 uses it for the help. So there is no new state to write, only the text. Add these two functions to `game/game_states.py`, after `_help_text()`:
 
 ```python
 def _stat_text(base: float, bonus: float) -> str:
@@ -376,7 +376,7 @@ Like the help, it returns a state and not an action, so looking at your stats co
 
 ---
 
-## Testing Part 13b
+## Testing Part 24
 
 Run the game with `uv run main.py` (or `python main.py`):
 
@@ -391,7 +391,7 @@ Run the game with `uv run main.py` (or `python main.py`):
 - [ ] Any key closes the character screen, and no enemy moved while it was open
 - [ ] The help screen (`F1`) lists `[ S ]  Show your stats`
 
-If all of this works, Part 13b is complete.
+If all of this works, Part 24 is complete.
 
 ---
 
@@ -467,7 +467,7 @@ Try each one on your own first. If one is too hard for now, do not let it stop y
         A helper in `game/game_states.py`, next to `_trim_text`. The bonuses are floats, and the `:g` format prints `4.0` as `4`:
 
         ```python
-        # Part-13b. Exercise 1: Show equipment bonuses in the inventory
+        # Part-24. Exercise 1: Show equipment bonuses in the inventory
         def _item_display_name(item: Item) -> str:
             equippable = item.equippable
             if equippable is None:
@@ -491,7 +491,7 @@ Try each one on your own first. If one is too hard for now, do not let it stop y
 
         ```diff
         -        item_width = max((len(item.name) for item in inventory.items), default=0) + 18
-        +        # Part-13b. Exercise 1: Show equipment bonuses in the inventory
+        +        # Part-24. Exercise 1: Show equipment bonuses in the inventory
         +        item_width = max((len(_item_display_name(item)) for item in inventory.items), default=0) + 18
         ```
 
@@ -501,13 +501,13 @@ Try each one on your own first. If one is too hard for now, do not let it stop y
                              row_x + 10,
                              row_y,
         -                    _trim_text(item.name, name_width),
-        +                    _trim_text(_item_display_name(item), name_width),  # Part-13b. Exercise 1
+        +                    _trim_text(_item_display_name(item), name_width),  # Part-24. Exercise 1
                              fg = colors.INVENTORY_MENU_TEXT,
                              bg = self.ROW_BG_COLOR,
                          )
         ```
 
-        If you did the Part 8b stacking exercise, change `stack_name` instead: replace both `stack[0].name` reads with `_item_display_name(stack[0])`. The width line and the drawn name already go through `stack_name`.
+        If you did the Part 10 stacking exercise, change `stack_name` instead: replace both `stack[0].name` reads with `_item_display_name(stack[0])`. The width line and the drawn name already go through `stack_name`.
 
 2. **Worn equipment on the character screen**:
 
@@ -519,7 +519,7 @@ Try each one on your own first. If one is too hard for now, do not let it stop y
         A helper in `game/game_states.py`, after `_stat_text()`:
 
         ```python
-        # Part-13b. Exercise 2: Worn equipment on the character screen
+        # Part-24. Exercise 2: Worn equipment on the character screen
         def _slot_text(item: Item | None) -> str:
             return "None" if item is None else _item_display_name(item)
         ```
@@ -531,7 +531,7 @@ Try each one on your own first. If one is too hard for now, do not let it stop y
         ```diff
                  ("Attack",  _stat_text(fighter.base_strength, equipment.attack_bonus)),
                  ("Defense", _stat_text(fighter.base_defense,  equipment.defense_bonus)),
-        +        # Part-13b. Exercise 2: Worn equipment on the character screen
+        +        # Part-24. Exercise 2: Worn equipment on the character screen
         +        ("Weapon",  _slot_text(equipment.weapon)),
         +        ("Armor",   _slot_text(equipment.armor)),
              ]
@@ -543,9 +543,9 @@ Try each one on your own first. If one is too hard for now, do not let it stop y
 
 ## A toolkit, not a power ladder
 
-Part 12a warned against making a dungeon harder with bigger numbers, and gave each monster a personality instead. Part 13a did the opposite with the player's gear. The dagger gives +2, the sword +4; leather armor +1, chain mail +3. That is a **power ladder**: each piece is the one before it with a larger number, and you swing the sword exactly the way you swung the dagger, only it hits harder. It is the orc with triple hit points, applied to your own inventory.
+Part 18 warned against making a dungeon harder with bigger numbers, and gave each monster a personality instead. Part 23 did the opposite with the player's gear. The dagger gives +2, the sword +4; leather armor +1, chain mail +3. That is a **power ladder**: each piece is the one before it with a larger number, and you swing the sword exactly the way you swung the dagger, only it hits harder. It is the orc with triple hit points, applied to your own inventory.
 
-That is fine here, and deliberate. The goal of Part 13a was the *architecture*: two components, a pair of slots, bonuses that flow through the `Fighter` properties. A simple stat ladder is the right baseline for that system. It plays the same role as the orc: the plain fight that everything else is measured against. You need a simple reference before you can build variations on top of it.
+That is fine here, and deliberate. The goal of Part 23 was the *architecture*: two components, a pair of slots, bonuses that flow through the `Fighter` properties. A simple stat ladder is the right baseline for that system. It plays the same role as the orc: the plain fight that everything else is measured against. You need a simple reference before you can build variations on top of it.
 
 But the interesting direction is the one the bestiary already took. A weapon, too, can ask a **different question** instead of offering a bigger number:
 
@@ -555,17 +555,17 @@ But the interesting direction is the one the bestiary already took. A weapon, to
 
 None of those is a larger `attack_bonus`; each changes *how* you fight. That is a toolkit, not a ladder.
 
-Armor is harder to vary this way, and the reason is the same idea as in Part 12a: *personality lives in behavior, not in stats.* Attacking is an **action**, so you can attach behavior to it (a cleave, a stun, a knockback). Wearing armor is **passive**: it only changes a number, and a number has no behavior to vary.
+Armor is harder to vary this way, and the reason is the same idea as in Part 18: *personality lives in behavior, not in stats.* Attacking is an **action**, so you can attach behavior to it (a cleave, a stun, a knockback). Wearing armor is **passive**: it only changes a number, and a number has no behavior to vary.
 
 Armor gets a personality only by becoming partly active (spikes that hurt attackers, slow regeneration, resistance to one kind of damage), and then it is using the weapon's trick. So let armor be the steady baseline, and let the weapons carry the variety.
 
 !!! tip "Design takeaway"
     For the player's gear, as for the monsters, "stronger" is the boring direction. The question that creates depth is *what new decision does this item create?* Good stats are the minimum for good item design, not the goal.
 
-The weapons with behavior above are not in Parts 13a and 13b, and the reason is the rule the `Equippable` design set at the start: a subclass is worth it when an item needs different *code*, not different *numbers*. A cleave needs targeting, a stun needs a status effect, a bow needs a ranged attack path; none of that fits in a template. The bow arrives in Part 13e, which builds its ranged attack. The axe and the hammer wait for a future appendix, *Weapons with behavior*.
+The weapons with behavior above are not in Parts 23 and 24, and the reason is the rule the `Equippable` design set at the start: a subclass is worth it when an item needs different *code*, not different *numbers*. A cleave needs targeting, a stun needs a status effect, a bow needs a ranged attack path; none of that fits in a template. The bow arrives in Part 27, which builds its ranged attack. The axe and the hammer wait for a future appendix, *Weapons with behavior*.
 
 ---
 
 ## What's next
 
-Nothing in the dungeon moves yet: a fireball is a line in the message log and some hit point math. [Part 13c](part-25.md) and Part 13d make the spells move, and Part 13e uses that work to add the bow from the list above, and archers that shoot back.
+Nothing in the dungeon moves yet: a fireball is a line in the message log and some hit point math. [Part 25](part-25.md) and Part 26 make the spells move, and Part 27 uses that work to add the bow from the list above, and archers that shoot back.

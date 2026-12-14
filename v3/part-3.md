@@ -332,7 +332,7 @@ Before:          After:
 # # . # #        # # . # #
 ```
 
-On the left, the corridor and the room look separated by a wall. But from Part 5a on, the player and the monsters can move diagonally, so an orc could slip through that corner and seem to walk through the wall. We dig one more tile to turn the gap into a normal opening, as on the right.
+On the left, the corridor and the room look separated by a wall. But from Part 5 on, the player and the monsters can move diagonally, so an orc could slip through that corner and seem to walk through the wall. We dig one more tile to turn the gap into a normal opening, as on the right.
 
 Add this function above `generate_dungeon`:
 
@@ -482,7 +482,7 @@ Run the game a few times with `uv run main.py` (or `python main.py`):
 - [ ] All rooms are connected by corridors (you can reach every room)
 - [ ] Walls block movement as expected
 - [ ] The dungeon fits within the map bounds
-- [ ] There is no exit yet; descending stairs come in Part 11a
+- [ ] There is no exit yet; descending stairs come in Part 16
 
 !!! bug "What if some rooms are unreachable?"
     Our algorithm connects each room to the *previous* room in the list with a tunnel. Digging only turns wall into floor, so a later room can never block an earlier corridor. That is what makes every room reachable.

@@ -1,16 +1,16 @@
-# Part 8a: The Item System
+# Part 9: The Item System
 
 This part and the next add items. Together they are the longest and densest step in this tutorial. They add more new pieces at once than any earlier chapter: a new entity subclass (`Item`), two specialized component bases (`ActorComponent` and `ItemComponent`), and two consumable components (`HealingConsumable` and `TreasureConsumable`). It also adds an ownership model that lets an item move between the map and an inventory, and a way for an action that cannot succeed to say why.
 
 This part builds the data model: items appear in the dungeon and can be inspected, and the player collects a chest by walking over it. Nothing can be picked up, used, or dropped yet.
 
-**Part 8b** adds the player-facing side: actions, keyboard bindings, and the inventory overlay.
+**Part 10** adds the player-facing side: actions, keyboard bindings, and the inventory overlay.
 
 ---
 
 ## What You Will Build
 
-By the end of Part 8a, health potions and chests appear in the dungeon as instances of the new `Item` entity, spawned from a weighted table. Hovering the mouse over either already shows its name: that is the generic lookup Part 7 built, working here with no changes. At the end of the part, walking over a chest collects its gold, and a gold counter appears above the HP bar. There are no keyboard interactions with items yet.
+By the end of Part 9, health potions and chests appear in the dungeon as instances of the new `Item` entity, spawned from a weighted table. Hovering the mouse over either already shows its name: that is the generic lookup Part 8 built, working here with no changes. At the end of the part, walking over a chest collects its gold, and a gold counter appears above the HP bar. There are no keyboard interactions with items yet.
 
 ## Learning goals
 
@@ -62,13 +62,13 @@ A function can report a failure in three ways:
 - Return a `bool`. This is only a little better: the caller knows the action failed, but not why.
 - Raise an exception that carries the reason, such as `Impossible("Your inventory is full.")`.
 
-We use the third option. Python uses exceptions for unexpected bugs, but also for *expected* failures: a missing dictionary key, an invalid value conversion. An impossible action is the same kind of expected failure, so raising `Impossible` does not mean there is a bug. The exception carries the reason out of any depth of function calls, without passing a return value back through every function in between. A single handler, added in Part 8b, catches it and writes the reason to the message log.
+We use the third option. Python uses exceptions for unexpected bugs, but also for *expected* failures: a missing dictionary key, an invalid value conversion. An impossible action is the same kind of expected failure, so raising `Impossible` does not mean there is a bug. The exception carries the reason out of any depth of function calls, without passing a return value back through every function in between. A single handler, added in Part 10, catches it and writes the reason to the message log.
 
 ---
 
 ## New constants
 
-Part 8a adds the sprites and colors needed for health potions and chests. It also adds the message colors used when the player recovers health or finds gold. The action-rejection color and the inventory overlay palette will be introduced in Part 8b, where they are first used.
+Part 9 adds the sprites and colors needed for health potions and chests. It also adds the message colors used when the player recovers health or finds gold. The action-rejection color and the inventory overlay palette will be introduced in Part 10, where they are first used.
 
 At the end of `game/data/sprites.py`, add the chest sprite and an items section for `HEALTH_POTION`:
 
@@ -111,7 +111,7 @@ Add `GOLD` to the UI colors, since the same color will later be used by the gold
 
 `HEALTH_RECOVERED` is a bright green used for HP-recovery messages. `GOLD` is used when `TreasureConsumable.activate()` reports that the player has found treasure, and later by the gold counter in the HUD.
 
-!!! note "If you completed the Part 5a chest exercise"
+!!! note "If you completed the Part 5 chest exercise"
     `sprites.CHEST` and `colors.CHEST` may already be defined. Keep the existing definitions instead of adding duplicates.
 
 ---
@@ -244,9 +244,9 @@ class Inventory(ActorComponent):
 
 `game_map` accepts `None`, but it has no default value. This makes each call say what it means: `inventory.add_item(item, engine.game_map)` means "take this item from the map", while `inventory.add_item(item, None)` means "add an item that is not on any map". Because the argument is always written out, it is hard to forget it and leave a floor item both on the map and in the inventory.
 
-When the inventory is full, `add_item()` returns `False` instead of raising an exception. `Inventory` only manages data. Whether a full inventory should show a message to the player is the caller's decision. The next section adds `Impossible`, the exception that the caller will raise in Part 8b.
+When the inventory is full, `add_item()` returns `False` instead of raising an exception. `Inventory` only manages data. Whether a full inventory should show a message to the player is the caller's decision. The next section adds `Impossible`, the exception that the caller will raise in Part 10.
 
-`drop_item()` first checks that the item is really in `items`, the same check `Consumable.consume()` makes later in this chapter. Then it removes the item and calls `item.place()` to put it back on the dungeon floor at the actor's position. Like `add_item()`, it returns `False` if the item was not there. The caller passes `game_map` explicitly: in Part 8b, `DropItem.perform` already has `engine` and can pass `engine.game_map`, so `Inventory` does not need to find the map by itself.
+`drop_item()` first checks that the item is really in `items`, the same check `Consumable.consume()` makes later in this chapter. Then it removes the item and calls `item.place()` to put it back on the dungeon floor at the actor's position. Like `add_item()`, it returns `False` if the item was not there. The caller passes `game_map` explicitly: in Part 10, `DropItem.perform` already has `engine` and can pass `engine.game_map`, so `Inventory` does not need to find the map by itself.
 
 ---
 
@@ -262,7 +262,7 @@ class Impossible(Exception):
     """Exception raised when an action is impossible. The reason is the exception message."""
 ```
 
-Nothing catches it yet. Part 8b adds the one handler that catches it and writes the reason to the message log.
+Nothing catches it yet. Part 10 adds the one handler that catches it and writes the reason to the message log.
 
 ---
 
@@ -349,7 +349,7 @@ The file defines three classes: `Consumable` as the base for all item effects, `
 
 The `isinstance` check does two jobs. It stops `consume()` when the item is not in an inventory. It also narrows the declared type from `GameMap | Inventory | None` to `Inventory`, so the type checker accepts `inventory.items` on the next line. After removing the item, `entity.owner = None` clears the old reference, so the consumed item no longer points at the inventory it came from.
 
-`HealingConsumable.activate()` calls `fighter.heal()`, which you wrote in Part 7. It heals a fraction of the maximum HP, not a fixed amount, so a potion stays useful when the player's HP grows in later parts. If the player is already at full health, `heal()` returns `0.0` and `activate()` raises `Impossible`.
+`HealingConsumable.activate()` calls `fighter.heal()`, which you wrote in Part 8. It heals a fraction of the maximum HP, not a fixed amount, so a potion stays useful when the player's HP grows in later parts. If the player is already at full health, `heal()` returns `0.0` and `activate()` raises `Impossible`.
 
 `TreasureConsumable.activate()` adds `value` to `consumer.inventory.gold`, logs the find, and removes the chest from the map in the same call. There is no `self.consume()` here because `consume()` removes an item from an inventory; the chest was never in one.
 
@@ -418,7 +418,7 @@ Every entity tracks its owner. The class-level annotation covers all values the 
 !!! tip "Class-level annotation vs `__init__` parameter"
     Declare the field's full type at class level and use a narrower `__init__` parameter for the valid *initial* states only. The type checker uses the class-level annotation as the type of the field, so it does not complain when the code later assigns an `Inventory`. This pattern is useful whenever an attribute can legitimately change type over its lifetime but only starts in a subset of those states.
 
-The constructor parameter is `GameMap | None`: entities start on the map or unowned. Item *templates* (defined in `game/entities/factories.py`) are created with no owner. When `spawn()` places a clone on the floor, the clone gets `owner = dungeon`. When the player picks it up in Part 8b, `Inventory.add_item()` changes `item.owner` to the inventory. The class-level annotation covers all three runtime states.
+The constructor parameter is `GameMap | None`: entities start on the map or unowned. Item *templates* (defined in `game/entities/factories.py`) are created with no owner. When `spawn()` places a clone on the floor, the clone gets `owner = dungeon`. When the player picks it up in Part 10, `Inventory.add_item()` changes `item.owner` to the inventory. The class-level annotation covers all three runtime states.
 
 !!! info "The three ownership states"
     - **Unowned**: `entity.owner = None`
@@ -435,7 +435,7 @@ The constructor parameter is `GameMap | None`: entities start on the map or unow
 
 ### Step 3: Update `spawn()`
 
-`spawn()` has existed since Part 5a. It creates a deep copy and adds it to the map's entity list. Now it also sets `owner` on the clone:
+`spawn()` has existed since Part 5. It creates a deep copy and adds it to the map's entity list. Now it also sets `owner` on the clone:
 
 ```diff
      def spawn(self, game_map: GameMap, x: int, y: int) -> Entity:
@@ -590,7 +590,7 @@ Every `Actor` now requires an `Inventory`. Add the component to the existing tem
      color     = colors.TROLL,
      name      = "Troll",
      ai        = HostileEnemy(),
-     # Part-6. Exercise 3: Flee behavior
+     # Part-7. Exercise 3: Flee behavior
      fighter   = Fighter(hp=12.0, defense=0.0, attack=3.0, flee_threshold=0.3),
 +    inventory = Inventory(capacity=0),
  )
@@ -598,7 +598,7 @@ Every `Actor` now requires an `Inventory`. Add the component to the existing tem
 
 The player starts with `capacity=8`. Eight slots are few enough that a full inventory becomes a real limit the player has to manage. Enemies get an inventory too, so every `Actor` has the same shape. With `capacity=0` they cannot carry anything, even if some code tried to add an item. In practice, an orc that walks over a potion leaves it there for a simpler reason: its AI never looks for items.
 
-If you skipped Part 6 Exercise 3, keep your existing `troll` fighter line. Only the new `inventory` argument matters here.
+If you skipped Part 7 Exercise 3, keep your existing `troll` fighter line. Only the new `inventory` argument matters here.
 
 Then add both item templates and the spawn table at the bottom of the file:
 
@@ -624,9 +624,9 @@ item_chances = [
 ]
 ```
 
-`item_chances` mirrors the `monster_chances` pattern from Part 5a: a list of `(template, weight)` pairs that `map_generator.py` uses to select which item to spawn. Weights are relative: a chest (60) is created more often than a potion (40). Part 8b's Exercise 2 adds `backpack_scroll` to this list.
+`item_chances` mirrors the `monster_chances` pattern from Part 5: a list of `(template, weight)` pairs that `map_generator.py` uses to select which item to spawn. Weights are relative: a chest (60) is created more often than a potion (40). Part 10's Exercise 2 adds `backpack_scroll` to this list.
 
-!!! note "If you completed the Part 5a chest exercise"
+!!! note "If you completed the Part 5 chest exercise"
     Replace the passive `Entity` definition with this `Item` definition, and remove any old spawn logic or spawn table entry you added for it. The `item_chances` table above replaces them.
 
     Your import line also has `Entity`, and you may have a `RenderOrder` import used only by the old chest. Remove both, so the imports match the diff above.
@@ -664,22 +664,22 @@ This does not create a circular import: `entity.py`'s only references to `GameMa
 
 ## Update `game/map/map_generator.py`
 
-In Part 5a, `place_entities` accepted a single monster limit. This part adds **item** spawning, so the function receives both monster and item limits.
+In Part 5, `place_entities` accepted a single monster limit. This part adds **item** spawning, so the function receives both monster and item limits.
 
-!!! tip "If you completed Exercise 1 from Part 5a"
+!!! tip "If you completed Exercise 1 from Part 5"
     That exercise added `min_monsters` to `place_entities`. The diffs below assume it is already there. If you skipped it, add it now, all the way from `main.py`:
 
     - In `place_entities`, add `min_monsters: int` next to `max_monsters`, and replace `max_monsters` with `rng.randint(min_monsters, max_monsters)`.
     - In `generate_dungeon`, add a `min_monsters_per_room: int` parameter and pass it to `place_entities`.
     - In `main.py`, add `min_monsters_per_room = 0` next to `max_monsters_per_room`, and pass it to `generate_dungeon`.
 
-!!! tip "If you skipped Exercise 2 from Part 5a"
+!!! tip "If you skipped Exercise 2 from Part 5"
     If your code still has a hardcoded orc/troll `if/else`, replace it with the weighted version below: `factories.monster_chances` split into `monster_templates` and `monster_weights`, then selected with `rng.choices`. It is the version future spawn tables build on.
 
     First declare the table in `game/entities/factories.py`, after the troll template:
 
     ```python
-    # Part-5a. Exercise 2: Weighted monster table
+    # Part-5. Exercise 2: Weighted monster table
     monster_chances = [
         (orc,   25),
         (troll, 75),
@@ -689,7 +689,7 @@ In Part 5a, `place_entities` accepted a single monster limit. This part adds **i
     Then use it in `place_entities`:
 
     ```python
-    # Part-5a. Exercise 2: Weighted monster table
+    # Part-5. Exercise 2: Weighted monster table
     monster_templates, monster_weights = zip(*factories.monster_chances)
 
     for _ in range(number_of_monsters):
@@ -722,7 +722,7 @@ Expand the function signature:
      number_of_monsters = rng.randint(min_monsters, max_monsters)
 +    number_of_items    = rng.randint(min_items, max_items)
 
-     # Part-5a. Exercise 2: Weighted monster table
+     # Part-5. Exercise 2: Weighted monster table
      monster_templates, monster_weights = zip(*factories.monster_chances)
 +    item_templates, item_weights       = zip(*factories.item_chances)
 ```
@@ -821,7 +821,7 @@ Pass them to `generate_dungeon`:
 
 ## Treasure chests
 
-Chests already spawn, and `TreasureConsumable.activate()` already knows how to add their gold. What is missing is the trigger: nothing happens when the player steps on a chest. This section adds that trigger and a gold counter, so Part 8a ends with something you can play.
+Chests already spawn, and `TreasureConsumable.activate()` already knows how to add their gold. What is missing is the trigger: nothing happens when the player steps on a chest. This section adds that trigger and a gold counter, so Part 9 ends with something you can play.
 
 ### `ItemAction`
 
@@ -879,7 +879,7 @@ Importing `ItemAction` at module level is safe for the same reason as the `TYPE_
 
 Treasure should be collected automatically when the player steps on it. This requires three additions.
 
-First, add a `GameMap.get_items_at(x, y)` helper that returns all items at a given position, matching the `get_actor_at` naming from Part 6. Reuse the module-level `Item` import added earlier in this part:
+First, add a `GameMap.get_items_at(x, y)` helper that returns all items at a given position, matching the `get_actor_at` naming from Part 7. Reuse the module-level `Item` import added earlier in this part:
 
 ```python
 def get_items_at(self, x: int, y: int) -> list[Item]:
@@ -961,7 +961,7 @@ Call it from `Engine.render()`:
 
 ---
 
-## Testing Part 8a
+## Testing Part 9
 
 Run the game and verify the following:
 
@@ -970,11 +970,11 @@ Run the game and verify the following:
 - Walking over a chest shows "You found 10 gold!" and the `$` symbol disappears.
 - A monster that steps on a chest leaves it in place; only the player collects it.
 - The gold counter above the HP bar increments each time a chest is collected.
-- No keyboard interactions with items exist yet. The `G`, `I`, and `D` keys will be added in Part 8b.
+- No keyboard interactions with items exist yet. The `G`, `I`, and `D` keys will be added in Part 10.
 
-As with monsters in Part 5a, occupied positions are skipped rather than retried, so `max_items_per_room` is an upper bound, not a guarantee. If your first few rooms only show one item type, that is normal randomness, not a bug. To check both types reliably while testing, you can temporarily raise the floor with `min_items_per_room = max_items_per_room = 2`, then restore the tutorial values once you have confirmed both appear.
+As with monsters in Part 5, occupied positions are skipped rather than retried, so `max_items_per_room` is an upper bound, not a guarantee. If your first few rooms only show one item type, that is normal randomness, not a bug. To check both types reliably while testing, you can temporarily raise the floor with `min_items_per_room = max_items_per_room = 2`, then restore the tutorial values once you have confirmed both appear.
 
-If both item types appear, hover names work, and chests add to your gold, Part 8a is complete.
+If both item types appear, hover names work, and chests add to your gold, Part 9 is complete.
 
 ---
 
@@ -985,7 +985,7 @@ If both item types appear, hover names work, and chests add to your gold, Part 8
 - `Inventory` and `HealingConsumable` exist and hold real data, but nothing calls them yet: no key picks up an item.
 - `ItemAction` performs an item's effect. `Consumable.on_contact()` uses it when an actor steps on an item with `auto_activate` set, and `TreasureConsumable` only reacts to the player.
 - `GameMap.get_items_at()` and `hud.render_gold()` complete the chest: it is collected on contact, and the gold counter shows the total.
-- Health potions and chests spawn on the floor from a weighted table, and their names already show on hover, reusing the lookup Part 7 built.
+- Health potions and chests spawn on the floor from a weighted table, and their names already show on hover, reusing the lookup Part 8 built.
 
 **Local Class Diagram**:
 
@@ -1027,6 +1027,6 @@ game/
     └── map_generator.py        ← modified
 ```
 
-Continue to [Part 8b: Inventory](part-10.md) to pick up, use, and drop these items.
+Continue to [Part 10: Inventory](part-10.md) to pick up, use, and drop these items.
 
 ---

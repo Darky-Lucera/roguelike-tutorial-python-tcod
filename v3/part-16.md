@@ -1,16 +1,16 @@
-# Part 11a: Dungeon Levels
+# Part 16: Dungeon Levels
 
 This part and the next give the dungeon depth and the player a way to grow stronger. The two systems are almost independent, so each one gets its own part.
 
 This part adds more floors: stairs down to new floors and back up to the ones already visited.
 
-**Part 11b** adds experience: enemies give XP when they die, and the player levels up and chooses a bonus.
+**Part 17** adds experience: enemies give XP when they die, and the player levels up and chooses a bonus.
 
 ---
 
 ## What You Will Build
 
-By the end of Part 11a, the dungeon has more than one floor. The player finds the `>` in the last room of a floor, presses Enter, and arrives on a new, deeper floor. The `<` leads back up to the floor above, exactly as the player left it. The HUD shows the current floor and a wider HP bar.
+By the end of Part 16, the dungeon has more than one floor. The player finds the `>` in the last room of a floor, presses Enter, and arrives on a new, deeper floor. The `<` leads back up to the floor above, exactly as the player left it. The HUD shows the current floor and a wider HP bar.
 
 ## Learning goals
 
@@ -19,7 +19,7 @@ In this part we will:
 - Introduce `GameWorld` to separate "how to generate maps" from the current map
 - Add stairs that go down to a new floor and back up to the previous one
 - Keep every visited floor, so going back up returns to the same map
-- Show the floor number in the HUD, and widen the HP bar for the XP bar of Part 11b
+- Show the floor number in the HUD, and widen the HP bar for the XP bar of Part 17
 
 ---
 
@@ -181,12 +181,12 @@ Update `game/setup_game.py` to replace the direct `generate_dungeon` call with `
 The engine is now created first, because `GameWorld` needs it, and `GameWorld` gets the player from the engine instead of a `player` argument. If you skipped Part 4 Exercise 4, create the engine with `Engine(player=player)`.
 
 !!! warning "Save file compatibility"
-    Adding `game_world` to `Engine` changes the structure of the pickled objects. A save file from Part 10b still loads, but the saved engine has no `game_world`, so the game crashes as soon as it needs one: when you take the stairs and, once the HUD shows the floor number at the end of this part, as soon as it draws the screen.
+    Adding `game_world` to `Engine` changes the structure of the pickled objects. A save file from Part 14 still loads, but the saved engine has no `game_world`, so the game crashes as soon as it needs one: when you take the stairs and, once the HUD shows the floor number at the end of this part, as soon as it draws the screen.
 
     Delete `savegames/savegame.sav` before testing this part.
 
 !!! tip "Run it now"
-    If you run the game now with `uv run main.py` (or `python main.py`), you can check that nothing broke: start a new game and it plays exactly as in Part 10c. The map now comes from `GameWorld`, but there is only one floor and nothing on screen has changed.
+    If you run the game now with `uv run main.py` (or `python main.py`), you can check that nothing broke: start a new game and it plays exactly as in Part 15. The map now comes from `GameWorld`, but there is only one floor and nothing on screen has changed.
 
     Running the game after a refactor like this one is a good habit: if something broke, you know it was one of the last few changes.
 
@@ -236,7 +236,7 @@ class Stairs(Entity):
         self.direction = direction
 ```
 
-`stays_visible=True` keeps the stairs drawn once the player has discovered their tile, even outside the FOV, so they are easy to find again. If you wrote the mapping scroll (Part 9b Exercise 1), it now shows the stairs too.
+`stays_visible=True` keeps the stairs drawn once the player has discovered their tile, even outside the FOV, so they are easy to find again. If you wrote the mapping scroll (Part 12 Exercise 1), it now shows the stairs too.
 
 Add to `game/data/sprites.py`:
 
@@ -408,7 +408,7 @@ DESCEND = Color(0x9F, 0x3F, 0xFF)
 ASCEND  = Color(0x9F, 0x9F, 0xFF)
 ```
 
-In `game/actions.py`, import `colors` for the new messages, and `StairsDirection`. If you did Part 6 Exercise 1, you already import `colors`:
+In `game/actions.py`, import `colors` for the new messages, and `StairsDirection`. If you did Part 7 Exercise 1, you already import `colors`:
 
 ```diff
 +from game.data import colors
@@ -483,7 +483,7 @@ Floor: 1             $ 0
 
 **Step 1.** Add the `Color` import and a contrast-aware text helper to `game/hud.py`.
 
-Part 10a already set `config.BAR_WIDTH` to 24 (wider than the old 20). The wider bar leaves room for the XP bar that Part 11b adds below the HP bar, with the level number inside it. `BAR_TEXT_DARK` (added in Step 2) is used when the bar's fill color is so light that white text would be hard to read.
+Part 13 already set `config.BAR_WIDTH` to 24 (wider than the old 20). The wider bar leaves room for the XP bar that Part 17 adds below the HP bar, with the level number inside it. `BAR_TEXT_DARK` (added in Step 2) is used when the bar's fill color is so light that white text would be hard to read.
 
 `_print_bar_text` draws a string one character at a time. For each character it checks whether that column is inside the filled part of the bar, picks the matching fill or empty color, and then chooses a light or dark text color by contrast. The text stays readable wherever the edge of the bar is:
 
@@ -571,7 +571,7 @@ Replace the final `console.print` in `render_bar`. The HP text is now centered i
 +    )
 ```
 
-`bar_color_fg` and `bar_color_bg` come from Part 7 Exercise 1 (colored HP bar). If you skipped that exercise, pass `filled_color = colors.HP_BAR_FILLED` and `empty_color = colors.HP_BAR_EMPTY` instead.
+`bar_color_fg` and `bar_color_bg` come from Part 8 Exercise 1 (colored HP bar). If you skipped that exercise, pass `filled_color = colors.HP_BAR_FILLED` and `empty_color = colors.HP_BAR_EMPTY` instead.
 
 **Step 3.** Add `FLOOR` to `game/data/colors.py`:
 
@@ -652,11 +652,11 @@ Floor: 1             $ 0
 [      HP: 30/30       ]
 ```
 
-Row `46`, under the HP bar, is still free. Part 11b puts the XP bar there.
+Row `46`, under the HP bar, is still free. Part 17 puts the XP bar there.
 
 ---
 
-## Testing Part 11a
+## Testing Part 16
 
 Run the game with `uv run main.py` (or `python main.py`):
 
@@ -670,7 +670,7 @@ Run the game with `uv run main.py` (or `python main.py`):
 - [ ] The player's HP and inventory persist across floor transitions
 - [ ] Pressing Enter where there are no stairs shows "There are no stairs here." and costs no turn
 
-If every floor transition works, Part 11a is complete.
+If every floor transition works, Part 16 is complete.
 
 ---
 
@@ -738,11 +738,11 @@ The next parts assume you did these exercises. Try each one on your own first. I
     Then think like a player who wants to cheat: what can they do with this save? Is it still worth having?
 
     ??? note "Reference implementation"
-        `save_as()` needs the active game state (Part 10b), and `TakeStairsAction` does not know it. The place that knows both the action and the state is `GameState.handle_events()`. A new floor is easy to detect there: `GameWorld.floors` gets one more map only when the player reaches a floor for the first time. In `game/game_states.py`:
+        `save_as()` needs the active game state (Part 14), and `TakeStairsAction` does not know it. The place that knows both the action and the state is `GameState.handle_events()`. A new floor is easy to detect there: `GameWorld.floors` gets one more map only when the player reaches a floor for the first time. In `game/game_states.py`:
 
         ```diff
                  if action is not None:
-        +            floors_before = len(self.engine.game_world.floors)  # Part-11a. Exercise 1: Autosave on a new floor
+        +            floors_before = len(self.engine.game_world.floors)  # Part-16. Exercise 1: Autosave on a new floor
                      try:
                          action.perform(self.engine, self.engine.player)
 
@@ -750,7 +750,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
                          MessageLog.add_message(str(ex), colors.INVALID)
                          return self
 
-        +            # Part-11a. Exercise 1: Autosave on a new floor
+        +            # Part-16. Exercise 1: Autosave on a new floor
         +            if len(self.engine.game_world.floors) > floors_before:
         +                self.autosave()
         +
@@ -760,7 +760,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
         And a new method of `GameState`, after `handle_events()`:
 
         ```python
-            # Part-11a. Exercise 1: Autosave on a new floor
+            # Part-16. Exercise 1: Autosave on a new floor
             def autosave(self) -> None:
                 try:
                     self.engine.save_as(config.SAVE_PATH, self)

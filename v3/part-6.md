@@ -1,10 +1,10 @@
-# Part 5b: Enemies That Hunt
+# Part 6: Enemies That Hunt
 
-In **Part 5a** the dungeon filled with orcs and trolls, but they stand still like statues. This part brings them to life: after each of your moves, every enemy that can see you takes its own turn and comes for you.
+In **Part 5** the dungeon filled with orcs and trolls, but they stand still like statues. This part brings them to life: after each of your moves, every enemy that can see you takes its own turn and comes for you.
 
 ## What You Will Build
 
-By the end of Part 5b, enemies take a turn after every action of yours. A visible enemy walks toward you, around walls and around other monsters, and attacks when it stands next to you (for now, the attack only prints a message). Waiting with `.` or numpad 5 passes a turn and lets them come closer.
+By the end of Part 6, enemies take a turn after every action of yours. A visible enemy walks toward you, around walls and around other monsters, and attacks when it stands next to you (for now, the attack only prints a message). Waiting with `.` or numpad 5 passes a turn and lets them come closer.
 
 ## Learning goals
 
@@ -30,7 +30,7 @@ Most roguelikes are turn-based: the world waits until the player acts. In this p
 
 Each step hides a design choice.
 
-**What costs a turn?** Every action the player sends costs a turn, even one that fails. If you walk into a wall, nothing moves, but the enemies still act. This is a simplification, and the simplest version to teach. Many roguelikes do not charge a turn for it: in NetHack, for example, walking into a wall takes no game time. The usual way to get that behavior is to have the action raise a small exception, such as `Impossible("...")`, and have the game skip the enemy turns when it catches one. Part 8a introduces this `Impossible` exception for failures the player should read about, such as a full inventory. It keeps wall bumps silent, so in this tutorial they still cost a turn.
+**What costs a turn?** Every action the player sends costs a turn, even one that fails. If you walk into a wall, nothing moves, but the enemies still act. This is a simplification, and the simplest version to teach. Many roguelikes do not charge a turn for it: in NetHack, for example, walking into a wall takes no game time. The usual way to get that behavior is to have the action raise a small exception, such as `Impossible("...")`, and have the game skip the enemy turns when it catches one. Part 9 introduces this `Impossible` exception for failures the player should read about, such as a full inventory. It keeps wall bumps silent, so in this tutorial they still cost a turn.
 
 **Enemies first, or FOV first?** In step 2, enemies use the FOV from the *start* of the turn, before the player moved. When the player steps into an enemy's range, that enemy does not react until the following turn. Swapping steps 2 and 3 makes enemies react at once, but creates a different problem: an enemy could step toward you before you ever saw it on screen. Both orders are valid roguelike conventions. We keep the FOV update last, so you always see an enemy at least once before it moves.
 
@@ -99,7 +99,7 @@ class HostileEnemy(BaseAI):
 ```
 
 !!! info "`BaseAI` uses an informal contract, not `ABC`"
-    `Action` used `ABC` and `@abstractmethod` because it is a public contract: the engine creates many action types through it, so enforcing the contract at construction time is worth it. `BaseAI` instead starts with an informal contract: `perform` just raises `NotImplementedError`, which documents that subclasses must override it without the extra machinery. In Part 6, `BaseAI` joins the component pattern (it inherits from `BaseComponent`), but it keeps this informal `NotImplementedError` style rather than becoming an `ABC`.
+    `Action` used `ABC` and `@abstractmethod` because it is a public contract: the engine creates many action types through it, so enforcing the contract at construction time is worth it. `BaseAI` instead starts with an informal contract: `perform` just raises `NotImplementedError`, which documents that subclasses must override it without the extra machinery. In Part 7, `BaseAI` joins the component pattern (it inherits from `BaseComponent`), but it keeps this informal `NotImplementedError` style rather than becoming an `ABC`.
 
 !!! question "Why two different actions?"
     `max(abs(dx), abs(dy))` is the number of moves between the enemy and the player when diagonal steps are allowed. When it is `1`, the player is on one of the eight neighbor tiles, and the enemy attacks with `BumpAction`, the same action the player uses. The same placeholder `MeleeAction` (for now it only prints a message) runs when they hit the player.
@@ -325,14 +325,14 @@ As before, when the player is next to the enemy, it attacks with a plain bump. O
 !!! note "Enemies forget you the instant you leave their sight"
     The opening `if not engine.game_map.visible[entity.x, entity.y]: return` means a monster stops the moment it loses sight of you, even if it was chasing you a tile ago. This keeps the AI as simple as possible while you learn the pattern, but it is not very convincing: a monster that just saw you turn a corner should at least walk to where you were.
 
-    Part 12a fixes this in its Exercise 4, *Monsters that remember*, by giving each enemy a `target_position` to walk toward. That one change also makes breaking line of sight a tactic: you can lead monsters out of a room you do not want to fight in.
+    Part 18 fixes this in its Exercise 4, *Monsters that remember*, by giving each enemy a `target_position` to walk toward. That one change also makes breaking line of sight a tactic: you can lead monsters out of a room you do not want to fight in.
 
 !!! tip "Run it now"
     Run the game again and repeat the test with the wall: the enemy now walks around it. In a corridor, a second monster waits behind the first or looks for another way, instead of pushing into it.
 
 ---
 
-## Testing Part 5b
+## Testing Part 6
 
 Run the game with `uv run main.py` (or `python main.py`):
 

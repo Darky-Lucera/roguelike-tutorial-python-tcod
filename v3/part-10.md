@@ -1,10 +1,10 @@
-# Part 8b: Inventory
+# Part 10: Inventory
 
-In **Part 8a** we built the item data model: items exist in the dungeon, and chests are collected on contact, but nothing else can be touched yet. This part adds the player-facing side: actions, keyboard bindings, and the inventory overlay.
+In **Part 9** we built the item data model: items exist in the dungeon, and chests are collected on contact, but nothing else can be touched yet. This part adds the player-facing side: actions, keyboard bindings, and the inventory overlay.
 
 ## What You Will Build
 
-By the end of **Part 8b**, the player can pick up health potions with `G`, browse the inventory with `I`, use items by letter, and drop items with `D`.
+By the end of **Part 10**, the player can pick up health potions with `G`, browse the inventory with `I`, use items by letter, and drop items with `D`.
 
 ## Learning goals
 
@@ -31,7 +31,7 @@ So in this part the cycle moves into `GameState.handle_events()`. Each state the
 
 ### Modal screens
 
-A *modal* screen takes all the input until it closes: while the inventory is open, letter keys select items instead of moving the player. We already have one modal screen: `GameOverState` from Part 7 draws an overlay on top of the map and handles its own keys.
+A *modal* screen takes all the input until it closes: while the inventory is open, letter keys select items instead of moving the player. We already have one modal screen: `GameOverState` from Part 8 draws an overlay on top of the map and handles its own keys.
 
 The inventory overlay is the same kind of state. It overrides `on_render()` to draw on top of the map, and `event_keydown()` to handle its own keys. It closes in one of two ways:
 
@@ -44,7 +44,7 @@ Any state can open any other state. The current state is simply `self.engine.gam
 
 ## Update `game/actions.py`
 
-Add two new action classes, and import `Impossible` and `MessageLog` at the top of the file. If a Part 7 exercise already added the `MessageLog` import, keep a single copy:
+Add two new action classes, and import `Impossible` and `MessageLog` at the top of the file. If a Part 8 exercise already added the `MessageLog` import, keep a single copy:
 
 ```diff
  from game.entities.entity import Actor, Item
@@ -82,7 +82,7 @@ class DropItem(ItemAction):
 
 `PickupAction` iterates `engine.game_map.items` (the new property) looking for an item at the player's position. If found, it delegates to `inventory.add_item()`, which removes the item from the map's entity list, transfers ownership to the inventory, and appends it to `inventory.items`. Both trailing `raise Impossible` statements ensure the player always gets feedback.
 
-`DropItem` extends the `ItemAction` from Part 8a because dropping also needs the item reference, but calls `inventory.drop_item()` instead, raising `Impossible` on the `False` case the same way `PickupAction` does for a full inventory.
+`DropItem` extends the `ItemAction` from Part 9 because dropping also needs the item reference, but calls `inventory.drop_item()` instead, raising `Impossible` on the `False` case the same way `PickupAction` does for a full inventory.
 
 Both actions start with `assert isinstance(entity, Actor)`, as `ItemAction` does: only actors have an `inventory`.
 
@@ -178,7 +178,7 @@ Also add `INVALID` to `game/data/colors.py`, since the rewritten `handle_events`
 
 `INVALID` is yellow: it is used for every rejection the player should read, from a full inventory to an already-healed condition.
 
-Now rewrite `GameState.handle_events()` in `game/game_states.py` to own the full execution cycle. `from game.data import colors` was already imported in Part 7. `Impossible` and `MessageLog` are new (if Part 7's log scrolling exercise already added `MessageLog`, keep a single copy):
+Now rewrite `GameState.handle_events()` in `game/game_states.py` to own the full execution cycle. `from game.data import colors` was already imported in Part 8. `Impossible` and `MessageLog` are new (if Part 8's log scrolling exercise already added `MessageLog`, keep a single copy):
 
 ```diff
 +from game.exceptions import Impossible
@@ -257,7 +257,7 @@ Key differences from the old engine code:
     The rule is: if the player needs to read why an action failed, raise `Impossible`; if the failure is obvious from what is on screen, return silently.
 
 !!! info "Why an exception instead of a result-object?"
-    Part 8a chose `raise Impossible(...)` over the other common option: a result-object, for example `ActionResult(success, message)`. A result-object needs no exceptions, and a caller can inspect the result and decide what to do next. The cost is that every function in between has to check the result and pass it on. That repeated pass-it-on code is what the comment below calls plumbing.
+    Part 9 chose `raise Impossible(...)` over the other common option: a result-object, for example `ActionResult(success, message)`. A result-object needs no exceptions, and a caller can inspect the result and decide what to do next. The cost is that every function in between has to check the result and pass it on. That repeated pass-it-on code is what the comment below calls plumbing.
 
     Here is the same `activate()` → `perform()` chain you just built, shown with the result-object mechanism instead:
 
@@ -345,16 +345,16 @@ Remove the vi keys block from `MOVE_KEYS` in `game/data/keys.py`:
 ```
 
 !!! info "Numpad vs. regular number keys"
-    `tcod.event.KeySym.KP_1`–`KP_9` are different key codes from `tcod.event.KeySym.N1`–`N9`. Numpad keys still work for movement. Regular number keys (`1`–`9`, `0`) remain free for future use, such as equipment slots in Part 13b.
+    `tcod.event.KeySym.KP_1`–`KP_9` are different key codes from `tcod.event.KeySym.N1`–`N9`. Numpad keys still work for movement. Regular number keys (`1`–`9`, `0`) remain free for future use, such as equipment slots in Part 24.
 
 !!! warning "No numpad, no default diagonals"
-    Some laptop keyboards have no numpad. On those keyboards, removing the vi keys leaves no diagonal movement: the arrow keys only cover the four cardinal directions. This tutorial does not add a replacement binding for that case. Part 10d lets every player choose their own keys from a file; until then, add your own keys to `MOVE_KEYS` in `game/data/keys.py` if you need diagonals without a numpad.
+    Some laptop keyboards have no numpad. On those keyboards, removing the vi keys leaves no diagonal movement: the arrow keys only cover the four cardinal directions. This tutorial does not add a replacement binding for that case. Part 30 lets every player choose their own keys from a file; until then, add your own keys to `MOVE_KEYS` in `game/data/keys.py` if you need diagonals without a numpad.
 
 ---
 
 ## Update `MainGameState`
 
-The three new actions get named bindings in `game/data/keys.py` first, like every key since Part 5a. Add them at the end of the file:
+The three new actions get named bindings in `game/data/keys.py` first, like every key since Part 5. Add them at the end of the file:
 
 ```python
 KEY_PICKUP      = tcod.event.KeySym.G
@@ -417,7 +417,7 @@ Add the inventory overlay colors to `game/data/colors.py`:
 
 The inventory overlay uses two distinct color schemes: green tones for item use (activation) and purple tones for item dropping. At a glance, the player always knows which overlay is open. The `INVENTORY_MENU_*` constants are shared by both schemes: title, text, and dim shades that look the same in either overlay, plus the key badge foreground.
 
-Item names come from data, so a very long name could overflow the panel. A small helper trims text to a maximum width and marks the cut with `...`. Add it to `game/game_states.py`, next to `_draw_panel` from Part 7:
+Item names come from data, so a very long name could overflow the panel. A small helper trims text to a maximum width and marks the cut with `...`. Add it to `game/game_states.py`, next to `_draw_panel` from Part 8:
 
 ```python
 def _trim_text(text: str, max_width: int) -> str:
@@ -469,7 +469,7 @@ class InventoryState(GameState):
     ROW_BG_COLOR = colors.BLACK
 ```
 
-`TITLE`, `PROMPT`, and the four color class variables follow the same class-variable pattern introduced in Part 7 for `GameOverState`. The next two classes each override them: green tones for activation, purple tones for dropping, so the player always knows which overlay is open at a glance.
+`TITLE`, `PROMPT`, and the four color class variables follow the same class-variable pattern introduced in Part 8 for `GameOverState`. The next two classes each override them: green tones for activation, purple tones for dropping, so the player always knows which overlay is open at a glance.
 
 `on_render()` is the longest method in this chapter. It draws the overlay in five steps, in order, and each step adds its code to the end of the method.
 
@@ -484,7 +484,7 @@ class InventoryState(GameState):
         console.bg[:] = console.bg // 2
 ```
 
-`on_render()` renders the map first via `super()`, and dims it with the same `// 2` trick introduced in Part 7 for the game-over screen.
+`on_render()` renders the map first via `super()`, and dims it with the same `// 2` trick introduced in Part 8 for the game-over screen.
 
 **2. Size the panel to fit the content.**
 
@@ -699,7 +699,7 @@ class InventoryDropState(InventoryState):
 !!! info "Pattern: Template Method"
     `InventoryState` defines the complete algorithm (render the overlay, map keys to items, call `on_item_selected`) but leaves the final step as an abstract hook that each concrete subclass fills in. `InventoryUseState` uses the item; `InventoryDropState` drops it. The skeleton of the algorithm lives in the base class; the variation lives in the subclasses.
 
-    The same structure appears with `on_index_selected` in `SelectIndexState` (Part 9a).
+    The same structure appears with `on_index_selected` in `SelectIndexState` (Part 11).
 
     → [Refactoring Guru: Template Method](https://refactoring.guru/design-patterns/template-method) ([Python example](https://refactoring.guru/design-patterns/template-method/python/example))
 
@@ -708,11 +708,11 @@ class InventoryDropState(InventoryState):
 You will notice that `InventoryUseState` and `InventoryDropState` are referenced in `GameState.handle_events()`, which is defined earlier in the same file. This is fine in Python: method bodies are only executed when called, at which point all classes in the module are already defined.
 
 !!! tip "Run it now"
-    If you run the game now, `I` opens the "Use Item" overlay for real: the map dims, the framed panel appears, and a health potion shows up as a row with its `[ a ]` key badge. Selecting it while injured heals you and closes the overlay; at full health it logs the familiar "already full" rejection instead, and the overlay stays open. `D` opens the purple "Drop Item" overlay the same way; dropping an item always succeeds and closes it. Walking onto a chest still gives you its gold, as in Part 8a, so the new states did not break it. The pickup-use-drop loop for potions is complete, and confirming it now is easier than debugging it together with the exercises later.
+    If you run the game now, `I` opens the "Use Item" overlay for real: the map dims, the framed panel appears, and a health potion shows up as a row with its `[ a ]` key badge. Selecting it while injured heals you and closes the overlay; at full health it logs the familiar "already full" rejection instead, and the overlay stays open. `D` opens the purple "Drop Item" overlay the same way; dropping an item always succeeds and closes it. Walking onto a chest still gives you its gold, as in Part 9, so the new states did not break it. The pickup-use-drop loop for potions is complete, and confirming it now is easier than debugging it together with the exercises later.
 
 ---
 
-## Testing Part 8b
+## Testing Part 10
 
 Run the game and verify the following:
 
@@ -735,7 +735,7 @@ Run the game and verify the following:
 
 ## Summary
 
-The items from Part 8a are now part of play. Key additions:
+The items from Part 9 are now part of play. Key additions:
 
 - **`PickupAction`, `DropItem`**: pickup and drop are actions, like using an item, so they cost a turn like any other action, and they reject impossible requests with `Impossible`
 - **`GameState.handle_events()`**: runs the whole action cycle; one `except Impossible` shows every rejection in the log, and a failed action costs no turn
@@ -755,7 +755,7 @@ The items from Part 8a are now part of play. Key additions:
 
 ![classes](images/classes/part10_local_classes.png)
 
-**Full Class Diagram** (Parts 8a and 8b):
+**Full Class Diagram** (Parts 9 and 10):
 
 ![classes](images/classes/part10_classes.png)
 
@@ -856,7 +856,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
 
         `InventoryState.event_keydown()`: replace the index computation with a loop checking `stack[0].key is not None and stack[0].key == key`. After it (and the escape check), add a fallback for stray letters: if `ord("a") <= int(key) <= ord("z")`, log `"Invalid entry."` in `colors.INVALID` and return `None`.
 
-        `MainGameState.event_keydown()`: add a fallback at the end that scans the inventory for an item whose `key` matches `event.sym` and calls `item.consumable.get_action()`. Same effect as opening the inventory and selecting it; if it needs targeting (Part 9a), the targeting UI opens just the same.
+        `MainGameState.event_keydown()`: add a fallback at the end that scans the inventory for an item whose `key` matches `event.sym` and calls `item.consumable.get_action()`. Same effect as opening the inventory and selecting it; if it needs targeting (Part 11), the targeting UI opens just the same.
 
         `PickupAction`: after the `"You picked up the ..."` message, if `item.key is not None`, log a second line: `MessageLog.add_message(f"Press {chr(item.key).upper()} to use it.")`. Exercise 4 turns the key into a proper badge.
 
@@ -864,16 +864,16 @@ The next parts assume you did these exercises. Try each one on your own first. I
 
 4. **Item hotkey constants and `key_label`**:
 
-    Exercise 3 wired the item hotkeys as raw `tcod.event.KeySym` values in `game/entities/factories.py`; they are the only bindings left outside `game/data/keys.py`. Bring them home as named constants (`HEALTH_POTION`, `BACKPACK_SCROLL`), and add a small `key_label` helper that formats a key as a badge like `[ H ]` or `[ Esc ]` (the pickup hint from Exercise 3 renders through it, and the Part 10a main menu will use it too).
+    Exercise 3 wired the item hotkeys as raw `tcod.event.KeySym` values in `game/entities/factories.py`; they are the only bindings left outside `game/data/keys.py`. Bring them home as named constants (`HEALTH_POTION`, `BACKPACK_SCROLL`), and add a small `key_label` helper that formats a key as a badge like `[ H ]` or `[ Esc ]` (the pickup hint from Exercise 3 renders through it, and the Part 13 main menu will use it too).
 
     !!! tip "How `key_label` picks a name"
         Three rules, in order: an entry in `_SPECIAL_KEY_NAMES` wins first (`ESCAPE` becomes `Esc`); otherwise, a printable ASCII code (32 to 126) becomes `chr(v).upper()`, so the period key reads `.` instead of the verbose `"PERIOD"`; everything else falls back to `sym.name` (`"F1"`, `"KP_8"`, `"UP"`).
 
     ??? note "Reference implementation"
-        Additions to `game/data/keys.py`. The helper goes near the top of the file, after the `tcod.event` import; the hotkey constants go at the end. The `LOG_SCROLL_*` block appears as context: it comes from Part 7 Exercise 2, not from this one:
+        Additions to `game/data/keys.py`. The helper goes near the top of the file, after the `tcod.event` import; the hotkey constants go at the end. The `LOG_SCROLL_*` block appears as context: it comes from Part 8 Exercise 2, not from this one:
 
         ```python
-        # Part-8b. Exercise 4: Item hotkey constants and key_label
+        # Part-10. Exercise 4: Item hotkey constants and key_label
         _SPECIAL_KEY_NAMES = {
             tcod.event.KeySym.ESCAPE: "Esc",
         }
@@ -885,11 +885,11 @@ The next parts assume you did these exercises. Try each one on your own first. I
         ```
 
         ```python
-        # Part-7. Exercise 2: Scroll the message panel
+        # Part-8. Exercise 2: Scroll the message panel
         LOG_SCROLL_UP   = tcod.event.KeySym.PAGEUP
         LOG_SCROLL_DOWN = tcod.event.KeySym.PAGEDOWN
 
-        # Part-8b. Exercise 4: Item hotkey constants and key_label
+        # Part-10. Exercise 4: Item hotkey constants and key_label
         HEALTH_POTION   = tcod.event.KeySym.H
         BACKPACK_SCROLL = tcod.event.KeySym.B
         ```

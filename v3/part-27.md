@@ -1,12 +1,12 @@
-# Part 13e: Ranged Combat
+# Part 27: Ranged Combat
 
-In **Parts 13c and 13d** the spells learned to fly: a bolt, a fireball, and a dot that travel from the caster to the target. Only scrolls can do that, though, and scrolls run out. This part gives the player a bow, a new stat to aim it, and a reason to fear open rooms: an archer that shoots back.
+In **Parts 25 and 26** the spells learned to fly: a bolt, a fireball, and a dot that travel from the caster to the target. Only scrolls can do that, though, and scrolls run out. This part gives the player a bow, a new stat to aim it, and a reason to fear open rooms: an archer that shoots back.
 
 ---
 
 ## What You Will Build
 
-By the end of Part 13e, the dungeon holds a bow. Equip it and press **Space**: an arrow flies to the nearest enemy, flashes on impact, and does damage based on a new stat, **dexterity**. To pick another target, press **Tab** and aim; the arrow hits the first creature in its path. From floor 3, archers appear: they never move, but they shoot you every turn they can see you. When you level up, a fourth option raises your dexterity.
+By the end of Part 27, the dungeon holds a bow. Equip it and press **Space**: an arrow flies to the nearest enemy, flashes on impact, and does damage based on a new stat, **dexterity**. To pick another target, press **Tab** and aim; the arrow hits the first creature in its path. From floor 3, archers appear: they never move, but they shoot you every turn they can see you. When you level up, a fourth option raises your dexterity.
 
 ## Learning goals
 
@@ -14,13 +14,13 @@ In this part we will:
 
 - Add a second attack stat, `dexterity`, with the same damage formula as melee
 - Give `Equippable` a dexterity bonus and a `ranged` flag, so the bow is a weapon like the others
-- Write `FireAction`, one action that the player and the monsters share, built on the animations of Parts 13c and 13d
+- Write `FireAction`, one action that the player and the monsters share, built on the animations of Parts 25 and 26
 - Give the bow two keys: a quick shot at the nearest enemy, and an aimed shot with the target cursor
 - Hit the first actor on the line of fire, not the tile the player picked
 - Build the simplest ranged AI, a turret, in a few lines
 
 !!! info "Where you stand"
-    This part touches code from several exercises: the persistent item keys (Part 8b Exercises 3 and 4), `max_capacity` (Part 8b Exercise 2), the ghoul (Part 12a Exercise 2), and the inventory bonuses (Part 13b Exercise 1). The listings keep their marked lines; if you skipped one of those exercises, omit its lines.
+    This part touches code from several exercises: the persistent item keys (Part 10 Exercises 3 and 4), `max_capacity` (Part 10 Exercise 2), the ghoul (Part 18 Exercise 2), and the inventory bonuses (Part 24 Exercise 1). The listings keep their marked lines; if you skipped one of those exercises, omit its lines.
 
 ---
 
@@ -32,13 +32,13 @@ This section is for reading; there is nothing to type yet. If you want to start 
 
 The bow could use `strength`, like the sword. Then it would only be a sword with reach, and the best weapon would always be whichever has the bigger number. A separate stat makes the bow a different way to play. Every point you put into dexterity when you level up is a point you did not put into strength or defense, so a player who likes the bow builds a different character from a player who likes the sword.
 
-The formula does not change. Melee damage since Part 6 is `attack² / (attack + defense)`; ranged damage is the same with `dexterity` in place of `attack`. Everything you learned about that curve still holds, and the balance tables do not need a new column.
+The formula does not change. Melee damage since Part 7 is `attack² / (attack + defense)`; ranged damage is the same with `dexterity` in place of `attack`. Everything you learned about that curve still holds, and the balance tables do not need a new column.
 
 The bow goes in the **weapon slot**. A bow takes both hands, so equipping it takes the sword out of your hand, and you cannot have both at full strength: you shoot with the bow, and in melee you fight with your bare strength. That is the decision this part adds to the game.
 
 ### Who does the arrow hit?
 
-When the player aims, they pick a target tile, but the arrow does not teleport there. It flies along the same Bresenham line as the spells of Part 13c, and it stops at the **first actor** on that line. If an orc stands between you and the archer, the orc takes the arrow. Without this rule, the player could shoot "through" a monster that blocks a corridor, and the corridor would stop being a safe place to fight.
+When the player aims, they pick a target tile, but the arrow does not teleport there. It flies along the same Bresenham line as the spells of Part 25, and it stops at the **first actor** on that line. If an orc stands between you and the archer, the orc takes the arrow. Without this rule, the player could shoot "through" a monster that blocks a corridor, and the corridor would stop being a safe place to fight.
 
 The monsters follow the same rule, because they use the same action. An archer behind an orc hits the orc. The game does not need special code for friendly fire; it comes for free when the player and the monsters share one set of rules.
 
@@ -62,7 +62,7 @@ Open `game/entities/components/fighter.py`. Add `dexterity` to the constructor, 
              defense: float,
              strength: float,
 +            dexterity: float           = 0.0,
-             # Part-6. Exercise 2: Combat effect: critical hits
+             # Part-7. Exercise 2: Combat effect: critical hits
              critical_chance: float     = config.DEFAULT_CRITICAL_CHANCE,
              ...
          ) -> None:
@@ -73,7 +73,7 @@ Open `game/entities/components/fighter.py`. Add `dexterity` to the constructor, 
 +        self.base_dexterity      = float(dexterity)
 ```
 
-Like `strength` and `defense` in Part 13a, the stored value is the base, and a property adds the equipment bonus:
+Like `strength` and `defense` in Part 23, the stored value is the base, and a property adds the equipment bonus:
 
 ```diff
      @property
@@ -103,7 +103,7 @@ Then add `ranged_attack()` after `melee_attack()`:
 
 It is `melee_attack()` with another stat and another verb. Only an actor with a bow calls it, and the bow gives dexterity, so the division never sees zero.
 
-The critical hits of Part 6 Exercise 2 stay a melee rule here. If you want them on arrows too, copy the same block from `melee_attack()`.
+The critical hits of Part 7 Exercise 2 stay a melee rule here. If you want them on arrows too, copy the same block from `melee_attack()`.
 
 ---
 
@@ -164,7 +164,7 @@ Add the bow and the archer to `game/data/sprites.py`:
 
 ```diff
  OGRE    = "O"
- GHOUL   = "g"  # Part-12a. Exercise 2: New monster: Ghoul
+ GHOUL   = "g"  # Part-18. Exercise 2: New monster: Ghoul
 +ARCHER  = "a"
 ```
 
@@ -191,7 +191,7 @@ In `game/data/colors.py`, add a color for each, and two for the arrow at the end
 +ARROW                = Color(224, 224, 224)
 ```
 
-The arrow has no sprite of its own. Like the lightning bolt, it uses the direction glyphs of Part 13c (`-`, `|`, `/`, `\`), so it looks like a short line that points where it flies. Unlike the bolt, it leaves no trail.
+The arrow has no sprite of its own. Like the lightning bolt, it uses the direction glyphs of Part 25 (`-`, `|`, `/`, `\`), so it looks like a short line that points where it flies. Unlike the bolt, it leaves no trail.
 
 In `game/data/config.py`, add the level-up bonus and realign the block:
 
@@ -209,7 +209,7 @@ In `game/data/config.py`, add the level-up bonus and realign the block:
 
 ## The bow template
 
-!!! note "If you did the persistent-keys exercise (Part 8b Exercise 3)"
+!!! note "If you did the persistent-keys exercise (Part 10 Exercise 3)"
     Weapons use the number keys 1 to 5. The bow takes the next free one. If you did Exercise 4 too, add it to `game/data/keys.py` before you write the template:
 
     ```python
@@ -230,8 +230,8 @@ bow = Item(
         dexterity_bonus = 2.0,
         ranged          = True,
     ),
-    # Part-8b. Exercise 3: Persistent item keys
-    key        = keys.BOW,  # Part-8b. Exercise 4: Item hotkey constants and key_label
+    # Part-10. Exercise 3: Persistent item keys
+    key        = keys.BOW,  # Part-10. Exercise 4: Item hotkey constants and key_label
 )
 ```
 
@@ -264,7 +264,7 @@ The numbers explain the choice. Against an orc (defense 1), each weapon does thi
 
 The bow does less damage than the dagger, but it hits first: an orc that walks four tiles to you takes three or four arrows on the way. With a few levels in dexterity, the bow does as much damage as the sword.
 
-!!! note "If you did Part 13b Exercise 1"
+!!! note "If you did Part 24 Exercise 1"
     `_item_display_name()` shows a weapon's attack bonus, so the bow would show up as "Bow (+0 attack)". Check the flag first:
 
     ```diff
@@ -278,7 +278,7 @@ The bow does less damage than the dagger, but it hits first: an orc that walks f
     ```
 
 !!! warning "Old saves break again"
-    `Fighter` has a new attribute, `base_dexterity`, and `Equippable` has two. A player from an old save has no `base_dexterity`, and the first time an arrow or the level-up menu reads it, the game stops with `AttributeError`. Delete your old save files and start a new game before you test, as in Part 13a.
+    `Fighter` has a new attribute, `base_dexterity`, and `Equippable` has two. A player from an old save has no `base_dexterity`, and the first time an arrow or the level-up menu reads it, the game stops with `AttributeError`. Delete your old save files and start a new game before you test, as in Part 23.
 
 !!! tip "Run it now"
     If you run the game now, the bow exists, but it only appears on floor 2 or 3. To test it at once, cheat for a moment: in `equipment_spawns`, change the bow's band to `(1, 1)`. Floor 1 places its equipment in the starting room, so the bow (`}`) waits there next to the dagger.
@@ -293,7 +293,7 @@ The bow does less damage than the dagger, but it hits first: an orc that walks f
 
 An arrow flies along the line from the shooter to the tile you aim at, and it stops at the first actor on that line. But *when* do we look for that actor?
 
-In an enemy turn, an archer shoots, and then the other monsters move, all before any animation plays (Part 13c). An orc on the line can step aside, and another monster can step in. When the arrow starts to fly, the screen already shows them where they ended. So the arrow looks for its actor at that moment, not when the archer shoots. Then what you see is what happens: the orc that stepped aside lets the arrow pass, and the monster that stepped in takes it.
+In an enemy turn, an archer shoots, and then the other monsters move, all before any animation plays (Part 25). An orc on the line can step aside, and another monster can step in. When the arrow starts to fly, the screen already shows them where they ended. So the arrow looks for its actor at that moment, not when the archer shoots. Then what you see is what happens: the orc that stepped aside lets the arrow pass, and the monster that stepped in takes it.
 
 ### Prepare an animation before it plays
 
@@ -340,7 +340,7 @@ Most animations need nothing here, so the method does nothing by default. `Anima
 +        cls.update(math.inf, game_map)
 ```
 
-The check runs on every pass of the loop, not only the first one, because a callback can add an animation in the middle of `update()`, like the flashes of Part 13d. Nobody moves while animations play, so every animation of a turn sees the same positions: the ones where the turn ended.
+The check runs on every pass of the loop, not only the first one, because a callback can add an animation in the middle of `update()`, like the flashes of Part 26. Nobody moves while animations play, so every animation of a turn sees the same positions: the ones where the turn ended.
 
 In `game/game_states.py`, the three calls pass the map. The first is in `GameState.play_animations()`:
 
@@ -495,15 +495,15 @@ class FireAction(Action):
         shooter.fighter.ranged_attack(target)
 ```
 
-This is the lightning scroll of Part 13d in a new place: **check now, apply on arrival**. `perform()` does every check, and each failure raises `Impossible` before anything changes, so a bad target costs no turn. Then the arrow flies, the target flashes, and `strike()` applies the damage. The flash uses the colors of a melee hit from Part 13d: white when you shoot, red when an arrow hits you.
+This is the lightning scroll of Part 26 in a new place: **check now, apply on arrival**. `perform()` does every check, and each failure raises `Impossible` before anything changes, so a bad target costs no turn. Then the arrow flies, the target flashes, and `strike()` applies the damage. The flash uses the colors of a melee hit from Part 26: white when you shoot, red when an arrow hits you.
 
-The checks are in order of what the player can fix. No bow: equip one. Your own tile: move the cursor. A tile out of sight or behind a wall: pick another. `has_line_of_sight()` is the helper from Part 9b; it only looks at walls. Actors in the way are the job of `first_actor_on_line()`, which walks the same line from the tile after the shooter and returns the first actor it finds. If there is none, there is nothing to shoot at.
+The checks are in order of what the player can fix. No bow: equip one. Your own tile: move the cursor. A tile out of sight or behind a wall: pick another. `has_line_of_sight()` is the helper from Part 12; it only looks at walls. Actors in the way are the job of `first_actor_on_line()`, which walks the same line from the tile after the shooter and returns the first actor it finds. If there is none, there is nothing to shoot at.
 
 The arrow walks the same line again in `prepare()`, so it ends at the first actor on the line when it starts to fly, not at the tile the player picked. When it lands, `flash()` looks at the last tile of its path to find who it hit. For your own arrows, both walks find the same actor, because nothing moves between your shot and the flight. They can only differ in an enemy turn.
 
 `get_actor_at()` only returns living actors. So an arrow flies over the remains of an orc, and `flash()` finds no one if its actor died before the arrow landed: two archers shoot the same target in one turn, and the first arrow kills it. The `is_alive` guard in `strike()` covers the same case when the target dies during the flash.
 
-An arrow can also land after its archer died, killed by another archer's arrow in the same turn. The arrow still hits. But a dead monster has no `ai` either, so the player test in `Fighter.die()` (Part 11b) would give the dead archer the XP for its kill. Check that the attacker is alive too, in `game/entities/components/fighter.py`:
+An arrow can also land after its archer died, killed by another archer's arrow in the same turn. The arrow still hits. But a dead monster has no `ai` either, so the player test in `Fighter.die()` (Part 17) would give the dead archer the XP for its kill. Check that the attacker is alive too, in `game/entities/components/fighter.py`:
 
 ```diff
 -            if attacker is not None and attacker.ai is None:
@@ -611,9 +611,9 @@ And add three methods to `MainGameState`, after `event_keydown()`:
         )
 ```
 
-`shoot_nearest_enemy()` looks for its target like the lightning scroll of Part 9a: the nearest visible actor. It also asks for a line of sight. The field of view and the Bresenham line do not always agree at the edge of a wall, and an enemy that you see but cannot hit would only waste the key press. `min()` with a `key` function returns the item with the smallest key, here the distance to the player.
+`shoot_nearest_enemy()` looks for its target like the lightning scroll of Part 11: the nearest visible actor. It also asks for a line of sight. The field of view and the Bresenham line do not always agree at the edge of a wall, and an enemy that you see but cannot hit would only waste the key press. `min()` with a `key` function returns the item with the smallest key, here the distance to the player.
 
-`aim()` uses the targeting state that the confusion scroll uses since Part 9a: a cursor, the same keys, and a callback that turns the chosen tile into an action.
+`aim()` uses the targeting state that the confusion scroll uses since Part 11: a cursor, the same keys, and a callback that turns the chosen tile into an action.
 
 Both check the bow first, so a player with a sword in hand gets the message at once, not after picking a target. `FireAction` checks it again, because the archer does not go through these keys. None of these messages costs a turn: the methods return `None`, and no action runs.
 
@@ -651,7 +651,7 @@ class ArcherEnemy(BaseAI):
             pass  # No clear shot this turn: the archer waits
 ```
 
-`visible` is the player's field of view, the same test `HostileEnemy` uses since Part 5b: if the player can see the archer, the archer can see the player. Then the archer tries to shoot, and lets `FireAction` decide. Every reason it can fail (a wall on the line, no bow) is a reason to wait, so the AI catches `Impossible` and does nothing. When another monster stands on the line, `FireAction` does not fail: the arrow hits that monster.
+`visible` is the player's field of view, the same test `HostileEnemy` uses since Part 6: if the player can see the archer, the archer can see the player. Then the archer tries to shoot, and lets `FireAction` decide. Every reason it can fail (a wall on the line, no bow) is a reason to wait, so the AI catches `Impossible` and does nothing. When another monster stands on the line, `FireAction` does not fail: the arrow hits that monster.
 
 The template goes in `game/entities/factories.py`. It needs the `bow` template, so place it after the weapons, and move `monster_chances` below it too, just above `item_chances`. First the import:
 
@@ -670,7 +670,7 @@ archer = Actor(
     name      = "Archer",
     ai        = ArcherEnemy(),
     fighter   = Fighter(hp=10.0, defense=0.0, strength=2.0, dexterity=2.0),
-    # Part-8b. Exercise 2: Backpack growing scroll
+    # Part-10. Exercise 2: Backpack growing scroll
     inventory = Inventory(capacity=0, max_capacity=0),
     level     = Level(xp_given=60),
     equipment = Equipment(weapon=bow),
@@ -682,13 +682,13 @@ monster_chances = {
     orc:    [(1, 10), (3, 20), (5, 40), (7, 60), (9, 80)],
     archer: [(3, 15), (6, 25)],
     ogre:   [(6, 15), (7, 30), (8, 45), (9, 60)],
-    ghoul:  [(6,  5), (8, 15), (9, 30)],  # Part-12a. Exercise 2: New monster: Ghoul
+    ghoul:  [(6,  5), (8, 15), (9, 30)],  # Part-18. Exercise 2: New monster: Ghoul
 }
 ```
 
-If you skipped Part 8b Exercise 2, `Inventory` has no `max_capacity`. Do not delete the marked line, because `Actor` needs an inventory: write `inventory = Inventory(capacity=0),` instead.
+If you skipped Part 10 Exercise 2, `Inventory` has no `max_capacity`. Do not delete the marked line, because `Actor` needs an inventory: write `inventory = Inventory(capacity=0),` instead.
 
-`Equipment(weapon=bow)` puts the template bow in the archer's hand. `spawn()` makes a deep copy of the archer, and the bow inside it is copied too, so every archer carries its own bow. This is the "equipment for monsters" idea from the Part 13a Exercise 2 challenge, in its smallest form.
+`Equipment(weapon=bow)` puts the template bow in the archer's hand. `spawn()` makes a deep copy of the archer, and the bow inside it is copied too, so every archer carries its own bow. This is the "equipment for monsters" idea from the Part 23 Exercise 2 challenge, in its smallest form.
 
 The stats make the archer fragile and annoying. With dexterity 2 and the bow's +2, it does 16 / (4 + defense) per arrow: 2.7 against your starting defense, 2.3 with leather armor. It has 10 HP and no defense, so one sword hit or two arrows kill it. It gives 60 XP, a little more than an orc, because reaching it costs hit points.
 
@@ -746,7 +746,7 @@ The rest of `on_render()` already loops over `options`, so the new row draws its
          else:
 ```
 
-The character screen of Part 13b needs the new stat too. In `_character_text()`:
+The character screen of Part 24 needs the new stat too. In `_character_text()`:
 
 ```diff
          ("Defense", _stat_text(fighter.base_defense,  equipment.defense_bonus)),
@@ -755,7 +755,7 @@ The character screen of Part 13b needs the new stat too. In `_character_text()`:
 
 ---
 
-## Testing Part 13e
+## Testing Part 27
 
 Run the game with `uv run main.py` (or `python main.py`):
 
@@ -768,12 +768,12 @@ Run the game with `uv run main.py` (or `python main.py`):
 - [ ] Targeting your own tile, a tile out of sight, or an empty tile with no actor anywhere on the line shows a message and costs no turn
 - [ ] With a wall between you and your target, the game says "You have no clear shot."; with a monster between you and your target, the first monster takes the arrow
 - [ ] Archers appear from floor 3, never move, and shoot you every turn they can see you
-- [ ] An archer stops shooting once you are out of its sight. On the turn you step out, it can still shoot once: enemies see with the field of view from the start of the turn (Part 5b)
+- [ ] An archer stops shooting once you are out of its sight. On the turn you step out, it can still shoot once: enemies see with the field of view from the start of the turn (Part 6)
 - [ ] The level-up menu shows four options, and `d` raises your dexterity
 - [ ] The character screen (`S`) shows your dexterity, with 2 points from equipment while the bow is equipped
 - [ ] A new game saves and loads with an archer on the map
 
-If all of this works, Part 13e is complete.
+If all of this works, Part 27 is complete.
 
 ---
 
@@ -785,7 +785,7 @@ The player can now fight from a distance, and so can the monsters. Key additions
 - **A ranged weapon**: `Equippable` has `dexterity_bonus` and a `ranged` flag; the bow takes the weapon slot, so it competes with the sword
 - **`FireAction`**: one action for the player and the monsters; it checks at once, hits the first actor on the line, and applies the damage when the arrow lands
 - **`prepare()`**: an animation hook that runs once before the first update; the arrow uses it to find its actor where the turn left everyone
-- **Two keys**: Space shoots the nearest visible enemy, Tab reuses the targeting state of Part 9a to aim
+- **Two keys**: Space shoots the nearest visible enemy, Tab reuses the targeting state of Part 11 to aim
 - **`ArcherEnemy`**: a turret AI that lets `FireAction` decide when it can shoot
 
 **Local Class Diagram**:
@@ -857,7 +857,7 @@ Try each one on your own first. If one is too hard for now, do not let it stop y
                  if not engine.game_map.visible[entity.x, entity.y]:
                      return
 
-        +        # Part-13e. Exercise 1: Archers keep their distance
+        +        # Part-27. Exercise 1: Archers keep their distance
         +        if self.step_away(engine, entity):
         +            return
         +
@@ -867,7 +867,7 @@ Try each one on your own first. If one is too hard for now, do not let it stop y
         And add the method to `ArcherEnemy`:
 
         ```python
-            # Part-13e. Exercise 1: Archers keep their distance
+            # Part-27. Exercise 1: Archers keep their distance
             def step_away(self, engine: Engine, entity: Actor) -> bool:
                 player   = engine.player
                 game_map = engine.game_map
@@ -902,7 +902,7 @@ Try each one on your own first. If one is too hard for now, do not let it stop y
         ```diff
          ANIMATION_DURATION_SCALE = 1.0     # 0.0 resolves every animation at once
         +
-        +# Part-13e. Exercise 2: One enemy at a time
+        +# Part-27. Exercise 2: One enemy at a time
         +ONE_ENEMY_AT_A_TIME      = False   # True plays each monster's animations before the next one acts
         ```
 
@@ -917,7 +917,7 @@ Try each one on your own first. If one is too hard for now, do not let it stop y
         ```diff
         -    def handle_enemy_turns(self) -> None:
         -        for actor in list(self.game_map.actors):
-        +    # Part-13e. Exercise 2: One enemy at a time
+        +    # Part-27. Exercise 2: One enemy at a time
         +    def handle_enemy_turns(self, waiting: list[Actor]) -> None:
         +        while waiting:
         +            if config.ONE_ENEMY_AT_A_TIME and Animations.playing:
@@ -940,7 +940,7 @@ Try each one on your own first. If one is too hard for now, do not let it stop y
         -    def run_enemy_turns(self) -> BaseGameState:
         -        if self.engine.player.is_alive:
         -            self.engine.handle_enemy_turns()
-        +    # Part-13e. Exercise 2: One enemy at a time
+        +    # Part-27. Exercise 2: One enemy at a time
         +    def run_enemy_turns(self, waiting: list[Actor] | None = None) -> BaseGameState:
         +        player = self.engine.player
         +        if waiting is None:
@@ -955,6 +955,6 @@ Try each one on your own first. If one is too hard for now, do not let it stop y
                  return self.play_animations(then=self.finish_turn)
         ```
 
-        `play_animations()` calls `then()` with no arguments, so the `lambda` carries the list into the next call. A monster that dies while it waits for its turn has no `ai` any more (Part 6), and `if actor.ai:` skips it.
+        `play_animations()` calls `then()` with no arguments, so the `lambda` carries the list into the next call. A monster that dies while it waits for its turn has no `ai` any more (Part 7), and `if actor.ai:` skips it.
 
         With the option off, the loop runs every monster, the list ends empty, and the turn is the same as before. To see the difference, set it to `True` and let an archer shoot a weak monster that stands next to you: the arrow kills it before it can hit you.

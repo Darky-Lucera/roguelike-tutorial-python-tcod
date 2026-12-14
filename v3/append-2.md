@@ -7,7 +7,7 @@ This appendix explains the most common effects, what they represent, how they ar
 !!! info "Before reading"
     These effects extend `Fighter.melee_attack()` in `game/entities/components/fighter.py`. [Appendix 1](append-1.md) already mentions critical hits and hit chance separation (dodge, parry, block) briefly in its "Other Adjustments" section. This appendix develops those ideas in full.
 
-    Only melee attacks go through `melee_attack()`. The lightning scroll ([Part 9a](part-11.md)) and the fireball scroll ([Part 9b](part-12.md)) call `take_damage()` directly, so none of these effects apply to them. If you want a fire resistance to protect against the fireball, apply it in that consumable too, or move the shared steps into one function that every damage source calls.
+    Only melee attacks go through `melee_attack()`. The lightning scroll ([Part 11](part-11.md)) and the fireball scroll ([Part 12](part-12.md)) call `take_damage()` directly, so none of these effects apply to them. If you want a fire resistance to protect against the fireball, apply it in that consumable too, or move the shared steps into one function that every damage source calls.
 
 !!! note "The snippets below are design sketches"
     Most attribute names used here, such as `accuracy`, `evasion`, `block_chance`, or `status_resistance`, are illustrative. They do not exist on the tutorial's `Fighter` yet; add the ones you need to your own components before using the code. The parry and counterattack section is the exception: it integrates concretely with the tutorial's API.
@@ -301,7 +301,7 @@ Most status effects share four properties:
 - **Intensity**: how strong the effect is (how much damage per turn, how much slower the target acts).
 - **Stack behavior**: what happens when the same effect is applied twice? It can restart the duration, add to the duration, add to the intensity, or do nothing.
 
-You already built one status effect: the confusion of [Part 9a](part-11.md). `ConfusedEnemy` replaces the target's AI, counts `turns_remaining` down each turn, and gives back `previous_ai` when the count reaches zero. That is duration and clean expiry, two of the four properties above.
+You already built one status effect: the confusion of [Part 11](part-11.md). `ConfusedEnemy` replaces the target's AI, counts `turns_remaining` down each turn, and gives back `previous_ai` when the count reaches zero. That is duration and clean expiry, two of the four properties above.
 
 A general system needs more: a component that holds several effects at once, ticks each of them every turn, and shows them in the UI. That is beyond the scope of this appendix, but confusion is a good model to start from.
 
@@ -332,7 +332,7 @@ If you have no reason to prefer another order, this one is easy to reason about:
 1. **Does the attack land?** Resolve miss, dodge, parry, and block with one roll (see the next section). A miss, dodge, or parry ends the attack here with no damage; a parry may also grant a counterattack.
 2. **Armor penetration**: compute `effective_defense`.
 3. **Base formula**, using `effective_defense`.
-4. **Critical hit**: multiply the result. This is where Part 6 Exercise 2 already applies it.
+4. **Critical hit**: multiply the result. This is where Part 7 Exercise 2 already applies it.
 5. **Block**: if the roll in step 1 was a block, apply the block reduction. A fixed block value, which applies to every hit, also goes here.
 6. **Resistance**: reduce what is left according to the damage type.
 7. **Minimum damage and caps** from Appendix 1, if you use them.
@@ -588,7 +588,7 @@ Whatever you choose, apply the same rules to the player and to the enemies, or s
 
 #### Where to start
 
-The tutorial's combat works with just `damage = (attack * attack) / (attack + target.defense)`. The best first extension is a critical hit: one attribute, one multiplier, one probability check. It adds surprise without touching the defense side of the formula. You already built this in [Part 6](part-7.md) Exercise 2.
+The tutorial's combat works with just `damage = (attack * attack) / (attack + target.defense)`. The best first extension is a critical hit: one attribute, one multiplier, one probability check. It adds surprise without touching the defense side of the formula. You already built this in [Part 7](part-7.md) Exercise 2.
 
 Next, consider dodge or block before parry. Both are simpler to balance than parry because neither grants offensive options. Save parry for a later addition, once the rest of the system feels stable.
 
