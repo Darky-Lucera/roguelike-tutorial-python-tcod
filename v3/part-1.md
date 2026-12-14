@@ -84,10 +84,10 @@ def main() -> None:
     screen_height = 50
 
     tileset = tcod.tileset.load_tilesheet(
-        Path(__file__).parent / "res" / "dejavu12x12_gs_tc.png",
-        32,
-        8,
-        tcod.tileset.CHARMAP_TCOD,
+        Path(__file__).parent / "res" / "curses_12x12.png",
+        16,
+        16,
+        tcod.tileset.CHARMAP_CP437,
     )
 
     title   = "Roguelike Tutorial"
@@ -142,27 +142,25 @@ Let's go through each part.
 
 ```python
 tileset = tcod.tileset.load_tilesheet(
-    Path(__file__).parent / "res" / "dejavu12x12_gs_tc.png",
-    32, # columns in the sheet
-    8,  # rows in the sheet
-    tcod.tileset.CHARMAP_TCOD,
+    Path(__file__).parent / "res" / "curses_12x12.png",
+    16, # columns in the sheet
+    16, # rows in the sheet
+    tcod.tileset.CHARMAP_CP437,
 )
 ```
 
-`Path(__file__).parent` is the folder where `main.py` lives, so `Path(__file__).parent / "res" / "dejavu12x12_gs_tc.png"` resolves the image path relative to `main.py` itself, not the terminal's current directory. For example, if `main.py` lives in `/home/user/my-game/`, the path evaluates to `/home/user/my-game/res/dejavu12x12_gs_tc.png`, regardless of which folder you launched Python from.
+`Path(__file__).parent` is the folder where `main.py` lives, so `Path(__file__).parent / "res" / "curses_12x12.png"` resolves the image path relative to `main.py` itself, not the terminal's current directory. For example, if `main.py` lives in `/home/user/my-game/`, the path evaluates to `/home/user/my-game/res/curses_12x12.png`, regardless of which folder you launched Python from.
 
-The sheet has 32 columns and 8 rows = 256 tiles. The TCOD character map only claims the first 160 of them (five rows); the last three rows sit empty, something the end of this part takes advantage of.
+The sheet has 16 columns and 16 rows = 256 tiles, and the CP437 character map has exactly 256 entries: every tile is a character. The end of this part shows where new art can go.
 
-!!! info "`CHARMAP_TCOD` vs `CHARMAP_CP437`"
+!!! info "`CHARMAP_CP437` vs `CHARMAP_TCOD`"
     The charmap is the list that tells `load_tilesheet` which character each tile stands for, in reading order: first tile, first codepoint of the list, and so on. It must describe the layout the image was *drawn* in, so it is a property of the font file, not a preference.
 
-    `CHARMAP_TCOD` (160 entries) is the layout of the classic libtcod fonts, our DejaVu sheet among them. tcod's documentation treats it as legacy: non-standard, kept so that fonts already drawn in it still load, not recommended for new art.
+    `CHARMAP_CP437` (256 entries) is the layout of IBM's original PC character set, Code Page 437, and the standard today. It is what Dwarf Fortress tilesets use, so any sheet from the [Dwarf Fortress tileset repository](https://dwarffortresswiki.org/Tileset_repository) loads with it directly. Besides ASCII, it has box-drawing and block glyphs and many accented letters (`é`, `ñ`, `ü`, `ç`...), enough to show text in several European languages. It does not have every letter, though: `Á`, `Í`, `Ó` and `Ú`, for example, are missing.
 
-    The standard today is `CHARMAP_CP437` (256 entries): the layout of IBM's original PC character set, Code Page 437. It is what Dwarf Fortress tilesets use, and any sheet from the [Dwarf Fortress tileset repository](https://dwarffortresswiki.org/index.php/DF2014:Tileset_repository) loads with it directly.
+    `CHARMAP_TCOD` (160 entries) is the layout of the classic libtcod fonts, which older tutorials use. tcod's documentation treats it as legacy: non-standard, kept so that fonts already drawn in it still load, not recommended for new art.
 
-    This tutorial stays on `CHARMAP_TCOD` because our font is drawn in that layout; swap in a CP437 sheet and the only changes are the charmap argument and the sheet's own column and row counts.
-
-    Grids of tiles in a PNG are not the only option, either. libtcod's [font folder](https://github.com/libtcod/libtcod/tree/main/data/fonts), where our sheet comes from, points at the alternatives: Dwarf Fortress tilesets, BDF bitmap fonts (`tcod.tileset.load_bdf`), and TrueType fonts (`tcod.tileset.load_truetype_font`).
+    Grids of tiles in a PNG are not the only option, either. libtcod's [font folder](https://github.com/libtcod/libtcod/tree/main/data/fonts) points at the alternatives: Dwarf Fortress tilesets, BDF bitmap fonts (`tcod.tileset.load_bdf`), and TrueType fonts (`tcod.tileset.load_truetype_font`).
 
 ### SDL metadata and scaling hints
 
@@ -274,7 +272,7 @@ We are about to add our first module beyond `main.py`. The convention in this tu
 roguelike-tutorial/
   main.py
   res/
-    dejavu12x12_gs_tc.png
+    curses_12x12.png
   game/
     __init__.py     ← empty file, marks `game/` as a Python package
 ```
@@ -459,10 +457,10 @@ def main() -> None:
     player_y = screen_height // 2
 
     tileset = tcod.tileset.load_tilesheet(
-        Path(__file__).parent / "res" / "dejavu12x12_gs_tc.png",
-        32,
-        8,
-        tcod.tileset.CHARMAP_TCOD,
+        Path(__file__).parent / "res" / "curses_12x12.png",
+        16,
+        16,
+        tcod.tileset.CHARMAP_CP437,
     )
 
     event_handler = EventHandler()
@@ -540,13 +538,13 @@ Fair enough. The good news: **tcod does not know anything about characters.** A 
 
 The only rule is that everything stays on the grid: one tile per cell, all the same size.
 
-![extended tileset](images/dejavu12x12_gs_tc_ex.png)
+![extended tileset](images/curses_12x12_ex.png)
 
-That is the same DejaVu sheet with a few sprites painted into the lower rows (hero, orc, dagger, and so on), plus five rows of directional art added below the original eight. This part only uses the hero tile; the rest waits for the [graphics appendix](append-7.md).
+That is the same Curses sheet with eight rows of art added below the original sixteen: a few sprites (hero, orc, dagger, and so on), plus directional art. This part only uses the hero tile; the rest waits for the [graphics appendix](append-7.md).
 
-[Download dejavu12x12_gs_tc_ex.png](images/dejavu12x12_gs_tc_ex.png){ download }
+[Download curses_12x12_ex.png](images/curses_12x12_ex.png){ download }
 
-Save it in your `res/` folder as `dejavu12x12_gs_tc_ex.png`, next to the original sheet.
+Save it in your `res/` folder as `curses_12x12_ex.png`, next to the original sheet.
 
 ??? note "Where to find graphics"
     You can find tile and sprite sets in many styles, free or paid, on sites like [itch.io](https://itch.io), [OpenGameArt](https://opengameart.org), or [Kenney](https://kenney.nl) (there are dozens of dedicated websites).
@@ -585,16 +583,16 @@ Next, load the extended sheet and point that codepoint at the hero tile:
 
 ```diff
      tileset = tcod.tileset.load_tilesheet(
--        Path(__file__).parent / "res" / "dejavu12x12_gs_tc.png",
-+        Path(__file__).parent / "res" / "dejavu12x12_gs_tc_ex.png",
-         32,
--        8,
-+        13,  # the extended sheet adds 5 rows below the original 8
-         tcod.tileset.CHARMAP_TCOD,
+-        Path(__file__).parent / "res" / "curses_12x12.png",
++        Path(__file__).parent / "res" / "curses_12x12_ex.png",
+         16,
+-        16,
++        24,  # the extended sheet adds 8 rows below the original 16
+         tcod.tileset.CHARMAP_CP437,
      )
 +
-+    # The hero tile is at column 0, row 5 of the sheet.
-+    tileset.remap(PUA, 0, 5)
++    # The hero tile is at column 0, row 16 of the sheet.
++    tileset.remap(PUA, 0, 16)
 ```
 
 Then draw that codepoint instead of `"@"`:
@@ -605,7 +603,7 @@ Then draw that codepoint instead of `"@"`:
 +        console.print(x=player_x, y=player_y, text=chr(PUA))
 ```
 
-`tileset.remap(codepoint, column, row)` makes a codepoint draw the tile at that cell of the sheet. Columns and rows are zero-based and counted from the top-left, so `(0, 5)` is the first tile of the sixth row. We use `PUA` (`0xE000`) for the codepoint because it sits in the Unicode **Private Use Area** (`U+E000..U+F8FF`), a block Unicode never assigns to real characters. Since tcod only ever sees our own tileset here, nothing else competes for the slot either. `chr(PUA)` turns that codepoint into the one-character string `console.print` expects.
+`tileset.remap(codepoint, column, row)` makes a codepoint draw the tile at that cell of the sheet. Columns and rows are zero-based and counted from the top-left, so `(0, 16)` is the first tile of the first new row. We use `PUA` (`0xE000`) for the codepoint because it sits in the Unicode **Private Use Area** (`U+E000..U+F8FF`), a block Unicode never assigns to real characters. Since tcod only ever sees our own tileset here, nothing else competes for the slot either. `chr(PUA)` turns that codepoint into the one-character string `console.print` expects.
 
 !!! tip "Run it now"
     Run the game and move around. The hero walks as a sprite instead of an `@`, in every direction, same as before. That is the whole trick.
@@ -614,9 +612,9 @@ Then draw that codepoint instead of `"@"`:
     `0xE000` is simply the first slot of the Private Use Area: easy to remember, easy to type. That is enough for one sprite. Once a sheet grows to dozens of tiles, picking a codepoint by hand for each one gets tedious and easy to get wrong. A neater trick is to encode a tile's row and column *into* the codepoint itself, so it can be computed instead of memorized. This chapter only needs one sprite, so we are not there yet, but remember the idea: the [graphics appendix](append-7.md) returns to it once the sheet is big enough to actually need it.
 
 !!! note "About the sheet layout"
-    The lower rows of the original DejaVu sheet were empty, so the first sprites fill unused cells, not overwrite any glyph. The `32` and `13` we pass to `load_tilesheet` are exactly that: how many tiles the image holds across and down, and they must match the image or tcod cannot cut it into tiles. The original sheet is `32 × 8 = 256` cells; the extended one adds five rows of art below, for `32 × 13`.
+    CP437 uses all 256 cells of the original sheet, so there is no free cell for art: the sprites go in new rows below. The `16` and `24` we pass to `load_tilesheet` are how many tiles the image holds across and down, and they must match the image or tcod cannot cut it into tiles. The original sheet is `16 × 16 = 256` cells; the extended one adds eight rows of art below, for `16 × 24`.
 
-    Growing *downward* is the safe direction. Tiles are numbered left to right, top to bottom, and `CHARMAP_TCOD` assigns its codepoints in that same order: it has 160 entries, enough for the first five rows, which is exactly why the rows below them are free. Tiles numbered past the end of the list get no character, so new rows at the bottom leave the whole font intact, and the new tiles just wait for `remap`. Widening the sheet instead would shift the numbering, and every character past the first row would land on the wrong cell.
+    Growing *downward* is the safe direction. Tiles are numbered left to right, top to bottom, and `CHARMAP_CP437` assigns its 256 codepoints in that same order, exactly the sixteen original rows. Tiles numbered past the end of the list get no character, so new rows at the bottom leave the whole font intact, and the new tiles just wait for `remap`. Widening the sheet instead would shift the numbering, and every character past the first row would land on the wrong cell.
 
     This part only uses the hero tile from the extra art; the [graphics appendix](append-7.md) shows the tidy setup that wires up the rest.
 

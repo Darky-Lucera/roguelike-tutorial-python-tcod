@@ -785,7 +785,7 @@ Key additions:
 ```text
 main.py
 res/
-├── dejavu12x12_gs_tc.png
+├── curses_12x12.png
 └── menu_background.png
 game/
 ├── __init__.py

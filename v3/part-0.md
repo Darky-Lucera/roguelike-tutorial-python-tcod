@@ -61,7 +61,7 @@ As the tutorial progresses, we add files step by step. To give you a map, here i
 roguelike-tutorial/
   main.py                ← entry point: creates the window and starts the game
   res/
-    dejavu12x12_gs_tc.png
+    curses_12x12.png
   game/
     __init__.py          ← marks `game/` as a Python package
     engine.py            ← the central game object (handles events, render loop)
@@ -261,13 +261,18 @@ You should see something like `Hello World! (tcod 21.2.1)` in the terminal. This
 
 ### The font file
 
-tcod draws each character from a small picture in a font image. We use **dejavu12x12_gs_tc.png**: 256 tiles in a grid of 32 columns and 8 rows, in the order of the TCOD character map:
+tcod draws each character from a small picture in a font image. We use **curses_12x12.png**: 256 tiles in a grid of 16 columns and 16 rows, in the order of Code Page 437 (Part 1 explains what that is):
 
-![dejavu12x12_gs_tc.png, font sheet used by tcod](images/dejavu12x12_gs_tc.png)
+![curses_12x12.png, font sheet used by tcod](images/curses_12x12.png)
 
-[Download dejavu12x12_gs_tc.png](images/dejavu12x12_gs_tc.png){ download }
+[Download curses_12x12.png](images/curses_12x12.png){ download }
 
-Create a `res/` folder next to `main.py`, and save the file there as `dejavu12x12_gs_tc.png`. We will load it from that path in Part 1.
+Create a `res/` folder next to `main.py`, and save the file there as `curses_12x12.png`. We will load it from that path in Part 1.
+
+!!! note "Where the font comes from"
+    The sheet is the [Curses classic square 12x12 tileset](https://dwarffortresswiki.org/index.php/File:Curses_classic_square_12x12.png) from the [Dwarf Fortress tileset repository](https://dwarffortresswiki.org/Tileset_repository), released under CC0 (public domain). We only gave it a shorter name.
+
+    The bright magenta background is a tradition of tilesets: the color is so loud that almost no sprite uses it, so it is safe to mean "nothing here". tcod treats it as transparent when it loads the sheet.
 
 ---
 

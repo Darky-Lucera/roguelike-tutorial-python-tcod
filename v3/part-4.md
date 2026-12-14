@@ -374,10 +374,10 @@ def main() -> None:
     max_rooms = 30
 
     tileset = tcod.tileset.load_tilesheet(
-        Path(__file__).parent / "res" / "dejavu12x12_gs_tc.png",
-        32,
-        8,
-        tcod.tileset.CHARMAP_TCOD,
+        Path(__file__).parent / "res" / "curses_12x12.png",
+        16,
+        16,
+        tcod.tileset.CHARMAP_CP437,
     )
 
     player = Entity(

@@ -388,10 +388,10 @@ def main() -> None:
     map_height = 44
 
     tileset = tcod.tileset.load_tilesheet(
-        Path(__file__).parent / "res" / "dejavu12x12_gs_tc.png",
-        32,
-        8,
-        tcod.tileset.CHARMAP_TCOD,
+        Path(__file__).parent / "res" / "curses_12x12.png",
+        16,
+        16,
+        tcod.tileset.CHARMAP_CP437,
     )
 
     event_handler = EventHandler()
