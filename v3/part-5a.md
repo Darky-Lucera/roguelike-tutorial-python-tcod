@@ -830,3 +830,21 @@ game/
     ├── tile_types.py       ← modified
     └── map_generator.py    ← modified
 ```
+
+---
+
+## Exercises
+
+The next parts assume you did these exercises. Try each one on your own first. If one is too hard for now, do not let it stop you: where a reference solution is given, read it and type it in, and when a later part builds on an exercise, it points out the code that comes from it.
+
+1. **Minimum monsters per room**:
+
+    Add a `min_monsters` parameter to `place_entities` and use `rng.randint(min_monsters, max_monsters)`. Thread it all the way up: add `min_monsters_per_room` to `generate_dungeon`'s signature and to its `place_entities` call, then add a `min_monsters_per_room` variable in `main.py`, next to `max_monsters_per_room`, and pass it through. Keep it at `0`, then try `1` and observe how much more crowded and dangerous the dungeon feels. The minimum counts attempts, not monsters: `place_entities` still skips occupied tiles, and the starting room still gets none, so a room can end with fewer.
+
+2. **Weighted monster table**:
+
+    The current 80/20 split (troll common, orc rare) is hardcoded. Replace it with a list of `(entity_template, weight)` tuples and use `rng.choices(population, weights)` to pick. Try flipping the ratio, e.g. `(orc, 75), (troll, 25)`, to see how differently the dungeon plays when the orc stops being a rare sight. Then settle back on weights that keep the troll the common spawn, e.g. `(orc, 25), (troll, 75)`, mirroring the original hardcoded split. This makes adding new monster types a one-line change.
+
+3. **Passive blocking entities**:
+
+    Add a `chest` entity that blocks movement (`blocks_movement=True`) but is not a monster, and place one during generation with `chest.spawn(...)` on a free floor tile (the center of a room works). Verify that `BumpAction` prints an attack message when you walk into it (because it is blocking). In Part 8, items like chests will have a different interaction.

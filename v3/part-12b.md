@@ -49,7 +49,7 @@ Our ending mixes the first two. Grakh guards the last floor; when he dies, he dr
 ## The last floor
 
 !!! info "Where you stand"
-    This part starts from the end of Part 12. Some listings show lines from earlier exercises (marked with comments like `# Part-9. Exercise 1`). If you skipped an exercise, skip its lines too; each one is pointed out where it appears.
+    This part starts from the end of Part 12. Some listings show lines from earlier exercises (marked with comments like `# Part-9b. Exercise 1`). If you skipped an exercise, skip its lines too; each one is pointed out where it appears.
 
 The dungeon needs a bottom. Add the number of floors and the size of the boss room to `game/data/config.py`, after the map generation settings:
 
@@ -77,14 +77,14 @@ In `game/data/sprites.py`:
 
 ```diff
  OGRE    = "O"
- GHOUL   = "g"  # Part-12. Exercise 2: New monster: Ghoul
+ GHOUL   = "g"  # Part-12a. Exercise 2: New monster: Ghoul
 +GRAKH   = "G"
 ```
 
 In `game/data/colors.py`:
 
 ```diff
- GHOUL               = Color(127, 191, 127)  # Part-12. Exercise 2: New monster: Ghoul
+ GHOUL               = Color(127, 191, 127)  # Part-12a. Exercise 2: New monster: Ghoul
 +GRAKH               = Color(160,  32,  32)
 ```
 
@@ -98,13 +98,13 @@ grakh = Actor(
     name      = "Grakh",
     ai        = HostileEnemy(),
     fighter   = Fighter(hp=110.0, defense=5.0, strength=10.0),
-    # Part-8. Exercise 2: Backpack growing scroll
+    # Part-8b. Exercise 2: Backpack growing scroll
     inventory = Inventory(capacity=0, max_capacity=0),
     level     = Level(xp_given=500),
 )
 ```
 
-If you skipped Part 8 Exercise 2, write `Inventory(capacity=0)` as in your other monsters.
+If you skipped Part 8b Exercise 2, write `Inventory(capacity=0)` as in your other monsters.
 
 Grakh has no entry in `monster_chances`, so the random spawns of Part 12 never pick him. He appears in one place only, placed by hand.
 
@@ -147,7 +147,7 @@ def generate_final_floor(
         height = config.BOSS_ROOM_HEIGHT,
     )
     dungeon.tiles[room.inner] = tile_types.floor
-    dungeon.mapped_tiles[room.outer] = True  # Part-9. Exercise 1: Scroll of mapping
+    dungeon.mapped_tiles[room.outer] = True  # Part-9b. Exercise 1: Scroll of mapping
 
     _, center_y = room.center
     start = (room.x1 + 2, center_y)
@@ -166,10 +166,10 @@ A few things are missing on purpose:
 
 - **No down stairs.** There is nothing below.
 - **No `place_entities()` call.** No random monsters and no items. Grakh is the only thing in the room.
-- **No stairs guardian.** If you did Part 12 Exercise 1, its guardian lives inside `generate_dungeon()`, so this floor does not get one. It has no down stairs to guard anyway.
-- **No exploration XP.** If you did Part 11 Exercise 2, `explorable_tiles` keeps its default of `0` here, and `award_exploration_xp()` returns early. Without that, the player would see the whole room at once and get the XP of four milestones for free, right before the fight.
+- **No stairs guardian.** If you did Part 12a Exercise 1, its guardian lives inside `generate_dungeon()`, so this floor does not get one. It has no down stairs to guard anyway.
+- **No exploration XP.** If you did Part 11b Exercise 2, `explorable_tiles` keeps its default of `0` here, and `award_exploration_xp()` returns early. Without that, the player would see the whole room at once and get the XP of four milestones for free, right before the fight.
 
-If you skipped Part 9 Exercise 1, omit the `mapped_tiles` line.
+If you skipped Part 9b Exercise 1, omit the `mapped_tiles` line.
 
 Now `GameWorld.generate_floor()` must choose the generator. In `game/game_world.py`:
 
@@ -331,7 +331,7 @@ Dropping loot breaks one older piece of code: the fireball. `FireballDamageConsu
 The Durum is an item, so it needs a sprite and a color. In `game/data/sprites.py`, after the scrolls:
 
 ```diff
- TELEPORT_SCROLL  = "~"  # Part-9. Exercise 3: Teleport scroll
+ TELEPORT_SCROLL  = "~"  # Part-9b. Exercise 3: Teleport scroll
 
 +DURUM = "&"
 +
@@ -341,7 +341,7 @@ The Durum is an item, so it needs a sprite and a color. In `game/data/sprites.py
 In `game/data/colors.py`, with the other items:
 
 ```diff
- CHEST               = Color(180, 128,  40)  # Part-5. Exercise 3: Passive blocking entities
+ CHEST               = Color(180, 128,  40)  # Part-5a. Exercise 3: Passive blocking entities
 +DURUM               = Color(220, 170,  80)
 ```
 
@@ -353,7 +353,7 @@ Every item needs a consumable, and a durum is food, so `HealingConsumable` fits.
 +    color      = colors.DURUM,
 +    name       = "Durum",
 +    consumable = HealingConsumable(fraction=0.5),
-+    # Part-8. Exercise 3: Persistent item keys
++    # Part-8b. Exercise 3: Persistent item keys
 +    key        = None,
 +)
 +
@@ -365,7 +365,7 @@ Every item needs a consumable, and a durum is food, so `HealingConsumable` fits.
  )
 ```
 
-If you skipped Part 8 Exercise 3, omit the `key` line.
+If you skipped Part 8b Exercise 3, omit the `key` line.
 
 !!! tip "Run it now"
     To test the drop without a long fight, give Grakh `hp=1.0` for a moment. With `FINAL_FLOOR = 2`, go down, find Grakh and hit him once. The log says *The Grakh is dead!* and then *The Durum falls to the ground.*, and a golden `&` lies on a tile next to his corpse. You can pick it up like any other item. Nothing else happens yet: that is the next step.
@@ -398,14 +398,14 @@ In `game/entities/entity.py`, add the parameter and the attribute to `Item`:
 
 ```diff
          consumable: Consumable,
-         # Part-8. Exercise 3: Persistent item keys
+         # Part-8b. Exercise 3: Persistent item keys
          key: tcod.event.KeySym | None,
 +        on_pickup: Callable[[Engine], None] | None = None,
      ) -> None:
 ```
 
 ```diff
-         # Part-8. Exercise 3: Persistent item keys
+         # Part-8b. Exercise 3: Persistent item keys
          self.key = key
 
 +        self.on_pickup = on_pickup
@@ -419,9 +419,9 @@ In `game/entities/entity.py`, add the parameter and the attribute to `Item`:
 ```diff
                  MessageLog.add_message(f"You picked up the {item.name}!")
 
-                 # Part-8. Exercise 3: Persistent item keys
+                 # Part-8b. Exercise 3: Persistent item keys
                  if item.key is not None:
-                     # Part-8. Exercise 4: Item hotkey constants and key_label
+                     # Part-8b. Exercise 4: Item hotkey constants and key_label
                      MessageLog.add_message(f"Press {key_label(item.key)} to use it.")
 +
 +                if item.on_pickup is not None:
@@ -512,7 +512,7 @@ The victory screen looks like the game-over screen with other words and other co
 The victory screen needs its own colors. Add them to `game/data/colors.py`, after the game-over colors:
 
 ```diff
- GAME_OVER_ACCENT    = Color(160,  32,  32)  # Part-10. Exercise 1: Return to main menu on death
+ GAME_OVER_ACCENT    = Color(160,  32,  32)  # Part-10a. Exercise 1: Return to main menu on death
 
 +# Victory screen colors
 +VICTORY_FRAME       = Color(255, 210,  80)

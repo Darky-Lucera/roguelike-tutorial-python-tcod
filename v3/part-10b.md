@@ -731,60 +731,7 @@ game/
 
 The next parts assume you did these exercises. Try each one on your own first. If one is too hard for now, do not let it stop you: where a reference solution is given, read it and type it in, and when a later part builds on an exercise, it points out the code that comes from it.
 
-1. **Return to main menu on death**:
-
-    On death the game currently quits on `Escape`. Make it return to the main menu instead, so the player can start a fresh run without relaunching the program, and update the on-screen hint so it tells the truth about what `Escape` now does. Draw the hint as a key **badge** (dark text on an accent background, the same style as the Part 8 inventory rows) followed by its description, which means building it from two pieces so the badge and the text can be styled and positioned independently.
-
-    ??? note "Reference implementation"
-        The handler change is in `GameOverState.event_keydown` (`game/game_states.py`): return `MainMenuState()` where it used to quit. The method now returns a state, so widen its return type the same way Step 3 of Part 10a did for the other states:
-
-        ```diff
-        -    def event_keydown(self, event: tcod.event.KeyDown) -> Action | None:
-        +    def event_keydown(self, event: tcod.event.KeyDown) -> Action | BaseGameState | None:
-                 if event.sym == keys.KEY_QUIT_GAME:
-        -            return EscapeAction()
-        +            return MainMenuState()
-        ```
-
-        Add the accent color in `game/data/colors.py`:
-
-        ```python
-        GAME_OVER_ACCENT = Color(160,  32,  32)
-        ```
-
-        Build the hint from two pieces in `GameOverState.on_render` (`game/game_states.py`); the combined string is still handy for the width calculation:
-
-        ```python
-        hint_key  = key_label(keys.KEY_QUIT_GAME)
-        hint_text = "Return to menu"
-        hint      = f"{hint_key} {hint_text}"
-        ```
-
-        ...then draw the badge and its description separately:
-
-        ```python
-        # Draw the hint for returning to the main menu
-        hint_x = (console.width - len(hint)) // 2
-        hint_y = y + height - 2
-        # Draw the key that returns to the main menu
-        console.print(
-            x    = hint_x,
-            y    = hint_y,
-            text = hint_key,
-            fg   = colors.BLACK,
-            bg   = colors.GAME_OVER_ACCENT,
-        )
-
-        # Draw the description for the return-to-menu action
-        console.print(
-            x    = hint_x + len(hint_key) + 1,
-            y    = hint_y,
-            text = hint_text,
-            fg   = colors.GAME_OVER_DIM,
-        )
-        ```
-
-2. **Break and fix an old save file**:
+1. **Break and fix an old save file**:
 
     Saves are pickled, so they break when `Fighter`'s shape changes underneath them. This exercise reproduces that on purpose and shows the two tools that fix it: `__getattr__` for a **new** field, `__setstate__` for a **renamed** one. Each part starts from the normal Part 10 code, and the order matters: first create the save, then change the code, so you reproduce the real problem of a player carrying a save across versions.
 
@@ -851,4 +798,4 @@ The next parts assume you did these exercises. Try each one on your own first. I
     ---
 
     !!! warning "Delete your save before starting Part 11"
-        These exercises intentionally create incompatible save files. Delete `savegames/savegame.sav` before continuing. Part 11a adds a `game_world` to the engine and Part 11b a `Level` component to every actor; a save written now has neither, so any leftover save will fail after you load it.
+        This exercise intentionally creates incompatible save files. Delete `savegames/savegame.sav` before continuing. Part 11a adds a `game_world` to the engine and Part 11b a `Level` component to every actor; a save written now has neither, so any leftover save will fail after you load it.

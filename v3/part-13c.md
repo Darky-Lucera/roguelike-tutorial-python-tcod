@@ -21,7 +21,7 @@ In this part we will:
 - Keep animations out of the save file, even when the window closes in the middle of one
 
 !!! info "Where you stand"
-    This part rewrites the end of `GameState.handle_events()`, which holds code from two earlier exercises: the turn counter (Part 1 Exercise 3) and fading memory (Part 4 Exercise 4). The listings keep their marked lines; if you skipped one of those exercises, omit its lines. The fireball and confusion scrolls keep working at once until Part 13d, and the scrolls from the Part 9 exercises (mapping, drain, teleport) keep working as before, with no animation.
+    This part rewrites the end of `GameState.handle_events()`, which holds code from two earlier exercises: the turn counter (Part 1 Exercise 3) and fading memory (Part 4 Exercise 4). The listings keep their marked lines; if you skipped one of those exercises, omit its lines. The fireball and confusion scrolls keep working at once until Part 13d, and the scrolls from the Part 9b exercises (mapping, drain, teleport) keep working as before, with no animation.
 
 ---
 

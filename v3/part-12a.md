@@ -22,7 +22,7 @@ This section is for reading; there is nothing to type yet. If you want to start 
 
 ### The problem with flat spawn rates
 
-Right now, every floor draws from the same spawn tables with the same weights. The weighted table from Part 5 Exercise 2 already made some monsters rarer than others, but the weights never change: floor 10 rolls on exactly the same table as floor 1. This makes the game feel flat: depth adds no tension.
+Right now, every floor draws from the same spawn tables with the same weights. The weighted table from Part 5a Exercise 2 already made some monsters rarer than others, but the weights never change: floor 10 rolls on exactly the same table as floor 1. This makes the game feel flat: depth adds no tension.
 
 The fix is an **encounter table**: a mapping from dungeon floor to spawn probabilities. Orcs appear rarely on shallow floors and frequently on deep ones. New items only appear once the player has had time to learn the basics.
 
@@ -33,7 +33,7 @@ The fix is an **encounter table**: a mapping from dungeon floor to spawn probabi
 
 ### Weighted selection, floor by floor
 
-You already used weighted random selection in Part 5 Exercise 2: given a list of `(item, weight)` pairs, `rng.choices` picks an item at random, where higher-weight items are more likely. As a reminder, here is how the item weights from this chapter work on a deep floor. Only the four base items are shown, to keep the example short:
+You already used weighted random selection in Part 5a Exercise 2: given a list of `(item, weight)` pairs, `rng.choices` picks an item at random, where higher-weight items are more likely. As a reminder, here is how the item weights from this chapter work on a deep floor. Only the four base items are shown, to keep the example short:
 
 ```text
 Item              Weight   Cumulative
@@ -58,7 +58,7 @@ What is new in this part is the floor dimension: the weight of each entry now de
 ## Floor-keyed weight tables
 
 !!! info "Where you stand"
-    Two Part 5 exercises built the current spawn system. Exercise 1 added minimum and maximum counts per room, and Exercise 2 replaced the hardcoded monster split with a `monster_chances` table and `rng.choices`. This chapter takes both further: the counts become floor-keyed tables in `config.py`, and the weight tables gain a floor dimension.
+    Two Part 5a exercises built the current spawn system. Exercise 1 added minimum and maximum counts per room, and Exercise 2 replaced the hardcoded monster split with a `monster_chances` table and `rng.choices`. This chapter takes both further: the counts become floor-keyed tables in `config.py`, and the weight tables gain a floor dimension.
 
     If you skipped those exercises, the diffs below still match your code: Part 8 made the weighted tables part of the main path, and Part 11's listings already carried the per-room limit parameters. Where a deleted line is something you never added (an exercise item, for example), there is nothing to delete.
 
@@ -140,14 +140,14 @@ ogre = Actor(
     name      = "Ogre",
     ai        = HostileEnemy(),
     fighter   = Fighter(hp=30.0, defense=1.0, strength=6.0),
-    # Part-8. Exercise 2: Backpack growing scroll
+    # Part-8b. Exercise 2: Backpack growing scroll
     inventory = Inventory(capacity=0, max_capacity=0),
     level     = Level(xp_given=100),
 )
 ```
 
-!!! note "`max_capacity` is from Part 8 Exercise 2"
-    `max_capacity` is the parameter the Part 8 backpack-scroll exercise added to `Inventory` (required, no default). If you did that exercise, keep `max_capacity=0`; if you skipped it, remove it and write `inventory = Inventory(capacity=0)`. The same choice applies to every new `Inventory(...)` in this chapter, including the ghoul exercise below.
+!!! note "`max_capacity` is from Part 8b Exercise 2"
+    `max_capacity` is the parameter the Part 8b backpack-scroll exercise added to `Inventory` (required, no default). If you did that exercise, keep `max_capacity=0`; if you skipped it, remove it and write `inventory = Inventory(capacity=0)`. The same choice applies to every new `Inventory(...)` in this chapter, including the ghoul exercise below.
 
 Notice that the ogre itself needs no code in the map generator. A sprite, a color, a template, and (in the next section) one line in the weight table are the whole change. Once this chapter is done, every new monster works the same way.
 
@@ -160,10 +160,10 @@ Notice that the ogre itself needs no code in the map generator. A sprite, a colo
 
 ## factories.py: weights become floor-keyed
 
-The weight tables stay where Part 5 Exercise 2 put them: in `game/entities/factories.py`, right next to the templates they use. The format changes from a flat list to a dict of floor-keyed weights. Update `monster_chances`:
+The weight tables stay where Part 5a Exercise 2 put them: in `game/entities/factories.py`, right next to the templates they use. The format changes from a flat list to a dict of floor-keyed weights. Update `monster_chances`:
 
 ```diff
--# Part-5. Exercise 2: Weighted monster table
+-# Part-5a. Exercise 2: Weighted monster table
 -monster_chances = [
 -    (orc,   25),
 -    (troll, 75),
@@ -182,25 +182,25 @@ And `item_chances`:
 -item_chances = [
 -    (health_potion,    40),
 -    (chest,            60),
--    # Part-8. Exercise 2: Backpack growing scroll
+-    # Part-8b. Exercise 2: Backpack growing scroll
 -    (backpack_scroll,  20),
 -    (confusion_scroll, 15),
 -    (fireball_scroll,  15),
 -    (lightning_scroll, 15),
--    (mapping_scroll,   15),  # Part-9. Exercise 1: Scroll of mapping
--    (drain_scroll,     15),  # Part-9. Exercise 2: Drain scroll
--    (teleport_scroll,  15),  # Part-9. Exercise 3: Teleport scroll
+-    (mapping_scroll,   15),  # Part-9b. Exercise 1: Scroll of mapping
+-    (drain_scroll,     15),  # Part-9b. Exercise 2: Drain scroll
+-    (teleport_scroll,  15),  # Part-9b. Exercise 3: Teleport scroll
 -]
 +# Spawn weights by floor: (floor_minimum, weight), sorted by floor
 +item_chances = {
 +    health_potion:    [(1, 15)],
 +    chest:            [(1, 25)],
 +    confusion_scroll: [(2, 10)],
-+    mapping_scroll:   [(3, 10)],   # Part-9. Exercise 1: Scroll of mapping
-+    backpack_scroll:  [(3, 10)],   # Part-8. Exercise 2: Backpack growing scroll
-+    drain_scroll:     [(4, 10)],   # Part-9. Exercise 2: Drain scroll
++    mapping_scroll:   [(3, 10)],   # Part-9b. Exercise 1: Scroll of mapping
++    backpack_scroll:  [(3, 10)],   # Part-8b. Exercise 2: Backpack growing scroll
++    drain_scroll:     [(4, 10)],   # Part-9b. Exercise 2: Drain scroll
 +    lightning_scroll: [(5, 15)],
-+    teleport_scroll:  [(6, 10)],   # Part-9. Exercise 3: Teleport scroll
++    teleport_scroll:  [(6, 10)],   # Part-9b. Exercise 3: Teleport scroll
 +    fireball_scroll:  [(7, 15)],
 +}
 ```
@@ -208,7 +208,7 @@ And `item_chances`:
 Floor 1 now offers only potions and chests. New scrolls then arrive about one floor at a time, weakest and most general first: crowd control from floor 2, utility from floor 3, the first attack scroll on floor 4, and the Fireball saved for floor 7. Some weights change too (the chest drops from 60 to 25, the potion from 40 to 15). Scrolls join the pool floor by floor, so the early-game entries no longer need to fill most of the table. The potion has one more reason to be rare: it heals half of the player's maximum HP, so if potions were common, taking damage would not matter.
 
 !!! info "Items from earlier exercises"
-    The backpack scroll comes from Part 8 Exercise 2, and the mapping, drain and teleport scrolls from Part 9 Exercises 1-3. If you skipped any of them, omit that line: the table works with any subset of entries.
+    The backpack scroll comes from Part 8b Exercise 2, and the mapping, drain and teleport scrolls from Part 9b Exercises 1-3. If you skipped any of them, omit that line: the table works with any subset of entries.
 
 !!! question "Why not put the weight tables in `config.py`?"
     They cannot move there. The tables need the templates, and `factories.py` already imports `config.py`, so an import in the other direction would create a circular import.
@@ -592,7 +592,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
 !!! warning "Exercises 2 to 4 break old save files"
     Unlike the main part of this chapter, Exercises 2, 3 and 4 *add* attributes: `lifesteal` and `regeneration` on `Fighter`, `previous_ai` on `CowardEnemy`, and `target_position` and `home` on `HostileEnemy`. The actors in an older save file, the player included, do not have them. The save still loads, but the game crashes with an `AttributeError` as soon as the code reads one of them, usually on the first turn or the first attack.
 
-    Delete `savegames/savegame.sav` after each of these exercises, as in Part 11b. For the new `Fighter` fields, a `__getattr__` fallback that returns `0.0` (Part 10b Exercise 2) is another fix.
+    Delete `savegames/savegame.sav` after each of these exercises, as in Part 11b. For the new `Fighter` fields, a `__getattr__` fallback that returns `0.0` (Part 10b Exercise 1) is another fix.
 
 1. **Stairs guardian**:
 
@@ -615,7 +615,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
             free: list[tuple[int, int]],
             stair_pos: tuple[int, int],
         ) -> None:
-            # Part-12. Exercise 1: Stairs guardian
+            # Part-12a. Exercise 1: Stairs guardian
             if stair_pos in free:
                 free.remove(stair_pos)
 
@@ -665,10 +665,10 @@ The next parts assume you did these exercises. Try each one on your own first. I
 
         ```diff
          MessageLog.add_message(f"{attack_msg} for {damage:.1f} hit points.", attack_color)
-        +target_hp = target.fighter.hp  # Part-12. Exercise 2: New monster: Ghoul
+        +target_hp = target.fighter.hp  # Part-12a. Exercise 2: New monster: Ghoul
          target.fighter.take_damage(damage, attacker=self.entity)
         +
-        +# Part-12. Exercise 2: New monster: Ghoul
+        +# Part-12a. Exercise 2: New monster: Ghoul
         +if self.lifesteal > 0:
         +    drained_life = min(damage, target_hp) * self.lifesteal
         +    self.heal(drained_life)
@@ -691,7 +691,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
         In `game/entities/factories.py`, below `troll`:
 
         ```python
-        # Part-12. Exercise 2: New monster: Ghoul
+        # Part-12a. Exercise 2: New monster: Ghoul
         ghoul = Actor(
             char      = sprites.GHOUL,
             color     = colors.GHOUL,
@@ -711,7 +711,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
              orc:   [(1, 10), (3, 20), (5, 40), (7, 60), (9, 80)],
         -    ogre:  [(6,  5), (8, 15), (9, 30)],
         +    ogre:  [(7,  15), (9,  30)],
-        +    ghoul: [(6,  5), (8, 15), (9, 30)],  # Part-12. Exercise 2: New monster: Ghoul
+        +    ghoul: [(6,  5), (8, 15), (9, 30)],  # Part-12a. Exercise 2: New monster: Ghoul
          }
         ```
 
@@ -739,7 +739,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
         `Fighter` (`game/entities/components/fighter.py`): add `regeneration: float = 0.0`, store it, and add a method:
 
         ```python
-        # Part-12. Exercise 3: The regenerating troll
+        # Part-12a. Exercise 3: The regenerating troll
         def regenerate(self) -> None:
             self.heal(self.regeneration)
         ```
@@ -754,7 +754,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
         +        defense        = 0.0,
         +        strength       = 3.0,
         +        flee_threshold = 0.3,
-        +        regeneration   = 1.0,  # Part-12. Exercise 3: The regenerating troll
+        +        regeneration   = 1.0,  # Part-12a. Exercise 3: The regenerating troll
         +    ),
         ```
 
@@ -763,10 +763,10 @@ The next parts assume you did these exercises. Try each one on your own first. I
         ```diff
          for actor in list(self.game_map.actors):
              if actor.ai:
-        +        last_position = (actor.x, actor.y)  # Part-12. Exercise 3: The regenerating troll
+        +        last_position = (actor.x, actor.y)  # Part-12a. Exercise 3: The regenerating troll
                  actor.ai.perform(self, actor)
         +
-        +        # Part-12. Exercise 3: The regenerating troll
+        +        # Part-12a. Exercise 3: The regenerating troll
         +        if actor.fighter.regeneration and actor.is_alive:
         +            moved    = (actor.x, actor.y) != last_position
         +            distance = max(abs(actor.x - self.player.x), abs(actor.y - self.player.y))
@@ -787,7 +787,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
         `CowardEnemy` stores it. Only a `HostileEnemy` creates a `CowardEnemy`, so unlike in `ConfusedEnemy`, `previous_ai` is never `None`:
 
         ```python
-        # Part-12. Exercise 3: The regenerating troll
+        # Part-12a. Exercise 3: The regenerating troll
         def __init__(self, previous_ai: BaseAI) -> None:
             super().__init__()
             self.previous_ai = previous_ai
@@ -797,7 +797,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
 
         ```diff
          def perform(self, engine: Engine, entity: Actor) -> None:
-        +    # Part-12. Exercise 3: The regenerating troll
+        +    # Part-12a. Exercise 3: The regenerating troll
         +    fighter  = entity.fighter
         +    adjacent = max(
         +                abs(entity.x - engine.player.x),
@@ -851,14 +851,14 @@ The next parts assume you did these exercises. Try each one on your own first. I
         Then add `__init__` and replace `perform`:
 
         ```python
-        # Part-12. Exercise 4: Monsters that remember
+        # Part-12a. Exercise 4: Monsters that remember
         def __init__(self) -> None:
             super().__init__()
             self.target_position: tuple[int, int] | None = None
             self.home: tuple[int, int] | None = None   # set only on monsters that guard a spot
 
         def perform(self, engine: Engine, entity: Actor) -> None:
-            # Part-12. Exercise 4: Monsters that remember
+            # Part-12a. Exercise 4: Monsters that remember
             target = engine.player
 
             if engine.game_map.visible[entity.x, entity.y]:
@@ -913,7 +913,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
          guardian = max(monsters_available, key=lambda monster: monster.level.xp_given)
         -guardian.spawn(dungeon, *guardian_pos)
         +
-        +# Part-12. Exercise 4: Monsters that remember
+        +# Part-12a. Exercise 4: Monsters that remember
         +# guardian is a shared template from factories.py: changing it would affect
         +# every monster of this type spawned later, so set home on the clone instead
         +guardian_clone = guardian.spawn(dungeon, *guardian_pos)

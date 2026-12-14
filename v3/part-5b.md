@@ -325,7 +325,7 @@ As before, when the player is next to the enemy, it attacks with a plain bump. O
 !!! note "Enemies forget you the instant you leave their sight"
     The opening `if not engine.game_map.visible[entity.x, entity.y]: return` means a monster stops the moment it loses sight of you, even if it was chasing you a tile ago. This keeps the AI as simple as possible while you learn the pattern, but it is not very convincing: a monster that just saw you turn a corner should at least walk to where you were.
 
-    Part 12 fixes this in its Exercise 4, *Monsters that remember*, by giving each enemy a `target_position` to walk toward. That one change also makes breaking line of sight a tactic: you can lead monsters out of a room you do not want to fight in.
+    Part 12a fixes this in its Exercise 4, *Monsters that remember*, by giving each enemy a `target_position` to walk toward. That one change also makes breaking line of sight a tactic: you can lead monsters out of a room you do not want to fight in.
 
 !!! tip "Run it now"
     Run the game again and repeat the test with the wall: the enemy now walks around it. In a corridor, a second monster waits behind the first or looks for another way, instead of pushing into it.
@@ -394,21 +394,3 @@ game/
     ├── tile_types.py
     └── map_generator.py
 ```
-
----
-
-## Exercises
-
-The next parts assume you did these exercises. Try each one on your own first. If one is too hard for now, do not let it stop you: where a reference solution is given, read it and type it in, and when a later part builds on an exercise, it points out the code that comes from it.
-
-1. **Minimum monsters per room**:
-
-    Add a `min_monsters` parameter to `place_entities` and use `rng.randint(min_monsters, max_monsters)`. Thread it all the way up: add `min_monsters_per_room` to `generate_dungeon`'s signature and to its `place_entities` call, then add a `min_monsters_per_room` variable in `main.py`, next to `max_monsters_per_room`, and pass it through. Keep it at `0`, then try `1` and observe how much more crowded and dangerous the dungeon feels. The minimum counts attempts, not monsters: `place_entities` still skips occupied tiles, and the starting room still gets none, so a room can end with fewer.
-
-2. **Weighted monster table**:
-
-    The current 80/20 split (troll common, orc rare) is hardcoded. Replace it with a list of `(entity_template, weight)` tuples and use `rng.choices(population, weights)` to pick. Try flipping the ratio, e.g. `(orc, 75), (troll, 25)`, to see how differently the dungeon plays when the orc stops being a rare sight. Then settle back on weights that keep the troll the common spawn, e.g. `(orc, 25), (troll, 75)`, mirroring the original hardcoded split. This makes adding new monster types a one-line change.
-
-3. **Passive blocking entities**:
-
-    Add a `chest` entity that has `blocks_movement=True` but no AI, and place one during generation with `chest.spawn(...)` on a free floor tile (the center of a room works). Verify that `BumpAction` prints an attack message when you walk into it (because it is blocking). In Part 8, items like chests will have a different interaction.

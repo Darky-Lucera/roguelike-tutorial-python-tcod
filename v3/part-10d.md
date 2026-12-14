@@ -148,7 +148,7 @@ COMMANDS = {
 !!! note "If you did Part 12d Exercise 2"
     Add `LOOK` to the table, after `CHARACTER`: `"look": LOOK,`.
 
-The names in this table are a promise to the player. Once someone has written a key file, renaming `pickup` here would silently break it, in the same way that renaming a field breaks an old save (Part 10b, Exercise 2). The Python names can change freely; these strings should not.
+The names in this table are a promise to the player. Once someone has written a key file, renaming `pickup` here would silently break it, in the same way that renaming a field breaks an old save (Part 10b, Exercise 1). The Python names can change freely; these strings should not.
 
 ### Read the file
 
@@ -452,15 +452,15 @@ The keys must be loaded once, before the first screen appears. `main.py` already
         "exit":            EXIT,
     }
 
-    # Part-8. Exercise 4: Item hotkey constants and key_label
+    # Part-8b. Exercise 4: Item hotkey constants and key_label
     HEALTH_POTION    = tcod.event.KeySym.H
     BACKPACK_SCROLL  = tcod.event.KeySym.B
     CONFUSION_SCROLL = tcod.event.KeySym.C
     FIREBALL_SCROLL  = tcod.event.KeySym.F
     LIGHTNING_SCROLL = tcod.event.KeySym.L
-    MAPPING_SCROLL   = tcod.event.KeySym.M  # Part-9. Exercise 1: Scroll of mapping
-    DRAIN_SCROLL     = tcod.event.KeySym.R  # Part-9. Exercise 2: Drain scroll
-    TELEPORT_SCROLL  = tcod.event.KeySym.T  # Part-9. Exercise 3: Teleport scroll
+    MAPPING_SCROLL   = tcod.event.KeySym.M  # Part-9b. Exercise 1: Scroll of mapping
+    DRAIN_SCROLL     = tcod.event.KeySym.R  # Part-9b. Exercise 2: Drain scroll
+    TELEPORT_SCROLL  = tcod.event.KeySym.T  # Part-9b. Exercise 3: Teleport scroll
 
     # Part-13: equipment keys are numbers; weapons 1-5, armor 6-0.
     DAGGER        = tcod.event.KeySym.N1
@@ -623,7 +623,7 @@ game/
 
 The next parts assume you did these exercises. Try each one on your own first. If one is too hard for now, do not let it stop you: where a reference solution is given, read it and type it in, and when a later part builds on an exercise, it points out the code that comes from it.
 
-4. **Shared keys on the other screens**:
+1. **Shared keys on the other screens**:
 
     `_warn_about_shared_keys()` only checks the commands used during play. But a key file can also break the targeting cursor: give `move_up` the key `RETURN`, and `Enter` moves the cursor up instead of confirming the target, because `SelectIndexState` checks movement first. Extend the check so it also covers the targeting screen: the eight movement commands, `SELECT`, and `EXIT`.
 
@@ -631,7 +631,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
         Give `_warn_about_shared_keys()` the list of commands to check, and call it once per screen. In `game/data/keys.py`:
 
         ```python
-        # Part-10. Exercise 4: Shared keys on the other screens
+        # Part-10d. Exercise 1: Shared keys on the other screens
         TARGETING_COMMANDS = [command for command, _ in MOVES] + [SELECT, EXIT]
         ```
 

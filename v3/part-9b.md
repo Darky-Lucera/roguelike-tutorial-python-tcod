@@ -200,7 +200,7 @@ class FireballDamageConsumable(Consumable):
 
 ### The fireball scroll
 
-The scroll is registered like the two scrolls of Part 9a. If you skipped Part 8 Exercise 3, leave out the `keys.py` line and the `key=` line; if you did Exercise 3 but not 4, write `key=tcod.event.KeySym.F` instead of the constant.
+The scroll is registered like the two scrolls of Part 9a. If you skipped Part 8b Exercise 3, leave out the `keys.py` line and the `key=` line; if you did Exercise 3 but not 4, write `key=tcod.event.KeySym.F` instead of the constant.
 
 `game/data/sprites.py`:
 
@@ -242,8 +242,8 @@ fireball_scroll = Item(
     color      = colors.FIREBALL_SCROLL,
     name       = "Fireball Scroll",
     consumable = FireballDamageConsumable(damage=20.0, radius=3),
-    # Part-8. Exercise 3: Persistent item keys
-    key        = keys.FIREBALL_SCROLL,       # Part-8. Exercise 4: Item hotkey constants and key_label
+    # Part-8b. Exercise 3: Persistent item keys
+    key        = keys.FIREBALL_SCROLL,       # Part-8b. Exercise 4: Item hotkey constants and key_label
 )
 ```
 
@@ -681,82 +681,82 @@ game/
 
 The next parts assume you did these exercises. Try each one on your own first. If one is too hard for now, do not let it stop you: where a reference solution is given, read it and type it in, and when a later part builds on an exercise, it points out the code that comes from it.
 
-Each exercise adds a new scroll. Register it the same way Parts 9a and 9b registered the spell scrolls: a sprite, a color, a template in `factories.py`, and an entry in `item_chances`. If you did Part 8 Exercises 3 and 4, give it a hotkey too. Name the templates `mapping_scroll`, `drain_scroll`, and `teleport_scroll`: Part 12 refers to them by those names when it rebuilds the item table.
+Each exercise adds a new scroll. Register it the same way Parts 9a and 9b registered the spell scrolls: a sprite, a color, a template in `factories.py`, and an entry in `item_chances`. If you did Part 8b Exercises 3 and 4, give it a hotkey too. Name the templates `mapping_scroll`, `drain_scroll`, and `teleport_scroll`: Part 12 refers to them by those names when it rebuilds the item table.
 
 ??? note "Reference: registering the three scrolls"
-    The listings register all three scrolls at once. Register each one after you write its class, so `factories.py` never imports a class that does not exist yet. Without Part 8 Exercise 3, leave out the `key` lines. With Exercise 3 but not Exercise 4, write the raw key instead of the constant, for example `key = tcod.event.KeySym.M`.
+    The listings register all three scrolls at once. Register each one after you write its class, so `factories.py` never imports a class that does not exist yet. Without Part 8b Exercise 3, leave out the `key` lines. With Exercise 3 but not Exercise 4, write the raw key instead of the constant, for example `key = tcod.event.KeySym.M`.
 
     `game/data/sprites.py`:
 
     ```diff
      LIGHTNING_SCROLL = "~"
-    +MAPPING_SCROLL   = "~"  # Part-9. Exercise 1: Scroll of mapping
-    +DRAIN_SCROLL     = "~"  # Part-9. Exercise 2: Drain scroll
-    +TELEPORT_SCROLL  = "~"  # Part-9. Exercise 3: Teleport scroll
+    +MAPPING_SCROLL   = "~"  # Part-9b. Exercise 1: Scroll of mapping
+    +DRAIN_SCROLL     = "~"  # Part-9b. Exercise 2: Drain scroll
+    +TELEPORT_SCROLL  = "~"  # Part-9b. Exercise 3: Teleport scroll
     ```
 
     `game/data/colors.py`:
 
     ```diff
      LIGHTNING_SCROLL    = Color(255, 255,   0)
-    +MAPPING_SCROLL      = Color(127, 191, 255)  # Part-9. Exercise 1: Scroll of mapping
-    +DRAIN_SCROLL        = Color(127, 255,  63)  # Part-9. Exercise 2: Drain scroll
-    +TELEPORT_SCROLL     = Color(255,  63, 191)  # Part-9. Exercise 3: Teleport scroll
+    +MAPPING_SCROLL      = Color(127, 191, 255)  # Part-9b. Exercise 1: Scroll of mapping
+    +DRAIN_SCROLL        = Color(127, 255,  63)  # Part-9b. Exercise 2: Drain scroll
+    +TELEPORT_SCROLL     = Color(255,  63, 191)  # Part-9b. Exercise 3: Teleport scroll
     ```
 
-    `game/data/keys.py` (only with Part 8 Exercises 3 and 4). `D` already drops items, so the drain scroll uses `R`:
+    `game/data/keys.py` (only with Part 8b Exercises 3 and 4). `D` already drops items, so the drain scroll uses `R`:
 
     ```diff
      LIGHTNING_SCROLL = tcod.event.KeySym.L
-    +MAPPING_SCROLL   = tcod.event.KeySym.M  # Part-9. Exercise 1: Scroll of mapping
-    +DRAIN_SCROLL     = tcod.event.KeySym.R  # Part-9. Exercise 2: Drain scroll
-    +TELEPORT_SCROLL  = tcod.event.KeySym.T  # Part-9. Exercise 3: Teleport scroll
+    +MAPPING_SCROLL   = tcod.event.KeySym.M  # Part-9b. Exercise 1: Scroll of mapping
+    +DRAIN_SCROLL     = tcod.event.KeySym.R  # Part-9b. Exercise 2: Drain scroll
+    +TELEPORT_SCROLL  = tcod.event.KeySym.T  # Part-9b. Exercise 3: Teleport scroll
     ```
 
     `game/entities/factories.py`, the imports:
 
     ```diff
          ConfusionConsumable,
-    +    DrainConsumable,  # Part-9. Exercise 2: Drain scroll
+    +    DrainConsumable,  # Part-9b. Exercise 2: Drain scroll
          FireballDamageConsumable,
          HealingConsumable,
          LightningDamageConsumable,
-    +    MappingConsumable,  # Part-9. Exercise 1: Scroll of mapping
-    +    TeleportConsumable,  # Part-9. Exercise 3: Teleport scroll
+    +    MappingConsumable,  # Part-9b. Exercise 1: Scroll of mapping
+    +    TeleportConsumable,  # Part-9b. Exercise 3: Teleport scroll
          TreasureConsumable,
     ```
 
     The templates, after `lightning_scroll`:
 
     ```python
-    # Part-9. Exercise 1: Scroll of mapping
+    # Part-9b. Exercise 1: Scroll of mapping
     mapping_scroll = Item(
         char       = sprites.MAPPING_SCROLL,
         color      = colors.MAPPING_SCROLL,
         name       = "Mapping Scroll",
         consumable = MappingConsumable(),
-        # Part-8. Exercise 3: Persistent item keys
-        key        = keys.MAPPING_SCROLL,       # Part-8. Exercise 4: Item hotkey constants and key_label
+        # Part-8b. Exercise 3: Persistent item keys
+        key        = keys.MAPPING_SCROLL,       # Part-8b. Exercise 4: Item hotkey constants and key_label
     )
 
-    # Part-9. Exercise 2: Drain scroll
+    # Part-9b. Exercise 2: Drain scroll
     drain_scroll = Item(
         char       = sprites.DRAIN_SCROLL,
         color      = colors.DRAIN_SCROLL,
         name       = "Drain Scroll",
         consumable = DrainConsumable(damage=20.0),
-        # Part-8. Exercise 3: Persistent item keys
-        key        = keys.DRAIN_SCROLL,         # Part-8. Exercise 4: Item hotkey constants and key_label
+        # Part-8b. Exercise 3: Persistent item keys
+        key        = keys.DRAIN_SCROLL,         # Part-8b. Exercise 4: Item hotkey constants and key_label
     )
 
-    # Part-9. Exercise 3: Teleport scroll
+    # Part-9b. Exercise 3: Teleport scroll
     teleport_scroll = Item(
         char       = sprites.TELEPORT_SCROLL,
         color      = colors.TELEPORT_SCROLL,
         name       = "Teleport Scroll",
         consumable = TeleportConsumable(),
-        # Part-8. Exercise 3: Persistent item keys
-        key        = keys.TELEPORT_SCROLL,      # Part-8. Exercise 4: Item hotkey constants and key_label
+        # Part-8b. Exercise 3: Persistent item keys
+        key        = keys.TELEPORT_SCROLL,      # Part-8b. Exercise 4: Item hotkey constants and key_label
     )
     ```
 
@@ -764,9 +764,9 @@ Each exercise adds a new scroll. Register it the same way Parts 9a and 9b regist
 
     ```diff
          (lightning_scroll, 15),
-    +    (mapping_scroll,   15),  # Part-9. Exercise 1: Scroll of mapping
-    +    (drain_scroll,     15),  # Part-9. Exercise 2: Drain scroll
-    +    (teleport_scroll,  15),  # Part-9. Exercise 3: Teleport scroll
+    +    (mapping_scroll,   15),  # Part-9b. Exercise 1: Scroll of mapping
+    +    (drain_scroll,     15),  # Part-9b. Exercise 2: Drain scroll
+    +    (teleport_scroll,  15),  # Part-9b. Exercise 3: Teleport scroll
      ]
     ```
 
@@ -782,7 +782,7 @@ Each exercise adds a new scroll. Register it the same way Parts 9a and 9b regist
         ```diff
          self.explored = np.full((width, height), fill_value = False, order="F")
 
-        +# Part-9. Exercise 1: Scroll of mapping
+        +# Part-9b. Exercise 1: Scroll of mapping
         +self.mapped_tiles = np.full((width, height), fill_value=False, order="F")
         +self.revealed     = np.full((width, height), fill_value=False, order="F")
         ```
@@ -790,7 +790,7 @@ Each exercise adds a new scroll. Register it the same way Parts 9a and 9b regist
         An `outer` property on `RectangularRoom` (`game/map/map_generator.py`), the room's bounding box including its surrounding walls:
 
         ```python
-        # Part-9. Exercise 1: Scroll of mapping
+        # Part-9b. Exercise 1: Scroll of mapping
         @property
         def outer(self) -> tuple[slice, slice]:
             """The room's bounding box including surrounding walls as numpy slices."""
@@ -801,14 +801,14 @@ Each exercise adds a new scroll. Register it the same way Parts 9a and 9b regist
 
         ```diff
          dungeon.tiles[new_room.inner] = tile_types.floor
-        +dungeon.mapped_tiles[new_room.outer] = True  # Part-9. Exercise 1: Scroll of mapping
+        +dungeon.mapped_tiles[new_room.outer] = True  # Part-9b. Exercise 1: Scroll of mapping
         ```
 
         ...and in the tunnel loop, the tile plus its eight neighbors, so the tunnel walls show too:
 
         ```diff
          dungeon.tiles[x, y] = tile_types.floor
-        +dungeon.mapped_tiles[x-1:x+2, y-1:y+2] = True  # Part-9. Exercise 1: Scroll of mapping
+        +dungeon.mapped_tiles[x-1:x+2, y-1:y+2] = True  # Part-9b. Exercise 1: Scroll of mapping
         ```
 
         `open_diagonal_gaps` digs tiles too, so it marks the same 3x3 area around each one:
@@ -816,16 +816,16 @@ Each exercise adds a new scroll. Register it the same way Parts 9a and 9b regist
         ```diff
          if top_left and bottom_right and not top_right and not bottom_left:
              dungeon.tiles[x + 1, y] = tile_types.floor
-        +    dungeon.mapped_tiles[x:x+3, y-1:y+2] = True  # Part-9. Exercise 1: Scroll of mapping
+        +    dungeon.mapped_tiles[x:x+3, y-1:y+2] = True  # Part-9b. Exercise 1: Scroll of mapping
          elif top_right and bottom_left and not top_left and not bottom_right:
              dungeon.tiles[x + 1, y + 1] = tile_types.floor
-        +    dungeon.mapped_tiles[x:x+3, y:y+3] = True  # Part-9. Exercise 1: Scroll of mapping
+        +    dungeon.mapped_tiles[x:x+3, y:y+3] = True  # Part-9b. Exercise 1: Scroll of mapping
         ```
 
         The consumable in `game/entities/components/consumable.py`. No targeting is needed, so the base `get_action()` works as-is:
 
         ```python
-        # Part-9. Exercise 1: Scroll of mapping
+        # Part-9b. Exercise 1: Scroll of mapping
         class MappingConsumable(Consumable):
 
             def activate(self, _action: ItemAction, engine: Engine, _consumer: Actor) -> None:
@@ -846,7 +846,7 @@ Each exercise adds a new scroll. Register it the same way Parts 9a and 9b regist
              # Part-4. Exercise 4: Fading memory
              self.game_map.memory[self.game_map.visible] = self.memory_duration
         -    self.game_map.explored[:] = self.game_map.memory > 0
-        +    # Part-9. Exercise 1: Scroll of mapping
+        +    # Part-9b. Exercise 1: Scroll of mapping
         +    self.game_map.explored[:] = (self.game_map.memory > 0) | self.game_map.revealed
         ```
 
@@ -869,7 +869,7 @@ Each exercise adds a new scroll. Register it the same way Parts 9a and 9b regist
         In `game/entities/components/consumable.py`:
 
         ```python
-        # Part-9. Exercise 2: Drain scroll
+        # Part-9b. Exercise 2: Drain scroll
         class DrainConsumable(Consumable):
 
             def __init__(self, damage: float) -> None:
@@ -927,7 +927,7 @@ Each exercise adds a new scroll. Register it the same way Parts 9a and 9b regist
         In `game/entities/components/consumable.py`:
 
         ```python
-        # Part-9. Exercise 3: Teleport scroll
+        # Part-9b. Exercise 3: Teleport scroll
         class TeleportConsumable(Consumable):
 
             def get_action(self, _consumer: Actor, _engine: Engine) -> Action:

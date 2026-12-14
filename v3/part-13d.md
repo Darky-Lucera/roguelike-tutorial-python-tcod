@@ -498,7 +498,7 @@ game/
 
 Try each one on your own first. If one is too hard for now, do not let it stop you: where a reference solution is given, read it and type it in.
 
-5. **Light beyond the radius**:
+1. **Light beyond the radius**:
 
     A lightning bolt and an explosion are bright. Make them light up the area around them, further than the damage reaches: every tile that the light reaches becomes explored, so it appears on the map even if the player never saw it.
 
@@ -508,7 +508,7 @@ Try each one on your own first. If one is too hard for now, do not let it stop y
         Add the radius to `game/data/config.py`:
 
         ```python
-        # Part-13. Exercise 5: Light beyond the radius
+        # Part-13d. Exercise 1: Light beyond the radius
         SPELL_LIGHT_RADIUS = 6
         ```
 
@@ -531,7 +531,7 @@ Try each one on your own first. If one is too hard for now, do not let it stop y
         Add a helper above the `Consumable` class:
 
         ```python
-        # Part-13. Exercise 5: Light beyond the radius
+        # Part-13d. Exercise 1: Light beyond the radius
         def light_up(engine: Engine, x: int, y: int) -> None:
             """Mark as explored every tile that a light at (x, y) reaches."""
             game_map = engine.game_map
@@ -554,7 +554,7 @@ Try each one on your own first. If one is too hard for now, do not let it stop y
 
         ```diff
              def flash(self, engine: Engine, target: Actor, consumer: Actor) -> None:
-        +        light_up(engine, target.x, target.y)  # Part-13. Exercise 5: Light beyond the radius
+        +        light_up(engine, target.x, target.y)  # Part-13d. Exercise 1: Light beyond the radius
                  Animations.add(
         ```
 
@@ -562,7 +562,7 @@ Try each one on your own first. If one is too hard for now, do not let it stop y
 
         ```diff
              def explode(self, engine: Engine, center: tuple[int, int], consumer: Actor) -> None:
-        +        light_up(engine, *center)  # Part-13. Exercise 5: Light beyond the radius
+        +        light_up(engine, *center)  # Part-13d. Exercise 1: Light beyond the radius
                  weights = engine.game_map.get_aoe_weights_in_radius(*center, self.radius)
         ```
 

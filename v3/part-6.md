@@ -123,7 +123,7 @@ Update the imports at the top of `game/map/map_generator.py`:
 +                factories.orc.spawn(dungeon, x, y)
 ```
 
-!!! tip "If you completed the Part 5 exercises"
+!!! tip "If you completed the Part 5a exercises"
     Rename `entity_factories` to `factories` in that code too, wherever you spawn from the weighted table (Exercise 2) or the chest template (Exercise 3).
 
 `game/entities/factories.py` itself imports the moved modules at the top level. We change the templates later in this part; for now, only fix the import paths:
@@ -480,7 +480,7 @@ These starting numbers are simple on purpose, so we can check that the combat sy
 
 `blocks_movement=True` disappeared from `player`, `orc`, and `troll` because `Actor.__init__` now passes it to `Entity` internally. Anything that can fight blocks movement by default.
 
-!!! tip "If you completed the Part 5 exercises"
+!!! tip "If you completed the Part 5a exercises"
     Keep whichever exercise blocks you added, but update them to use the new actor templates. If you kept the chest, first extend the imports:
 
     ```diff
@@ -492,13 +492,13 @@ These starting numbers are simple on purpose, so we can check that the combat sy
     Then keep these blocks below `troll`:
 
     ```python
-    # Part-5. Exercise 2: Weighted monster table
+    # Part-5a. Exercise 2: Weighted monster table
     monster_chances = [
         (orc,   25),
         (troll, 75),
     ]
 
-    # Part-5. Exercise 3: Passive blocking entities
+    # Part-5a. Exercise 3: Passive blocking entities
     chest = Entity(
         char            = sprites.CHEST,
         color           = colors.CHEST,
@@ -579,7 +579,7 @@ class MeleeAction(ActionWithDirection):
         entity.fighter.melee_attack(target)
 ```
 
-We check `isinstance` for **both** sides. In practice today only `Actor` instances can fight, so bumping into a blocking-but-not-fighting entity (a chest, a door) does nothing instead of crashing. If you kept the Part 5 chest exercise, this changes its behavior: the chest still blocks movement, but it no longer triggers a melee attack because it is not combat-capable. Later, those entities can get their own interaction action.
+We check `isinstance` for **both** sides. In practice today only `Actor` instances can fight, so bumping into a blocking-but-not-fighting entity (a chest, a door) does nothing instead of crashing. If you kept the Part 5a chest exercise, this changes its behavior: the chest still blocks movement, but it no longer triggers a melee attack because it is not combat-capable. Later, those entities can get their own interaction action.
 
 !!! tip "Run it now"
     This is a good moment to run the game. Combat already works: bumping into an enemy deals real damage (watch the messages in the terminal), enemies that reach you hit back, and an enemy reduced to 0 HP turns into a red `%`. If you die, though, your corpse can still walk around; the end of this part fixes that.
