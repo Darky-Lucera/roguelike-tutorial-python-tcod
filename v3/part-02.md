@@ -542,7 +542,7 @@ class MovementAction(Action):
 !!! question "What is `TYPE_CHECKING`?"
     A plain `from game.engine import Engine` here would create a circular import: `game/engine.py` imports `game/input_handlers.py`, which imports `game/actions.py`, and `game/actions.py` would import `game/engine.py` again. Python would stop with an `ImportError`. `TYPE_CHECKING` is `False` at runtime, so the import only happens when a type checker (like mypy or Pyright) analyzes the code. This breaks the cycle.
 
-    The type hints can still use the name `Engine` at runtime thanks to `from __future__ import annotations` ([Part 0](part-0.md#verifying-the-installation)): Python stores them as text and does not look the names up when the file loads.
+    The type hints can still use the name `Engine` at runtime thanks to `from __future__ import annotations` ([Part 0](part-00.md#verifying-the-installation)): Python stores them as text and does not look the names up when the file loads.
 
     When two modules need to import each other, it usually means their responsibilities are mixed up, and it is worth noticing. We accept this one because `Action` and `Engine` really work together: an action cannot perform itself without the engine's state, and the engine cannot act without a concrete action to call.
 

@@ -39,16 +39,16 @@ A complete, playable roguelike featuring:
 
 | Part | Chapter |
 | --- | --- |
-| 0 | [Introduction and Setup](https://darky-lucera.github.io/roguelike-tutorial-python-tcod/part-0.html) |
-| 1 | [Drawing the @ and Moving It](https://darky-lucera.github.io/roguelike-tutorial-python-tcod/part-1.html) |
-| 2 | [Entities, the Map, and the Engine](https://darky-lucera.github.io/roguelike-tutorial-python-tcod/part-2.html) |
-| 3 | [Generating a Dungeon](https://darky-lucera.github.io/roguelike-tutorial-python-tcod/part-3.html) |
-| 4 | [Field of View](https://darky-lucera.github.io/roguelike-tutorial-python-tcod/part-4.html) |
-| 5 | [Monsters](https://darky-lucera.github.io/roguelike-tutorial-python-tcod/part-5.html) |
-| 6 | [Enemies That Hunt](https://darky-lucera.github.io/roguelike-tutorial-python-tcod/part-6.html) |
-| 7 | [Combat](https://darky-lucera.github.io/roguelike-tutorial-python-tcod/part-7.html) |
-| 8 | [The User Interface](https://darky-lucera.github.io/roguelike-tutorial-python-tcod/part-8.html) |
-| 9 | [The Item System](https://darky-lucera.github.io/roguelike-tutorial-python-tcod/part-9.html) |
+| 0 | [Introduction and Setup](https://darky-lucera.github.io/roguelike-tutorial-python-tcod/part-00.html) |
+| 1 | [Drawing the @ and Moving It](https://darky-lucera.github.io/roguelike-tutorial-python-tcod/part-01.html) |
+| 2 | [Entities, the Map, and the Engine](https://darky-lucera.github.io/roguelike-tutorial-python-tcod/part-02.html) |
+| 3 | [Generating a Dungeon](https://darky-lucera.github.io/roguelike-tutorial-python-tcod/part-03.html) |
+| 4 | [Field of View](https://darky-lucera.github.io/roguelike-tutorial-python-tcod/part-04.html) |
+| 5 | [Monsters](https://darky-lucera.github.io/roguelike-tutorial-python-tcod/part-05.html) |
+| 6 | [Enemies That Hunt](https://darky-lucera.github.io/roguelike-tutorial-python-tcod/part-06.html) |
+| 7 | [Combat](https://darky-lucera.github.io/roguelike-tutorial-python-tcod/part-07.html) |
+| 8 | [The User Interface](https://darky-lucera.github.io/roguelike-tutorial-python-tcod/part-08.html) |
+| 9 | [The Item System](https://darky-lucera.github.io/roguelike-tutorial-python-tcod/part-09.html) |
 | 10 | [Inventory](https://darky-lucera.github.io/roguelike-tutorial-python-tcod/part-10.html) |
 | 11 | [Targeting](https://darky-lucera.github.io/roguelike-tutorial-python-tcod/part-11.html) |
 | 12 | [Area of Effect](https://darky-lucera.github.io/roguelike-tutorial-python-tcod/part-12.html) |
@@ -115,7 +115,7 @@ Every push to `master` triggers a [GitHub Actions workflow](.github/workflows/pa
 roguelike-tutorial-python-tcod/
 ├── v3/                   # tutorial source (Markdown, images, assets)
 │   ├── index.md          # landing page
-│   ├── part-0.md … part-29.md
+│   ├── part-00.md … part-29.md
 │   ├── append-1.md … append-6.md
 │   └── images/
 ├── mkdocs.yml            # MkDocs Material configuration and navigation

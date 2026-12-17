@@ -829,7 +829,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
 
 4. **A guardian that holds its post**:
 
-    This exercise builds on Part 6 Exercise 1, *Monsters that remember*, and on Exercise 1 of this part, the stairs guardian. If you skipped the Part 6 exercise, do it first: [Part 6 Exercises](part-6.md#exercises).
+    This exercise builds on Part 6 Exercise 1, *Monsters that remember*, and on Exercise 1 of this part, the stairs guardian. If you skipped the Part 6 exercise, do it first: [Part 6 Exercises](part-06.md#exercises).
 
     A monster that remembers can be led away. Let it see you, walk off, and it follows you to the last tile where it saw you, then waits there, in the wrong room. Usually that is what you want, but not for the stairs guardian: a guardian that can be lured away guards nothing.
 

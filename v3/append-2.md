@@ -588,7 +588,7 @@ Whatever you choose, apply the same rules to the player and to the enemies, or s
 
 #### Where to start
 
-The tutorial's combat works with just `damage = (attack * attack) / (attack + target.defense)`. The best first extension is a critical hit: one attribute, one multiplier, one probability check. It adds surprise without touching the defense side of the formula. You already built this in [Part 7](part-7.md) Exercise 2.
+The tutorial's combat works with just `damage = (attack * attack) / (attack + target.defense)`. The best first extension is a critical hit: one attribute, one multiplier, one probability check. It adds surprise without touching the defense side of the formula. You already built this in [Part 7](part-07.md) Exercise 2.
 
 Next, consider dodge or block before parry. Both are simpler to balance than parry because neither grants offensive options. Save parry for a later addition, once the rest of the system feels stable.
 
