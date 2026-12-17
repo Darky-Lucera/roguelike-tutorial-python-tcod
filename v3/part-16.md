@@ -107,7 +107,7 @@ class GameWorld:
 
 `seed + self.current_floor` keeps the run reproducible while still giving each dungeon floor a different layout. Using the exact same seed for every floor would generate the same dungeon again.
 
-The seed is the run's seed, which the game has chosen at the start of every run since [Part 4](part-4.md#reproducible-dungeons-on-the-main-path).
+The seed is the run's seed, which the game has chosen at the start of every run since [Part 4](part-04.md#reproducible-dungeons-on-the-main-path).
 
 !!! info "Keyword-only arguments"
     In `def __init__(self, *, engine, ...)`, the bare `*` forces every argument after it to be passed by name: `GameWorld(engine=engine, map_width=80, ...)`. A positional call like `GameWorld(engine, 80, 48, ...)` raises a `TypeError` at once.

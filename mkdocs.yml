@@ -10,7 +10,7 @@
 site_name: "Roguelike Tutorial: Python & tcod"
 site_description: "A step-by-step guide to building a roguelike in Python 3.12+ and tcod, focused on understanding why, not just how."
 docs_dir: v3
-use_directory_urls: false   # generates part-1.html instead of part-1/index.html
+use_directory_urls: false   # generates part-01.html instead of part-01/index.html
                             # so you can open site/ directly in a browser
 
 theme:
@@ -84,16 +84,16 @@ plugins:
 
 nav:
   - Home: index.md
-  - "Part 0: Introduction & Setup": part-0.md
-  - "Part 1: Drawing the @ and Moving It": part-1.md
-  - "Part 2: Entities, the Map, and the Engine": part-2.md
-  - "Part 3: Generating a Dungeon": part-3.md
-  - "Part 4: Field of View": part-4.md
-  - "Part 5: Monsters": part-5.md
-  - "Part 6: Enemies That Hunt": part-6.md
-  - "Part 7: Combat": part-7.md
-  - "Part 8: The User Interface": part-8.md
-  - "Part 9: The Item System": part-9.md
+  - "Part 0: Introduction & Setup": part-00.md
+  - "Part 1: Drawing the @ and Moving It": part-01.md
+  - "Part 2: Entities, the Map, and the Engine": part-02.md
+  - "Part 3: Generating a Dungeon": part-03.md
+  - "Part 4: Field of View": part-04.md
+  - "Part 5: Monsters": part-05.md
+  - "Part 6: Enemies That Hunt": part-06.md
+  - "Part 7: Combat": part-07.md
+  - "Part 8: The User Interface": part-08.md
+  - "Part 9: The Item System": part-09.md
   - "Part 10: Inventory": part-10.md
   - "Part 11: Targeting": part-11.md
   - "Part 12: Area of Effect": part-12.md

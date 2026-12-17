@@ -71,25 +71,25 @@ Lines starting with `-` are removed. Lines starting with `+` are added.
 
 ## Table of contents (reviewing)
 
-- [Part 0: Introduction and Setup](part-0.md): Install the tools, create the project, and verify everything runs.
+- [Part 0: Introduction and Setup](part-00.md): Install the tools, create the project, and verify everything runs.
 
-- [Part 1: Drawing the @ and Moving It Around](part-1.md): Open a window, draw the player character, and move it with the keyboard.
+- [Part 1: Drawing the @ and Moving It Around](part-01.md): Open a window, draw the player character, and move it with the keyboard.
 
-- [Part 2: Entities, the Map, and the Engine](part-2.md): Introduce the Entity class, a numpy tile system, and the Engine as a central coordinator.
+- [Part 2: Entities, the Map, and the Engine](part-02.md): Introduce the Entity class, a numpy tile system, and the Engine as a central coordinator.
 
-- [Part 3: Generating a Dungeon](part-3.md): Procedurally generate rooms and corridors; place the player in the first room.
+- [Part 3: Generating a Dungeon](part-03.md): Procedurally generate rooms and corridors; place the player in the first room.
 
-- [Part 4: Field of View](part-4.md): Show only what the player can see; remember explored tiles.
+- [Part 4: Field of View](part-04.md): Show only what the player can see; remember explored tiles.
 
-- [Part 5: Monsters](part-5.md): Define monsters as data, place them in the dungeon, and bump into them.
+- [Part 5: Monsters](part-05.md): Define monsters as data, place them in the dungeon, and bump into them.
 
-- [Part 6: Enemies That Hunt](part-6.md): Give enemies an AI and a turn after the player's, and let them find a path to you with A*.
+- [Part 6: Enemies That Hunt](part-06.md): Give enemies an AI and a turn after the player's, and let them find a path to you with A*.
 
-- [Part 7: Combat](part-7.md): Add HP, attack stats, corpses, and player death.
+- [Part 7: Combat](part-07.md): Add HP, attack stats, corpses, and player death.
 
-- [Part 8: The User Interface](part-8.md): Build the HUD: health bar, message log, and mouse-hover entity names.
+- [Part 8: The User Interface](part-08.md): Build the HUD: health bar, message log, and mouse-hover entity names.
 
-- [Part 9: The Item System](part-9.md): Add items to the dungeon as a new entity type, with an ownership model for floor and inventory.
+- [Part 9: The Item System](part-09.md): Add items to the dungeon as a new entity type, with an ownership model for floor and inventory.
 
 - [Part 10: Inventory](part-10.md): Let the player pick up, use, and drop items through a letter-keyed inventory overlay.
 
