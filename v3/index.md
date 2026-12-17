@@ -127,13 +127,9 @@ Lines starting with `-` are removed. Lines starting with `+` are added.
 
 - [Part 27: Ranged Combat](part-27.md): Add dexterity, a bow, and archers that shoot back; arrows hit the first creature on their path.
 
-- [Part 28: Big Monsters](part-28.md) (not written yet): A boss that fills several tiles.
+- [Part 28: Custom Keys](part-28.md): Let the player change any key from a small TOML file, and warn about mistakes in it.
 
-- [Part 29: A Telegraphed Attack](part-29.md) (not written yet): The boss marks the tiles it will hit one turn ahead.
-
-- [Part 30: Custom Keys](part-30.md): Let the player change any key from a small TOML file, and warn about mistakes in it.
-
-- [Part 31: Packaging](part-31.md) (not written yet): Turn the game into a program you can share.
+- [Part 29: Packaging](part-29.md) (not written yet): Turn the game into a program you can share.
 
 ---
 

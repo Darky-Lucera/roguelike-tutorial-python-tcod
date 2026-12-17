@@ -112,10 +112,8 @@ nav:
   - "Part 25: Animations": part-25.md
   - "Part 26: Hits You Can See": part-26.md
   - "Part 27: Ranged Combat": part-27.md
-  - "Part 28: Big Monsters (not written yet)": part-28.md
-  - "Part 29: A Telegraphed Attack (not written yet)": part-29.md
-  - "Part 30: Custom Keys": part-30.md
-  - "Part 31: Packaging (not written yet)": part-31.md
+  - "Part 28: Custom Keys": part-28.md
+  - "Part 29: Packaging (not written yet)": part-29.md
   - Appendices:
     - "Appendix 1: Damage Formulas": append-1.md
     - "Appendix 2: Combat Effects": append-2.md

@@ -67,7 +67,7 @@ A complete, playable roguelike featuring:
 | 25 | [Animations](https://darky-lucera.github.io/roguelike-tutorial-python-tcod/part-25.html) |
 | 26 | [Hits You Can See](https://darky-lucera.github.io/roguelike-tutorial-python-tcod/part-26.html) |
 | 27 | [Ranged Combat](https://darky-lucera.github.io/roguelike-tutorial-python-tcod/part-27.html) |
-| 30 | [Custom Keys](https://darky-lucera.github.io/roguelike-tutorial-python-tcod/part-30.html) |
+| 28 | [Custom Keys](https://darky-lucera.github.io/roguelike-tutorial-python-tcod/part-28.html) |
 
 Plus six appendices on damage formulas, combat effects, consumable scaling, advanced dungeon generation, and designing enemies and equipment with personality.
 
@@ -115,7 +115,7 @@ Every push to `master` triggers a [GitHub Actions workflow](.github/workflows/pa
 roguelike-tutorial-python-tcod/
 ├── v3/                   # tutorial source (Markdown, images, assets)
 │   ├── index.md          # landing page
-│   ├── part-0.md … part-31.md
+│   ├── part-0.md … part-29.md
 │   ├── append-1.md … append-6.md
 │   └── images/
 ├── mkdocs.yml            # MkDocs Material configuration and navigation

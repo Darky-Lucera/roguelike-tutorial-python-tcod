@@ -1,4 +1,4 @@
-# Part 29: A Telegraphed Attack
+# Part 29: Packaging
 
 !!! warning "Not written yet"
-    This part is planned, but not written yet. The boss marks the tiles it will hit one turn ahead, and the player must step out.
+    This part is planned, but not written yet. Turn the game into a program that players can run without installing Python.

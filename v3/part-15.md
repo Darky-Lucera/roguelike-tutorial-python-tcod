@@ -1,6 +1,6 @@
 # Part 15: Controls
 
-In **Part 14** the game learned to save and load. This part is about something the player touches on every turn: the keys. We turn them into data and show them on a help screen. Near the end of the tutorial, Part 30 lets the player change them without touching the code.
+In **Part 14** the game learned to save and load. This part is about something the player touches on every turn: the keys. We turn them into data and show them on a help screen. Near the end of the tutorial, Part 28 lets the player change them without touching the code.
 
 ## What You Will Build
 
@@ -33,7 +33,7 @@ But one piece of information is still missing: **what the key does**, in words a
 
 A help screen needs both things together: the key and its description. If they live in different files, sooner or later someone adds a key and forgets the description, and the help screen lies. The fix is to keep them in one object, a **command**: the keys that trigger it, plus a description. The menu and the help screen both read from it, and adding a key without a description becomes impossible.
 
-Once keys are data, one more step is cheap: reading that data from a file. That is how most games let players change their keys, and it is what Part 30 does, near the end of the tutorial.
+Once keys are data, one more step is cheap: reading that data from a file. That is how most games let players change their keys, and it is what Part 28 does, near the end of the tutorial.
 
 ### One key, several meanings
 
@@ -41,7 +41,7 @@ The same key can do different things on different screens. `Esc` saves and retur
 
 So a description belongs to a key **in a context**, not to the key alone. Two decisions follow from this:
 
-- `Esc` becomes three different commands: `MAIN_MENU` ("Save and return to the menu") during play, `QUIT` ("Quit") in the main menu, and `EXIT` ("Close the menu or cancel targeting") in the inventory and the targeting cursor. All three use `Esc` by default, and in Part 30 the player can change each one separately.
+- `Esc` becomes three different commands: `MAIN_MENU` ("Save and return to the menu") during play, `QUIT` ("Quit") in the main menu, and `EXIT` ("Close the menu or cancel targeting") in the inventory and the targeting cursor. All three use `Esc` by default, and in Part 28 the player can change each one separately.
 - The help screen covers play only. The main menu and the inventory already show their keys on screen, next to each option.
 
 Two kinds of key constants stay as they are, and they are not commands:
@@ -385,7 +385,7 @@ If you did Part 10 Exercise 3, the loop over the item keys at the end of this me
 -
 ```
 
-The order matters once Part 30 lets the player change the keys. If `EXIT` gets a letter or a number and the item keys were checked first, they would see that key first and use an item instead of closing the overlay. With `EXIT` checked first, the key always closes it.
+The order matters once Part 28 lets the player change the keys. If `EXIT` gets a letter or a number and the item keys were checked first, they would see that key first and use an item instead of closing the overlay. With `EXIT` checked first, the key always closes it.
 
 `SelectIndexState.event_keydown` moves the cursor with the same movement commands as the player, so a player who changes the movement keys also changes the cursor keys:
 
@@ -523,7 +523,7 @@ TARGETING_MODIFIERS = [
 
 `HELP_SECTIONS` maps a group title to its commands. A dictionary keeps the order in which its keys were added, so the groups appear on screen in this order.
 
-`TARGETING_HELP` is the targeting cursor's group. Its two modifier lines are not commands, so they go in `TARGETING_MODIFIERS` as fixed `(label, description)` pairs. Keep `SELECT` and `EXIT` as commands, not as their labels: a label written into a list is computed once, when Python imports the file, and would not change when Part 30 lets the player change the key.
+`TARGETING_HELP` is the targeting cursor's group. Its two modifier lines are not commands, so they go in `TARGETING_MODIFIERS` as fixed `(label, description)` pairs. Keep `SELECT` and `EXIT` as commands, not as their labels: a label written into a list is computed once, when Python imports the file, and would not change when Part 28 lets the player change the key.
 
 This list is the one thing we still maintain by hand: a new in-game command must be added to one of the groups. But it is one line, in the same file, a few lines below the command itself.
 
@@ -549,7 +549,7 @@ def _help_text() -> str:
 
 First it collects rows of `(label, description)`: a title row for each group, one row per command, and an empty row between groups. Then it pads every label to the width of the longest one with `:<{label_width}` (left-aligned in a field of that width), so the descriptions start in the same column.
 
-The labels are read from the commands every time the help opens. When Part 30 lets the player change a key, the help screen will show the new one with no change here.
+The labels are read from the commands every time the help opens. When Part 28 lets the player change a key, the help screen will show the new one with no change here.
 
 ### Open it with F1
 
