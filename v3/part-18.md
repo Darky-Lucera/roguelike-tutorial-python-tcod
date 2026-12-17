@@ -125,24 +125,24 @@ Add its glyph to `game/data/sprites.py`:
 And its color to `game/data/colors.py`:
 
 ```diff
- PLAYER             = Color(255, 255, 255)
- ORC                = Color( 63, 127,  63)
- TROLL              = Color(  0, 127,   0)
-+OGRE               = Color(130, 110,  70)
+ PLAYER              = Color(255, 255, 255)
+ ORC                 = Color( 63, 127,  63)
+ TROLL               = Color(  0, 127,   0)
++OGRE                = Color(130, 110,  70)
 ```
 
 The warm brown makes it easy to tell apart from the green orcs and trolls. Now add the factory in `game/entities/factories.py`, below `troll`:
 
 ```python
 ogre = Actor(
-    char      = sprites.OGRE,
-    color     = colors.OGRE,
-    name      = "Ogre",
-    ai        = HostileEnemy(),
-    fighter   = Fighter(hp=30.0, defense=1.0, strength=6.0),
+    char            = sprites.OGRE,
+    color           = colors.OGRE,
+    name            = "Ogre",
+    ai              = HostileEnemy(),
+    fighter         = Fighter(hp=30.0, defense=1.0, strength=6.0),
     # Part-10. Exercise 2: Backpack growing scroll
-    inventory = Inventory(capacity=0, max_capacity=0),
-    level     = Level(xp_given=100),
+    inventory       = Inventory(capacity=0, max_capacity=0),
+    level           = Level(xp_given=100),
 )
 ```
 
@@ -182,25 +182,24 @@ And `item_chances`:
 -item_chances = [
 -    (health_potion,    40),
 -    (chest,            60),
--    # Part-10. Exercise 2: Backpack growing scroll
--    (backpack_scroll,  20),
+-    (backpack_scroll,  20),  # Part-10. Exercise 2: Backpack growing scroll
 -    (confusion_scroll, 15),
 -    (fireball_scroll,  15),
 -    (lightning_scroll, 15),
--    (mapping_scroll,   15),  # Part-12. Exercise 1: Scroll of mapping
--    (drain_scroll,     15),  # Part-12. Exercise 2: Drain scroll
--    (teleport_scroll,  15),  # Part-12. Exercise 3: Teleport scroll
+-    (mapping_scroll,   15),  # Part-11. Exercise 1: Scroll of mapping
+-    (drain_scroll,     15),  # Part-11. Exercise 2: Drain scroll
+-    (teleport_scroll,  15),  # Part-11. Exercise 3: Teleport scroll
 -]
 +# Spawn weights by floor: (floor_minimum, weight), sorted by floor
 +item_chances = {
 +    health_potion:    [(1, 15)],
 +    chest:            [(1, 25)],
 +    confusion_scroll: [(2, 10)],
-+    mapping_scroll:   [(3, 10)],   # Part-12. Exercise 1: Scroll of mapping
++    mapping_scroll:   [(3, 10)],   # Part-11. Exercise 1: Scroll of mapping
 +    backpack_scroll:  [(3, 10)],   # Part-10. Exercise 2: Backpack growing scroll
-+    drain_scroll:     [(4, 10)],   # Part-12. Exercise 2: Drain scroll
++    drain_scroll:     [(4, 10)],   # Part-11. Exercise 2: Drain scroll
 +    lightning_scroll: [(5, 15)],
-+    teleport_scroll:  [(6, 10)],   # Part-12. Exercise 3: Teleport scroll
++    teleport_scroll:  [(6, 10)],   # Part-11. Exercise 3: Teleport scroll
 +    fireball_scroll:  [(7, 15)],
 +}
 ```
@@ -208,7 +207,7 @@ And `item_chances`:
 Floor 1 now offers only potions and chests. New scrolls then arrive about one floor at a time, weakest and most general first: crowd control from floor 2, utility from floor 3, the first attack scroll on floor 4, and the Fireball saved for floor 7. Some weights change too (the chest drops from 60 to 25, the potion from 40 to 15). Scrolls join the pool floor by floor, so the early-game entries no longer need to fill most of the table. The potion has one more reason to be rare: it heals half of the player's maximum HP, so if potions were common, taking damage would not matter.
 
 !!! info "Items from earlier exercises"
-    The backpack scroll comes from Part 10 Exercise 2, and the mapping, drain and teleport scrolls from Part 12 Exercises 1-3. If you skipped any of them, omit that line: the table works with any subset of entries.
+    The backpack scroll comes from Part 10 Exercise 2, and the mapping, drain and teleport scrolls from Part 11 Exercises 1-3. If you skipped any of them, omit that line: the table works with any subset of entries.
 
 !!! question "Why not put the weight tables in `config.py`?"
     They cannot move there. The tables need the templates, and `factories.py` already imports `config.py`, so an import in the other direction would create a circular import.
@@ -547,6 +546,7 @@ main.py
 game/
 ├── __init__.py
 ├── actions.py
+├── dice.py
 ├── engine.py
 ├── exceptions.py
 ├── game_world.py               ← modified
@@ -590,7 +590,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
     These exercises are a bit long. Even if you skip them, read the closing section, [A cast, not a difficulty curve](#a-cast-not-a-difficulty-curve), right after: it is the design lesson this whole chapter has been building toward.
 
 !!! warning "Exercises 2 to 4 break old save files"
-    Unlike the main part of this chapter, Exercises 2, 3 and 4 *add* attributes: `lifesteal` and `regeneration` on `Fighter`, `previous_ai` on `CowardEnemy`, and `target_position` and `home` on `HostileEnemy`. The actors in an older save file, the player included, do not have them. The save still loads, but the game crashes with an `AttributeError` as soon as the code reads one of them, usually on the first turn or the first attack.
+    Unlike the main part of this chapter, Exercises 2, 3 and 4 *add* attributes: `lifesteal` and `regeneration` on `Fighter`, `previous_ai` on `CowardEnemy`, and `home` on `HostileEnemy`. The actors in an older save file, the player included, do not have them. The save still loads, but the game crashes with an `AttributeError` as soon as the code reads one of them, usually on the first turn or the first attack.
 
     Delete `savegames/savegame.sav` after each of these exercises, as in Part 17. For the new `Fighter` fields, a `__getattr__` fallback that returns `0.0` (Part 14 Exercise 1) is another fix.
 
@@ -693,13 +693,13 @@ The next parts assume you did these exercises. Try each one on your own first. I
         ```python
         # Part-18. Exercise 2: New monster: Ghoul
         ghoul = Actor(
-            char      = sprites.GHOUL,
-            color     = colors.GHOUL,
-            name      = "Ghoul",
-            ai        = HostileEnemy(),
-            fighter   = Fighter(hp=14.0, defense=0.0, strength=5.0, lifesteal=0.75),
-            inventory = Inventory(capacity=0, max_capacity=0),
-            level     = Level(xp_given=75),
+            char            = sprites.GHOUL,
+            color           = colors.GHOUL,
+            name            = "Ghoul",
+            ai              = HostileEnemy(),
+            fighter         = Fighter(hp=14.0, defense=0.0, strength=5.0, lifesteal=0.75),
+            inventory       = Inventory(capacity=0, max_capacity=0),
+            level           = Level(xp_given=75),
         )
         ```
 
@@ -710,7 +710,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
              troll: [(1, 80), (6, 50), (9, 40)],
              orc:   [(1, 10), (3, 20), (5, 40), (7, 60), (9, 80)],
         -    ogre:  [(6,  5), (8, 15), (9, 30)],
-        +    ogre:  [(7,  15), (9,  30)],
+        +    ogre:  [(7, 15), (9, 30)],
         +    ghoul: [(6,  5), (8, 15), (9, 30)],  # Part-18. Exercise 2: New monster: Ghoul
          }
         ```
@@ -732,7 +732,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
     Three problems to solve:
 
     - **A regeneration trait.** Give `Fighter` an optional `regeneration` amount (a `float`, not a flag, so a future potion or spell can reuse it) and a small `regenerate()` method, then give the troll `regeneration=1.0`.
-    - **Heal only when idle.** "Standing still" means the troll neither moved nor attacked this turn, and you need no extra state on the entity: compare its position right before and right after the AI acts. Also require it to be non-adjacent to the player, because attacking does not change position, so "did not move" alone would let it heal mid-melee.
+    - **Heal only when idle.** "Standing still" means the troll neither moved nor attacked this turn, and you need no extra state on the entity: compare its position right before and right after the AI acts. Also require it to be non-adjacent to the player, because attacking does not change position, so "did not move" alone would let it heal mid-melee. A confused troll can attack another monster without moving, so it does not heal either.
     - **Let it come back.** Make `CowardEnemy` reversible, the way `ConfusedEnemy` restores the previous AI: store the prior AI when fear takes over, then revert once it is **fully healed**, or once it is **cornered** (player adjacent) and has healed back above its flee threshold, so it turns and fights instead of taking free hits.
 
     ??? note "Reference implementation"
@@ -748,17 +748,25 @@ The next parts assume you did these exercises. Try each one on your own first. I
 
         ```diff
              # Part-7. Exercise 3: Flee behavior
-        -    fighter   = Fighter(hp=12.0, defense=0.0, strength=3.0, flee_threshold=0.3),
-        +    fighter   = Fighter(
+        -    fighter         = Fighter(hp=12.0, defense=0.0, strength=3.0, flee_threshold=0.6),
+        +    fighter         = Fighter(
         +        hp             = 12.0,
         +        defense        = 0.0,
         +        strength       = 3.0,
-        +        flee_threshold = 0.3,
+        +        flee_threshold = 0.6,
         +        regeneration   = 1.0,  # Part-18. Exercise 3: The regenerating troll
         +    ),
         ```
 
         Tick it in `handle_enemy_turns()` (`game/engine.py`), around the AI's turn:
+
+        ```diff
+         from game.data import colors, config
+        +from game.entities.components.ai import (
+        +    ConfusedEnemy,  # Part-18. Exercise 3: The regenerating troll
+        +)
+         from game.entities.entity import Actor
+        ```
 
         ```diff
          for actor in list(self.game_map.actors):
@@ -770,7 +778,8 @@ The next parts assume you did these exercises. Try each one on your own first. I
         +        if actor.fighter.regeneration and actor.is_alive:
         +            moved    = (actor.x, actor.y) != last_position
         +            distance = max(abs(actor.x - self.player.x), abs(actor.y - self.player.y))
-        +            if not moved and distance > 1:
+        +            confused = isinstance(actor.ai, ConfusedEnemy)
+        +            if not moved and distance > 1 and not confused:
         +                actor.fighter.regenerate()
         ```
 
@@ -811,109 +820,56 @@ The next parts assume you did these exercises. Try each one on your own first. I
         +
         +    # Otherwise, keep fleeing
              if not engine.game_map.visible[entity.x, entity.y]:
-                 return  # Out of player FOV; cannot act
+                 return  # Out of player FOV; cannot act.
 
              ...
         ```
 
         The result is a coward that is also treacherous: you think it is easy prey, you stop chasing it, and it heals and comes back; or you corner it and it bites. Tune `regeneration` and `flee_threshold` until the chase feels tense rather than tedious.
 
-4. **Monsters that remember**:
+4. **A guardian that holds its post**:
 
-    Back in Part 6, the first thing `HostileEnemy.perform` does is give up:
+    This exercise builds on Part 6 Exercise 1, *Monsters that remember*, and on Exercise 1 of this part, the stairs guardian. If you skipped the Part 6 exercise, do it first: [Part 6 Exercises](part-6.md#exercises).
 
-    ```python
-    if not engine.game_map.visible[entity.x, entity.y]:
-        return
-    ```
+    A monster that remembers can be led away. Let it see you, walk off, and it follows you to the last tile where it saw you, then waits there, in the wrong room. Usually that is what you want, but not for the stairs guardian: a guardian that can be lured away guards nothing.
 
-    Step out of a monster's sight and it stops in the middle of the room, forever, as if it had never seen you. It is the simplest rule that works and the right place to start, but a monster that just watched you walk around a corner should at least go to where you were.
-
-    Give `HostileEnemy` a `target_position`: update it every turn the player is in sight, and when sight is lost, head for that tile instead of stopping. Think about when the monster should give up the search: it is standing on the remembered tile and *still* cannot see the player. Detect that, clear the memory, and let the monster idle.
-
-    **The decision it creates.** "Out of sight" is no longer an off switch; it becomes a tool. Let a monster see you for a moment, and you can lead it out of a room where you do not want to fight.
-
-    **Extension: a guardian that holds its post.** Make some monsters the exception. Add a `home: tuple[int, int] | None` to the AI. A monster with a `home` chases you to your last known position like any other, but once it gives up the search it walks *back* to `home` instead of idling in the wrong room, so you cannot lead it away for good. The part worth thinking about is where `home` gets set:
-
-    - If you completed the **Stairs guardian** (Exercise 1), that is exactly the monster that wants this: right after spawning the guardian, set the placed copy's `ai.home` to its tile.
-
-    If you added the flee behavior (Part 7, Exercise 3), keep its `should_flee` check inside the in-sight branch: a monster cannot decide to flee from a player it cannot see.
+    Add a `home: tuple[int, int] | None` to `HostileEnemy`. A monster with a `home` chases you to your last known position like any other, but once it gives up the search, it walks *back* to `home`. The part worth thinking about is where `home` gets set: right after spawning the guardian, set the placed copy's `ai.home` to its tile.
 
     ??? note "Reference implementation"
-        `HostileEnemy` in `game/entities/components/ai.py`. The monster no longer waits when it loses sight of you, so update the class docstring first:
+        `HostileEnemy` in `game/entities/components/ai.py`. Add `home` to `__init__`:
 
         ```diff
-         class HostileEnemy(BaseAI):
-        -    """Chases the player when visible; waits otherwise."""
-        +    """Chases the player when visible; otherwise goes to where it last saw the player."""
+         # Part-6. Exercise 1: Monsters that remember
+         def __init__(self) -> None:
+             super().__init__()
+             self.target_position: tuple[int, int] | None = None
+        +    self.home: tuple[int, int] | None = None   # Part-18. Exercise 4: A guardian that holds its post
         ```
 
-        Then add `__init__` and replace `perform`:
+        At the end of `perform`, a monster with no trail to follow heads home instead of waiting:
 
-        ```python
-        # Part-18. Exercise 4: Monsters that remember
-        def __init__(self) -> None:
-            super().__init__()
-            self.target_position: tuple[int, int] | None = None
-            self.home: tuple[int, int] | None = None   # set only on monsters that guard a spot
-
-        def perform(self, engine: Engine, entity: Actor) -> None:
-            # Part-18. Exercise 4: Monsters that remember
-            target = engine.player
-
-            if engine.game_map.visible[entity.x, entity.y]:
-                # In sight: remember where the player is, then engage
-                self.target_position = (target.x, target.y)
-
-                # Part-7. Exercise 3: Flee behavior
-                if entity.fighter.should_flee():
-                    entity.ai = CowardEnemy(previous_ai=self)
-                    entity.ai.entity = entity
-                    MessageLog.add_message(f"The {entity.name} flees!", colors.ENEMY_FLEE)
-                    entity.ai.perform(engine, entity)
-                    return
-
-                dx = target.x - entity.x
-                dy = target.y - entity.y
-                distance = max(abs(dx), abs(dy))
-                if distance <= 1:
-                    BumpAction(dx, dy).perform(engine, entity)
-                    return
-
-                destination = self.target_position
-
-            else:
-                # Reached the last seen tile without finding the player: the trail goes cold
-                if (entity.x, entity.y) == self.target_position:
-                    self.target_position = None
-
-                if self.target_position is not None:
-                    destination = self.target_position
-
-                elif self.home is not None:
-                    destination = self.home
-
-                else:
-                    return
-
-            path = self.get_path_to(engine, entity, *destination)
-            if path:
-                dest_x, dest_y = path[0]
-                MovementAction(
-                    dx = dest_x - entity.x,
-                    dy = dest_y - entity.y,
-                ).perform(engine, entity)
+        ```diff
+        -    if self.target_position is None:
+        -        return
+        -
+        -    path = self.get_path_to(engine, entity, *self.target_position)
+        +    # Part-18. Exercise 4: A guardian that holds its post
+        +    destination = self.target_position or self.home
+        +    if destination is None:
+        +        return
+        +
+        +    path = self.get_path_to(engine, entity, *destination)
         ```
 
-        The `# Part-7. Exercise 3: Flee behavior` block above belongs here only if you completed that exercise; omit it otherwise. `CowardEnemy(previous_ai=self)` needs the reversible `CowardEnemy` from Exercise 3; if you did not do Exercise 3, write `CowardEnemy()` instead.
+        Once the guardian is back on its tile, the path is empty and it stays there.
 
-        Then in `place_stairs_guardian()` (`game/map/map_generator.py`), give the guardian from Exercise 1 a `home`. This only applies if you did Exercise 1: the `guardian` and `guardian_pos` variables come from its code, and the diff below replaces its `guardian.spawn(...)` line. It also needs `Actor` and `HostileEnemy` imported in `map_generator.py` (`from game.entities.entity import Actor`, `from game.entities.components.ai import HostileEnemy`):
+        Then in `place_stairs_guardian()` (`game/map/map_generator.py`), give the guardian from Exercise 1 a `home`. The diff below replaces its `guardian.spawn(...)` line. It also needs `Actor` and `HostileEnemy` in `map_generator.py`: add `Actor` to the `game.entities.entity` import, and add `from game.entities.components.ai import HostileEnemy`:
 
         ```diff
          guardian = max(monsters_available, key=lambda monster: monster.level.xp_given)
         -guardian.spawn(dungeon, *guardian_pos)
         +
-        +# Part-18. Exercise 4: Monsters that remember
+        +# Part-18. Exercise 4: A guardian that holds its post
         +# guardian is a shared template from factories.py: changing it would affect
         +# every monster of this type spawned later, so set home on the clone instead
         +guardian_clone = guardian.spawn(dungeon, *guardian_pos)

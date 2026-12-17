@@ -48,7 +48,7 @@ class "GameMap" as game.map.game_map.GameMap {
 game.components.ai.BaseAI <|-- game.components.ai.HostileEnemy
 
 game.entity.Entity o-- game.components.ai.BaseAI : ai
-game.engine.Engine --> game.components.ai.BaseAI : handle_enemy_turns()
+game.engine.Engine --> game.components.ai.BaseAI : take_turn() runs handle_enemy_turns()
 
 ' Enemies move with the same action as the player.
 game.components.ai.HostileEnemy --> game.actions.BumpAction : performs

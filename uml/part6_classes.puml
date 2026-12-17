@@ -52,6 +52,7 @@ class "Engine" as game.engine.Engine #cce9c7 {
   handle_events(events: Iterable[Any]) -> None
   render(console: Console, context: Context) -> None
   run(context: Context, console: Console) -> None
+  take_turn(action: Action) -> None
   update_fov(radius: int) -> None
 }
 

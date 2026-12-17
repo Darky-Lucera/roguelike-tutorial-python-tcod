@@ -144,7 +144,7 @@ class "BaseAI" as game.entities.components.ai.BaseAI #cce9c7 {
 class "HostileEnemy" as game.entities.components.ai.HostileEnemy {
 }
 
-class "CowardEnemy" as game.entities.components.ai.CowardEnemy <<Ex. 6.3 >> #ecdac7 {
+class "CowardEnemy" as game.entities.components.ai.CowardEnemy <<Ex. 7.3>> #ecdac7 {
 }
 
 class "ItemComponent" as game.entities.components.base_component.ItemComponent #ccc9e8 {

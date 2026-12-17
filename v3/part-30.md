@@ -40,7 +40,7 @@ So the rules are:
 - **No file**: use the default keys. Most players never write one.
 - **A file that cannot be read**: warn, and use the default keys.
 - **A bad entry** (an unknown command or key name): warn, ignore that entry, and keep reading the rest.
-- **Two commands with the same key**: warn. The game still runs, but only one of the two commands will ever see that key.
+- **Two commands with the same key on one screen**: say which ones, and ignore the whole file. Only one of the two commands could ever see that key, and we cannot know which one the player wanted to move. The default keys are easier to understand than a file applied by halves.
 
 The warnings go to the terminal through `logging`, as the save errors did in Part 14.
 
@@ -88,10 +88,10 @@ This format is **TOML**, the same one as the `pyproject.toml` file that uv creat
 
 Key names are the names of `tcod.event.KeySym` members: letters (`"Q"`), digits (`"N1"` for the `1` key), and names such as `"UP"`, `"KP_8"`, `"COMMA"`, `"PERIOD"`, `"F1"`, or `"ESCAPE"`. For most keys that are not printable characters, they are the same names that the help screen shows. The exceptions are the keys that `_SPECIAL_KEY_NAMES` renames: the help shows names such as `Esc`, `Space`, or `Tab`, but the file needs `"ESCAPE"`, `"SPACE"`, or `"TAB"`.
 
-Only commands can change. The zoom keys of Part 22 and the `Shift` and `Ctrl` modifiers of the targeting cursor are not `Command` objects, so the file does not touch them.
+Only commands can change. The zoom keys of Part 22 and the `Shift` and `Ctrl` modifiers of the targeting cursor are not `Command` objects, so the file does not touch them. The fixed item keys from Part 10 Exercise 3 stay as assigned in the code. If `H` is the health potion's key, the game rejects `move_left = ["H"]` because both shortcuts work during play.
 
 !!! note "If you did Part 21 Exercise 2"
-    `LOOK` uses `X` by default, and the example gives `X` to `move_down_right`. Add a line such as `look = ["F3"]` to your file, or the game warns that the two commands share a key.
+    `LOOK` uses `X` by default, and the example gives `X` to `move_down_right`. Add a line such as `look = ["F3"]` to your file, or the game rejects it because the two commands share a key.
 
 ### Where the file lives
 
@@ -109,7 +109,7 @@ The game only reads this file and never writes it. If it does not exist, nothing
 The file uses names such as `move_up` and `pickup`. The game needs a table from those names to the commands. It also needs the list of every command that works during play, to find two of them that share a key. `HELP_SECTIONS` already groups exactly those commands, so the list flattens it. Add both to `game/data/keys.py`, after `WINDOW_HELP`:
 
 ```python
-# Commands active during play: no two of them may share a key
+# Commands active during play
 GAME_COMMANDS = [command for commands in HELP_SECTIONS.values() for command in commands]
 
 # The name each command has in the key file
@@ -146,9 +146,39 @@ COMMANDS = {
     You have no `LOG_SCROLL_*` commands. Omit their two lines from `COMMANDS` here, and from the example key file.
 
 !!! note "If you did Part 21 Exercise 2"
-    Add `LOOK` to the table, after `CHARACTER`: `"look": LOOK,`.
+    Add `LOOK` to the table, after `STAIRS`, in the same order as the help screen: `"look": LOOK,`.
 
 The names in this table are a promise to the player. Once someone has written a key file, renaming `pickup` here would silently break it, in the same way that renaming a field breaks an old save (Part 14, Exercise 1). The Python names can change freely; these strings should not.
+
+The item keys also work during play, and in the inventory. They are not commands, but the check is simpler if they look like one. At the end of the file, after the equipment keys of Part 23, group them in one `Command`:
+
+```python
+# Part-10. Exercise 4: Item hotkey constants and key_label
+# Not in COMMANDS, so the key file cannot change them, but no command may take them
+ITEM_KEYS = Command(
+    [
+        HEALTH_POTION,
+        BACKPACK_SCROLL,
+        CONFUSION_SCROLL,
+        FIREBALL_SCROLL,
+        LIGHTNING_SCROLL,
+        MAPPING_SCROLL,   # Part-11. Exercise 1: Scroll of mapping
+        DRAIN_SCROLL,     # Part-11. Exercise 2: Drain scroll
+        TELEPORT_SCROLL,  # Part-11. Exercise 3: Teleport scroll
+        DAGGER,
+        SWORD,
+        BOW,
+        LEATHER_ARMOR,
+        CHAIN_MAIL,
+    ],
+    "Item keys",
+)
+```
+
+!!! note "If you skipped a Part 10 hotkey exercise"
+    If you skipped Exercise 3, leave out the `ITEM_KEYS` block and remove `ITEM_KEYS` from the `play` and `inventory` lists in `_has_shared_keys()`. Keep `exit` on a key outside the letters and numbers that the inventory uses to select items.
+
+    If you did Exercise 3 and skipped Exercise 4, keep `ITEM_KEYS`. For each item with a fixed key, copy the `tcod.event.KeySym` value from its template in `factories.py`. For example, use `tcod.event.KeySym.H` for the health potion if that is the value in your template. Include only the fixed keys you added.
 
 ### Read the file
 
@@ -194,6 +224,7 @@ def load_bindings(path: Path) -> None:
         logger.warning("%s: [keys] must be a table, using the default keys.", path)
         return
 
+    default_keys = {command: command.syms for command in COMMANDS.values()}
     for name, key_names in bindings.items():
         command = COMMANDS.get(name)
         if command is None:
@@ -207,7 +238,10 @@ def load_bindings(path: Path) -> None:
 
         command.syms = syms
 
-    _warn_about_shared_keys(path)
+    if _has_shared_keys(path):
+        logger.warning("%s: two commands share a key, using the default keys.", path)
+        for command, syms in default_keys.items():
+            command.syms = syms
 ```
 
 It follows the rules from the Background section, one check at a time:
@@ -219,6 +253,7 @@ It follows the rules from the Background section, one check at a time:
 - `data` is a plain dictionary. The `[keys]` table becomes `data["keys"]`. Anything else in the file gets a warning: with a typo in the header, like `[key]`, every key would stay unchanged and the player would not know why.
 - A player could also write `keys = 3`, so we check that `data["keys"]` really is a dictionary.
 - Each entry is checked on its own. An unknown command or a bad key list skips that entry only; the others still apply.
+- Two commands with the same key on one screen undo the whole file. `default_keys` remembers the keys of every command before the file changes them, so going back is one loop.
 
 The line that does the real work is `command.syms = syms`. It changes the list **inside** the existing command object; it does not create a new command. That matters: `HELP_SECTIONS`, `MOVES`, and `COMMANDS` all hold references to the same objects, so they all see the new keys at once. If we created a new `Command` and assigned it to `keys.PICKUP`, those lists would still point to the old object with the old keys.
 
@@ -250,21 +285,34 @@ def _parse_keys(key_names: object) -> list[tcod.event.KeySym] | None:
 `tcod.event.KeySym[name]` looks up an enum member by its name, so `KeySym["UP"]` is `KeySym.UP`. An unknown name raises `KeyError`. The `.upper()` lets the player write `"q"` or `"comma"`.
 
 ```python
-def _warn_about_shared_keys(path: Path) -> None:
-    owners: dict[tcod.event.KeySym, Command] = {}
-    for command in GAME_COMMANDS:
-        for sym in command.syms:
-            owner = owners.setdefault(sym, command)
-            if owner is not command:
-                logger.warning(
-                    "%s: %s is used by both %r and %r.",
-                    path, key_label(sym), owner.description, command.description,
-                )
+def _has_shared_keys(path: Path) -> bool:
+    # Each screen reads only its own keys, so two screens may share a key
+    screens = {
+        "play":      [*GAME_COMMANDS, ITEM_KEYS],
+        "inventory": [EXIT, ITEM_KEYS],
+        "targeting": [*(command for command, _ in MOVES), SELECT, EXIT],
+        "main menu": [NEW_GAME, CONTINUE, QUIT],
+    }
+
+    shared = False
+    for screen, commands in screens.items():
+        owners: dict[tcod.event.KeySym, Command] = {}
+        for command in commands:
+            for sym in command.syms:
+                owner = owners.setdefault(sym, command)
+                if owner is not command:
+                    logger.warning(
+                        "%s: in the %s screen, %s is used by both %r and %r.",
+                        path, screen, key_label(sym), owner.description, command.description,
+                    )
+                    shared = True
+
+    return shared
 ```
 
-`_warn_about_shared_keys()` finds two in-game commands with the same key. `owners` remembers which command used each key first. `setdefault(sym, command)` stores `command` if the key is new, and returns whatever is stored: if that is a different command, the key is shared.
+`_has_shared_keys()` checks each screen on its own. `owners` remembers which command used each key first. `setdefault(sym, command)` stores `command` if the key is new, and returns whatever is stored: if that is a different command, the key is shared. It warns about every clash before it answers, so the player can fix them all at once.
 
-It checks `GAME_COMMANDS` only. `Esc` belongs to `MAIN_MENU` during play, and to `QUIT` and `EXIT` on other screens; those are different contexts, so sharing a key between them is fine. This works because every screen reads only its own keys: the message log, for example, scrolls only during play. Inside one screen a clash is still possible, and nothing warns about it: the inventory selects items with letters (and with numbers from Part 24), and it checks `exit` first. So do not give `exit` a letter or a number.
+The lists are the keys that each screen reads. `Esc` belongs to `MAIN_MENU` during play, and to `QUIT` and `EXIT` on other screens; those screens never read each other's keys, so the sharing is fine. The item keys appear twice: during play they use an item, and in the inventory they select one. So `C` can be *Continue* in the main menu and the confusion scroll during play, but `exit = ["H"]` would close the inventory instead of choosing the health potion.
 
 ### Load the keys at startup
 
@@ -279,7 +327,7 @@ The keys must be loaded once, before the first screen appears. `main.py` already
 !!! tip "Run it now"
     Create the file `keys.toml` next to `main.py` with the example from [The key file](#the-key-file), and run `uv run main.py`. Start a game: `W`, `A`, `S`, `D` and `Q`, `E`, `Z`, `X` should move the player, `V` should drop an item, `F2` should open the character screen, and the arrow keys and the numpad should still work. Press `F1`: the help screen should show the new keys.
 
-    Then break the file on purpose, one mistake at a time, and run the game after each one: write `pikup` instead of `pickup`, write `"KEY_Q"` instead of `"Q"`, give `drop` the key `"G"`, and finally delete the closing `]` of a line. Each time, the game should start and print a warning in the terminal that says what is wrong. It is a good habit to test what happens with a bad file, because players will write one sooner or later.
+    Then break the file on purpose, one mistake at a time, and run the game after each one: write `pikup` instead of `pickup`, write `"KEY_Q"` instead of `"Q"`, give `drop` the key `"G"`, and finally delete the closing `]` of a line. Each time, the game should start and print a warning in the terminal that says what is wrong. With `drop = ["G"]`, `G` is also the key of `pickup`, so the whole file is ignored: `W`, `A`, `S`, `D` stop working too, until you fix it. It is a good habit to test what happens with a bad file, because players will write one sooner or later.
 
     Delete `keys.toml` when you are done if you want the default keys back.
 
@@ -287,7 +335,7 @@ The keys must be loaded once, before the first screen appears. `main.py` already
 
 ## Complete file listing for Part 30
 
-`game/data/keys.py` is the only file with real work in this part. Open the box below to compare your file with the complete version (the lines marked with an exercise, and the item and equipment keys of Parts 10, 11, 12, 23 and 27, come from exercises; skip the ones you did not do).
+`game/data/keys.py` is the only file with real work in this part. Open the box below to compare your file with the complete version (the lines marked with an exercise, and the item and equipment keys of Parts 10, 11, 12, 23 and 27, come from exercises; skip the ones you did not do). Without Part 8 Exercise 2, also remove the `"Message log"` row of `HELP_SECTIONS`; without Part 21 Exercise 2, remove only `LOOK` from the `"Actions"` row.
 
 ??? example "Complete game/data/keys.py"
 
@@ -307,6 +355,14 @@ The keys must be loaded once, before the first screen appears. `main.py` already
         tcod.event.KeySym.ESCAPE: "Esc",
         tcod.event.KeySym.SPACE:  "Space",
         tcod.event.KeySym.TAB:    "Tab",
+        # Part-15. Exercise 1: Friendlier key names
+        tcod.event.KeySym.PAGEUP:   "PgUp",
+        tcod.event.KeySym.PAGEDOWN: "PgDn",
+        tcod.event.KeySym.RETURN:   "Enter",
+        tcod.event.KeySym.UP:       "Up",
+        tcod.event.KeySym.DOWN:     "Down",
+        tcod.event.KeySym.LEFT:     "Left",
+        tcod.event.KeySym.RIGHT:    "Right",
     }
 
     def key_label(sym: tcod.event.KeySym) -> str:
@@ -402,7 +458,7 @@ The keys must be loaded once, before the first screen appears. `main.py` already
             MOVE_UP_LEFT, MOVE_UP_RIGHT, MOVE_DOWN_LEFT, MOVE_DOWN_RIGHT,
             WAIT,
         ],
-        "Actions":     [PICKUP, INVENTORY, DROP, FIRE, AIM, STAIRS, LOOK, CHARACTER, HELP, MAIN_MENU],
+        "Actions":     [PICKUP, INVENTORY, DROP, FIRE, AIM, STAIRS, LOOK, CHARACTER, HELP, MAIN_MENU],  # Part-21. Exercise 2: Look mode
         "Message log": [LOG_SCROLL_UP, LOG_SCROLL_DOWN],
     }
 
@@ -419,7 +475,7 @@ The keys must be loaded once, before the first screen appears. `main.py` already
         ("[ Ctrl ] + [ 0 ]", "Reset the zoom"),  # Part-22. Exercise 2: Reset the zoom
     ]
 
-    # Commands active during play: no two of them may share a key
+    # Commands active during play
     GAME_COMMANDS = [command for commands in HELP_SECTIONS.values() for command in commands]
 
     # The name each command has in the key file
@@ -458,9 +514,9 @@ The keys must be loaded once, before the first screen appears. `main.py` already
     CONFUSION_SCROLL = tcod.event.KeySym.C
     FIREBALL_SCROLL  = tcod.event.KeySym.F
     LIGHTNING_SCROLL = tcod.event.KeySym.L
-    MAPPING_SCROLL   = tcod.event.KeySym.M  # Part-12. Exercise 1: Scroll of mapping
-    DRAIN_SCROLL     = tcod.event.KeySym.R  # Part-12. Exercise 2: Drain scroll
-    TELEPORT_SCROLL  = tcod.event.KeySym.T  # Part-12. Exercise 3: Teleport scroll
+    MAPPING_SCROLL   = tcod.event.KeySym.M  # Part-11. Exercise 1: Scroll of mapping
+    DRAIN_SCROLL     = tcod.event.KeySym.R  # Part-11. Exercise 2: Drain scroll
+    TELEPORT_SCROLL  = tcod.event.KeySym.T  # Part-11. Exercise 3: Teleport scroll
 
     # Part-23: equipment keys are numbers; weapons 1-5, armor 6-0.
     DAGGER        = tcod.event.KeySym.N1
@@ -468,6 +524,27 @@ The keys must be loaded once, before the first screen appears. `main.py` already
     BOW           = tcod.event.KeySym.N3
     LEATHER_ARMOR = tcod.event.KeySym.N6
     CHAIN_MAIL    = tcod.event.KeySym.N7
+
+    # Part-10. Exercise 4: Item hotkey constants and key_label
+    # Not in COMMANDS, so the key file cannot change them, but no command may take them
+    ITEM_KEYS = Command(
+        [
+            HEALTH_POTION,
+            BACKPACK_SCROLL,
+            CONFUSION_SCROLL,
+            FIREBALL_SCROLL,
+            LIGHTNING_SCROLL,
+            MAPPING_SCROLL,   # Part-11. Exercise 1: Scroll of mapping
+            DRAIN_SCROLL,     # Part-11. Exercise 2: Drain scroll
+            TELEPORT_SCROLL,  # Part-11. Exercise 3: Teleport scroll
+            DAGGER,
+            SWORD,
+            BOW,
+            LEATHER_ARMOR,
+            CHAIN_MAIL,
+        ],
+        "Item keys",
+    )
 
 
     def load_bindings(path: Path) -> None:
@@ -492,6 +569,7 @@ The keys must be loaded once, before the first screen appears. `main.py` already
             logger.warning("%s: [keys] must be a table, using the default keys.", path)
             return
 
+        default_keys = {command: command.syms for command in COMMANDS.values()}
         for name, key_names in bindings.items():
             command = COMMANDS.get(name)
             if command is None:
@@ -505,7 +583,10 @@ The keys must be loaded once, before the first screen appears. `main.py` already
 
             command.syms = syms
 
-        _warn_about_shared_keys(path)
+        if _has_shared_keys(path):
+            logger.warning("%s: two commands share a key, using the default keys.", path)
+            for command, syms in default_keys.items():
+                command.syms = syms
 
 
     def _parse_keys(key_names: object) -> list[tcod.event.KeySym] | None:
@@ -526,16 +607,29 @@ The keys must be loaded once, before the first screen appears. `main.py` already
         return syms
 
 
-    def _warn_about_shared_keys(path: Path) -> None:
-        owners: dict[tcod.event.KeySym, Command] = {}
-        for command in GAME_COMMANDS:
-            for sym in command.syms:
-                owner = owners.setdefault(sym, command)
-                if owner is not command:
-                    logger.warning(
-                        "%s: %s is used by both %r and %r.",
-                        path, key_label(sym), owner.description, command.description,
-                    )
+    def _has_shared_keys(path: Path) -> bool:
+        # Each screen reads only its own keys, so two screens may share a key
+        screens = {
+            "play":      [*GAME_COMMANDS, ITEM_KEYS],
+            "inventory": [EXIT, ITEM_KEYS],
+            "targeting": [*(command for command, _ in MOVES), SELECT, EXIT],
+            "main menu": [NEW_GAME, CONTINUE, QUIT],
+        }
+
+        shared = False
+        for screen, commands in screens.items():
+            owners: dict[tcod.event.KeySym, Command] = {}
+            for command in commands:
+                for sym in command.syms:
+                    owner = owners.setdefault(sym, command)
+                    if owner is not command:
+                        logger.warning(
+                            "%s: in the %s screen, %s is used by both %r and %r.",
+                            path, screen, key_label(sym), owner.description, command.description,
+                        )
+                        shared = True
+
+        return shared
     ```
 
 The other changes:
@@ -553,9 +647,11 @@ Run the game with `uv run main.py` (or `python main.py`):
 - [ ] Without a `keys.toml` file, the game plays exactly as before this part
 - [ ] With a `keys.toml` file next to `main.py`, the new keys work, and the help screen shows them
 - [ ] A command that is not in the file keeps its default keys
-- [ ] With `quit = ["Q"]`, `Q` quits from the game-over screen, and its hint says `Press [ Q ] to quit`
+- [ ] With `quit = ["Q"]`, `Q` quits from the game-over screen, and its hint says `Press [ Q ] to quit` (with Part 13 Exercise 1, `Q` returns to the menu, and the hint says `[ Q ] Return to menu`)
 - [ ] A bad key file prints a warning in the terminal, and the game still starts
-- [ ] Two in-game commands with the same key print a warning
+- [ ] Two commands with the same key on one screen print a warning, and the game uses the default keys
+- [ ] With `H` assigned to the health potion, the game rejects `move_left = ["H"]` because both shortcuts work during play
+- [ ] With the same potion key, the game accepts `continue = ["H"]` because *Continue* is only in the main menu
 
 ---
 
@@ -567,7 +663,8 @@ Key additions:
 
 - **Key file**: `load_bindings()` reads `keys.toml` with `tomllib` and changes the keys inside the existing commands, so the help screen, `MOVES`, and every key check see the new keys at once
 - **Command names**: `COMMANDS` maps the names used in the file to the commands; those names are a promise to the player and should not change
-- **Checks**: a missing file simply means the default keys; a broken file, an unknown command, a bad key name, and a shared key each give a warning, and the default keys stay where nothing valid replaces them
+- **Checks**: a missing file simply means the default keys; a broken file, an unknown command, and a bad key name each give a warning, and the default keys stay where nothing valid replaces them
+- **One screen, one meaning per key**: `_has_shared_keys()` checks each screen on its own, item keys included; a shared key rejects the whole file
 
 **File structure**:
 
@@ -579,6 +676,7 @@ game/
 ├── actions.py
 ├── animations.py
 ├── camera.py
+├── dice.py
 ├── engine.py
 ├── exceptions.py
 ├── game_world.py
@@ -623,30 +721,98 @@ game/
 
 Try each one on your own first. If one is too hard for now, do not let it stop you: where a reference solution is given, read it and type it in.
 
-1. **Shared keys on the other screens**:
+1. **Key file problems on screen**:
 
-    `_warn_about_shared_keys()` only checks the commands used during play. But a key file can also break the targeting cursor: give `move_up` the key `RETURN`, and `Enter` moves the cursor up instead of confirming the target, because `SelectIndexState` checks movement first. Extend the check so it also covers the targeting screen: the eight movement commands, `SELECT`, and `EXIT`.
+    A player who starts the game with a double click never sees the terminal. If the key file has a mistake, the keys just do not work, and nothing says why. Show the problems on screen: make `load_bindings()` return them, and open a popup over the main menu when there are any. Keep the warnings in the log too.
 
     ??? note "Reference implementation"
-        Give `_warn_about_shared_keys()` the list of commands to check, and call it once per screen. In `game/data/keys.py`:
+        In `game/data/keys.py`, `load_bindings()` collects every problem with a small inner function, `report()`, which logs it and keeps it. Each `logger.warning()` call becomes a `report()` call, and the function returns the list. It needs `from collections.abc import Callable` at the top of the file:
 
         ```python
-        # Part-30. Exercise 1: Shared keys on the other screens
-        TARGETING_COMMANDS = [command for command, _ in MOVES] + [SELECT, EXIT]
+        # Part-30. Exercise 1: Key file problems on screen
+        def load_bindings(path: Path) -> list[str]:
+            """Replace the default keys with the ones in a TOML file, and return the problems found."""
+            problems: list[str] = []
+
+            def report(problem: str) -> None:
+                logger.warning("%s: %s", path, problem)
+                problems.append(problem)
+
+            if not path.exists():
+                return problems
+
+            try:
+                text = path.read_text(encoding="utf-8-sig", errors="replace")
+                data = tomllib.loads(text)
+
+            except (OSError, tomllib.TOMLDecodeError) as ex:
+                report(f"Could not read the file, using the default keys: {ex}")
+                return problems
+
+            for name in data:
+                if name != "keys":
+                    report(f"{name!r} is not inside [keys], ignored.")
+
+            bindings = data.get("keys", {})
+            if not isinstance(bindings, dict):
+                report("[keys] must be a table, using the default keys.")
+                return problems
+
+            default_keys = {command: command.syms for command in COMMANDS.values()}
+            for name, key_names in bindings.items():
+                command = COMMANDS.get(name)
+                if command is None:
+                    report(f"Unknown command {name!r}, ignored.")
+                    continue
+
+                syms = _parse_keys(key_names)
+                if syms is None:
+                    report(f"Bad keys for {name!r}, keeping {command.label}.")
+                    continue
+
+                command.syms = syms
+
+            if _has_shared_keys(report):
+                report("Two commands share a key, using the default keys.")
+                for command, syms in default_keys.items():
+                    command.syms = syms
+
+            return problems
+        ```
+
+        `_has_shared_keys()` receives `report()` instead of the path:
+
+        ```diff
+        -def _has_shared_keys(path: Path) -> bool:
+        +# Part-30. Exercise 1: Key file problems on screen
+        +def _has_shared_keys(report: Callable[[str], None]) -> bool:
         ```
 
         ```diff
-        -def _warn_about_shared_keys(path: Path) -> None:
-        +def _warn_about_shared_keys(path: Path, commands: list[Command]) -> None:
-             owners: dict[tcod.event.KeySym, Command] = {}
-        -    for command in GAME_COMMANDS:
-        +    for command in commands:
+                         if owner is not command:
+        -                    logger.warning(
+        -                        "%s: in the %s screen, %s is used by both %r and %r.",
+        -                        path, screen, key_label(sym), owner.description, command.description,
+        -                    )
+        +                    report(
+        +                        f"In the {screen} screen, {key_label(sym)} is used by both "
+        +                        f"{owner.description!r} and {command.description!r}."
+        +                    )
+                             shared = True
         ```
 
-        And at the end of `load_bindings()`:
+        The messages are f-strings now, because they are no longer log calls: `report()` passes the finished text to the logger as an argument.
+
+        In `main.py`, import `PopupMessageState` from `game.game_states`, and open the popup over the menu:
 
         ```diff
-        -    _warn_about_shared_keys(path)
-        +    _warn_about_shared_keys(path, GAME_COMMANDS)
-        +    _warn_about_shared_keys(path, TARGETING_COMMANDS)
+         def main() -> None:
+        -    keys.load_bindings(config.KEYS_PATH)
+        +    # Part-30. Exercise 1: Key file problems on screen
+        +    problems = keys.load_bindings(config.KEYS_PATH)
+             state: BaseGameState = MainMenuState()
+        +    if problems:
+        +        state = PopupMessageState(state, "\n".join(problems), title="keys.toml")
         ```
+
+        Any key closes the popup and shows the menu, as with the other popups. The popup wraps long lines, so a long message from `tomllib` still fits.

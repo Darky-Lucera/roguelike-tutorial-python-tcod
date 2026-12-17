@@ -221,27 +221,30 @@ Update `game/entities/factories.py`: update the imports, pass `strength=` instea
 
  player = Actor(
      ...
--    fighter   = Fighter(hp=30.0, defense=2.0, attack=6.0),
-+    fighter   = Fighter(hp=30.0, defense=2.0, strength=6.0),
-     inventory = Inventory(capacity=8, max_capacity=16),
-+    level     = Level(level_up_base=config.DEFAULT_LEVEL_UP_BASE),
+-    fighter         = Fighter(hp=30.0, defense=2.0, attack=6.0),
++    fighter         = Fighter(hp=30.0, defense=2.0, strength=6.0),
+     # Part-10. Exercise 2: Backpack growing scroll
+     inventory       = Inventory(capacity=8, max_capacity=16),
++    level           = Level(level_up_base=config.DEFAULT_LEVEL_UP_BASE),
  )
 
  orc = Actor(
      ...
--    fighter   = Fighter(hp=18.0, defense=1.0, attack=4.0),
-+    fighter   = Fighter(hp=18.0, defense=1.0, strength=4.0),
-     inventory = Inventory(capacity=0, max_capacity=0),
-+    level     = Level(xp_given=54),
+-    fighter         = Fighter(hp=18.0, defense=1.0, attack=4.0),
++    fighter         = Fighter(hp=18.0, defense=1.0, strength=4.0),
+     # Part-10. Exercise 2: Backpack growing scroll
+     inventory       = Inventory(capacity=0, max_capacity=0),
++    level           = Level(xp_given=54),
  )
 
  troll = Actor(
      ...
      # Part-7. Exercise 3: Flee behavior
--    fighter   = Fighter(hp=12.0, defense=0.0, attack=3.0, flee_threshold=0.3),
-+    fighter   = Fighter(hp=12.0, defense=0.0, strength=3.0, flee_threshold=0.3),
-     inventory = Inventory(capacity=0, max_capacity=0),
-+    level     = Level(xp_given=36),
+-    fighter         = Fighter(hp=12.0, defense=0.0, attack=3.0, flee_threshold=0.6),
++    fighter         = Fighter(hp=12.0, defense=0.0, strength=3.0, flee_threshold=0.6),
+     # Part-10. Exercise 2: Backpack growing scroll
+     inventory       = Inventory(capacity=0, max_capacity=0),
++    level           = Level(xp_given=36),
  )
 ```
 
@@ -343,7 +346,7 @@ Update the spell damage in `game/entities/components/consumable.py` too. The pla
 +        target.fighter.take_damage(amount_drained, attacker=consumer)
 ```
 
-`DrainConsumable` comes from Part 12 Exercise 2; if you skipped that exercise, ignore its lines.
+`DrainConsumable` comes from Part 11 Exercise 2; if you skipped that exercise, ignore its lines.
 
 Add the color for the XP message to `game/data/colors.py`:
 
@@ -373,7 +376,6 @@ Then replace the existing `die()` method:
         self.entity.color           = colors.CORPSE
         self.entity.blocks_movement = False
         self.entity.ai              = None
-        self.entity.name            = f"remains of {self.entity.name}"
         self.entity.render_order    = RenderOrder.CORPSE
 ```
 
@@ -576,21 +578,27 @@ One kill can give enough XP for two levels. After each choice, if another level 
 
 ### Triggering the modal
 
-Trigger the modal from `GameState.handle_events()`, after the death check:
+Trigger the modal from `GameState.handle_events()`, after the death check and the autosave:
 
 ```diff
-             if not self.engine.player.is_alive:
-                 new_state = GameOverState(self.engine)
-                 new_state.on_enter()
-                 return new_state
+         if not self.engine.player.is_alive:
+             new_state = GameOverState(self.engine)
+             new_state.on_enter()
+             return new_state
 
-+            if self.engine.player.level.requires_level_up:
-+                return LevelUpState(self.engine)
+         # Part-16. Exercise 1: Autosave on a new floor
+         if len(self.engine.game_world.floors) > floors_before:
+             self.autosave()
+
++        if self.engine.player.level.requires_level_up:
++            return LevelUpState(self.engine)
 +
-             if isinstance(self, ActionModalState):
+         if isinstance(self, ActionModalState):
 ```
 
-This point in `handle_events()` comes after `handle_enemy_turns()`, so the enemies act before the level-up screen opens. The Background section ("Who earns the XP, and when") explains why.
+If you skipped Part 16 Exercise 1, you have no autosave lines: add the check right after the death check.
+
+This point in `handle_events()` comes after `engine.take_turn()`, which has already run the enemy turns, so the enemies act before the level-up screen opens. The Background section ("Who earns the XP, and when") explains why.
 
 ---
 
@@ -714,6 +722,7 @@ main.py
 game/
 ├── __init__.py
 ├── actions.py
+├── dice.py
 ├── engine.py                   ← modified
 ├── exceptions.py
 ├── game_world.py
@@ -752,9 +761,6 @@ game/
 ## Exercises
 
 The next parts assume you did these exercises. Try each one on your own first. If one is too hard for now, do not let it stop you: where a reference solution is given, read it and type it in, and when a later part builds on an exercise, it points out the code that comes from it.
-
-!!! note "pylint and long files"
-    With these exercises and the earlier ones, `game/game_states.py` passes 1,000 lines, and pylint reports `C0302 too-many-lines`. Add `# pylint: disable=too-many-lines` as the first line of the file. Part 24 explains [why we accept the length](part-24.md#a-file-past-1000-lines).
 
 1. **XP display**:
 
@@ -911,7 +917,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
         DESCENT_XP_PER_FLOOR = 50
         ```
 
-        Per-floor state at the end of `GameMap.__init__` (`game/map/game_map.py`). `seen` records every tile the player has had in view; unlike `explored`, it only grows, whatever the fading memory does. Tiles shown by the scroll of mapping (Part 12 Exercise 1) do not count: the reward is for going there, not for reading the map. The tile count is filled in later, once the map is dug:
+        Per-floor state at the end of `GameMap.__init__` (`game/map/game_map.py`). `seen` records every tile the player has had in view; unlike `explored`, it only grows, whatever the fading memory does. Tiles shown by the scroll of mapping (Part 11 Exercise 1) do not count: the reward is for going there, not for reading the map. The tile count is filled in later, once the map is dug:
 
         ```python
                 # Part-17. Exercise 2: XP from exploration
@@ -928,7 +934,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
             dungeon.explorable_tiles = int(dungeon.tiles["walkable"].sum())
         ```
 
-        Award the milestones in `Engine` (`game/engine.py`), called after each FOV update. The escalating, depth-scaled payoff is `(EXPLORATION_XP_BASE + index * EXPLORATION_XP_TIER) * current_floor`, and the per-floor `exploration_milestones` flags stop a milestone paying twice. The messages use `colors`, which `engine.py` does not import yet; add it to the `from game.data import config` line:
+        Award the milestones in `Engine` (`game/engine.py`), called after each FOV update. The escalating, depth-scaled payoff is `(EXPLORATION_XP_BASE + index * EXPLORATION_XP_TIER) * current_floor`, and the per-floor `exploration_milestones` flags stop a milestone paying twice:
 
         ```python
             # Part-17. Exercise 2: XP from exploration
@@ -992,3 +998,23 @@ The next parts assume you did these exercises. Try each one on your own first. I
         | 75% | 29 | 145 | 290 |
         | 100% | 37 | 185 | 370 |
         | **Total** | **100** | **500** | **1,000** |
+
+        With the autosave of Part 16 Exercise 1, the XP you get when you reach a new floor can leave a level-up waiting in the save. The autosave runs at the end of the stairs turn, before `LevelUpState` opens, so the saved state is `MainGameState`. After *Continue*, the player could act once before choosing the upgrade. Check it when the game loads, in `MainMenuState.event_keydown()` (`game/game_states.py`):
+
+        ```diff
+                     try:
+        -                return load_game(config.SAVE_PATH)
+        +                state = load_game(config.SAVE_PATH)
+
+                     except FileNotFoundError:
+                         return PopupMessageState(self, "No saved game to load.")
+
+                     except (RuntimeError, OSError) as ex:
+                         return PopupMessageState(self, f"Failed to load save:\n{ex}")
+        +
+        +            # Part-17. Exercise 2: XP from exploration
+        +            if isinstance(state, MainGameState) and state.engine.player.level.requires_level_up:
+        +                return LevelUpState(state.engine)
+        +
+        +            return state
+        ```

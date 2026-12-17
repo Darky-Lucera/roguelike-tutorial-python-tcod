@@ -86,11 +86,11 @@ In `game/data/colors.py`, add the chest color to the entity colors, and a new it
 ```diff
  # Entity colors
  ...
- CORPSE           = Color(191,   0,   0)
-+CHEST            = Color(180, 128,  40)
+ CORPSE              = Color(191,   0,   0)
++CHEST               = Color(180, 128,  40)
 
 +# Item colors
-+HEALTH_POTION    = Color(127,   0, 255)
++HEALTH_POTION       = Color(127,   0, 255)
 ```
 
 Add `HEALTH_RECOVERED` near the combat message colors:
@@ -98,7 +98,7 @@ Add `HEALTH_RECOVERED` near the combat message colors:
 ```diff
  # Combat message colors
  ...
-+HEALTH_RECOVERED = Color(  0, 255,   0)
++HEALTH_RECOVERED    = Color(  0, 255,   0)
 ```
 
 Add `GOLD` to the UI colors, since the same color will later be used by the gold counter:
@@ -106,7 +106,7 @@ Add `GOLD` to the UI colors, since the same color will later be used by the gold
 ```diff
  # UI colors
  ...
-+GOLD = Color(255, 215,   0)
++GOLD                = Color(255, 215,   0)
 ```
 
 `HEALTH_RECOVERED` is a bright green used for HP-recovery messages. `GOLD` is used when `TreasureConsumable.activate()` reports that the player has found treasure, and later by the gold counter in the HUD.
@@ -378,10 +378,10 @@ At the same time, add the imports that the new classes and annotations in this c
 
      def __init__(
          self,
-         x: int = 0,
+         x: int                    = 0,
          ...
          render_order: RenderOrder = RenderOrder.UNKNOWN,
--        ai: BaseAI | None = None,
+-        ai: BaseAI | None         = None,
      ) -> None:
          self.x               = x
          ...
@@ -399,9 +399,9 @@ Add `owner` as the first parameter of `__init__`, and auto-register the entity w
 +
      def __init__(
          self,
-+        owner: GameMap | None = None,
-         x: int = 0,
-         y: int = 0,
++        owner: GameMap | None     = None,
+         x: int                    = 0,
+         y: int                    = 0,
          ...
          render_order: RenderOrder = RenderOrder.UNKNOWN,
      ) -> None:
@@ -568,31 +568,31 @@ Every `Actor` now requires an `Inventory`. Add the component to the existing tem
 
 ```diff
  player = Actor(
-     char      = sprites.PLAYER,
-     color     = colors.PLAYER,
-     name      = "Player",
-     ai        = None,   # player is controlled by the keyboard
-     fighter   = Fighter(hp=30.0, defense=2.0, attack=6.0),
-+    inventory = Inventory(capacity=8),
+     char            = sprites.PLAYER,
+     color           = colors.PLAYER,
+     name            = "Player",
+     ai              = None,  # player is controlled by the keyboard
+     fighter         = Fighter(hp=30.0, defense=2.0, attack=6.0),
++    inventory       = Inventory(capacity=8),
  )
 
  orc = Actor(
-     char      = sprites.ORC,
-     color     = colors.ORC,
-     name      = "Orc",
-     ai        = HostileEnemy(),
-     fighter   = Fighter(hp=18.0, defense=1.0, attack=4.0),
-+    inventory = Inventory(capacity=0),
+     char            = sprites.ORC,
+     color           = colors.ORC,
+     name            = "Orc",
+     ai              = HostileEnemy(),
+     fighter         = Fighter(hp=18.0, defense=1.0, attack=4.0),
++    inventory       = Inventory(capacity=0),
  )
 
  troll = Actor(
-     char      = sprites.TROLL,
-     color     = colors.TROLL,
-     name      = "Troll",
-     ai        = HostileEnemy(),
+     char            = sprites.TROLL,
+     color           = colors.TROLL,
+     name            = "Troll",
+     ai              = HostileEnemy(),
      # Part-7. Exercise 3: Flee behavior
-     fighter   = Fighter(hp=12.0, defense=0.0, attack=3.0, flee_threshold=0.3),
-+    inventory = Inventory(capacity=0),
+     fighter         = Fighter(hp=12.0, defense=0.0, attack=3.0, flee_threshold=0.6),
++    inventory       = Inventory(capacity=0),
  )
 ```
 
@@ -766,7 +766,12 @@ Also expand the signature of `generate_dungeon` itself to accept the item parame
  ) -> GameMap:
 ```
 
-While in `generate_dungeon`, update the first-room branch to use `place()` instead of `set_position()`:
+While in `generate_dungeon`, let `place()` put the player on the map. Create the map without the player, and use `place()` instead of `set_position()` in the first-room branch:
+
+```diff
+-    dungeon = GameMap(map_width, map_height, entities=[player])
++    dungeon = GameMap(map_width, map_height)
+```
 
 ```diff
          if not rooms:
@@ -774,7 +779,7 @@ While in `generate_dungeon`, update the first-room branch to use `place()` inste
 +            player.place(*new_room.center, dungeon)
 ```
 
-`place()` sets `player.owner = dungeon`. Without this, the player would be present in `dungeon.entities` but still have `owner = None`, which would make the ownership state inconsistent from the first map onward.
+`place()` adds the player to `dungeon.entities` and sets `player.owner = dungeon`, both in one step. If the map still received the player in its constructor, `place()` would add it a second time: `entities` is a list, so the player would be in it twice.
 
 Update the call site in `generate_dungeon`:
 
@@ -879,14 +884,14 @@ Importing `ItemAction` at module level is safe for the same reason as the `TYPE_
 
 Treasure should be collected automatically when the player steps on it. This requires three additions.
 
-First, add a `GameMap.get_items_at(x, y)` helper that returns all items at a given position, matching the `get_actor_at` naming from Part 7. Reuse the module-level `Item` import added earlier in this part:
+First, add a `get_items_at(x, y)` method to `GameMap`, right after `in_bounds()`. It returns all items at a given position, matching the `get_actor_at` naming from Part 7. Reuse the module-level `Item` import added earlier in this part:
 
 ```python
-def get_items_at(self, x: int, y: int) -> list[Item]:
-    return [
-        entity for entity in self.entities
-        if isinstance(entity, Item) and entity.x == x and entity.y == y
-    ]
+    def get_items_at(self, x: int, y: int) -> list[Item]:
+        return [
+            entity for entity in self.entities
+            if isinstance(entity, Item) and entity.x == x and entity.y == y
+        ]
 ```
 
 Second, add an `on_contact` method to `Consumable`. It activates the item if `auto_activate` is set, using the standard `ItemAction` path:
@@ -951,12 +956,12 @@ def render_gold(
 Call it from `Engine.render()`:
 
 ```diff
-     hud.render_bar(...)
+         hud.render_bar(...)
 +
-+    hud.render_gold(
-+        console = console,
-+        gold    = self.player.inventory.gold,
-+    )
++        hud.render_gold(
++            console = console,
++            gold    = self.player.inventory.gold,
++        )
 ```
 
 ---

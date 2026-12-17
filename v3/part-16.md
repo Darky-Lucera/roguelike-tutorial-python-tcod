@@ -126,8 +126,8 @@ Update `Engine` in `game/engine.py`. The engine will no longer receive `game_map
 -    def __init__(self, game_map: GameMap, player: Actor, ...) -> None:
 -        self.game_map = game_map
 +    def __init__(self, player: Actor, ...) -> None:
-         self.mouse_location: tuple[int, int] = (0, 0)
          self.player = player
+         self.mouse_location: tuple[int, int] = (0, 0)
          ...
 -        self.update_fov()
 ```
@@ -236,7 +236,7 @@ class Stairs(Entity):
         self.direction = direction
 ```
 
-`stays_visible=True` keeps the stairs drawn once the player has discovered their tile, even outside the FOV, so they are easy to find again. If you wrote the mapping scroll (Part 12 Exercise 1), it now shows the stairs too.
+`stays_visible=True` keeps the stairs drawn once the player has discovered their tile, even outside the FOV, so they are easy to find again. If you wrote the mapping scroll (Part 11 Exercise 1), it now shows the stairs too.
 
 Add to `game/data/sprites.py`:
 
@@ -408,11 +408,11 @@ DESCEND = Color(0x9F, 0x3F, 0xFF)
 ASCEND  = Color(0x9F, 0x9F, 0xFF)
 ```
 
-In `game/actions.py`, import `colors` for the new messages, and `StairsDirection`. If you did Part 7 Exercise 1, you already import `colors`:
+In `game/actions.py`, import `StairsDirection`:
 
 ```diff
-+from game.data import colors
- from game.data.colors import Color
+ from game.data import colors
+ from game.data.keys import key_label
 -from game.entities.entity import Actor, Item
 +from game.entities.entity import Actor, Item, StairsDirection
 ```
@@ -693,6 +693,7 @@ main.py
 game/
 ├── __init__.py
 ├── actions.py                  ← modified
+├── dice.py
 ├── engine.py                   ← modified
 ├── exceptions.py
 ├── game_world.py               ← new
@@ -738,23 +739,26 @@ The next parts assume you did these exercises. Try each one on your own first. I
     Then think like a player who wants to cheat: what can they do with this save? Is it still worth having?
 
     ??? note "Reference implementation"
-        `save_as()` needs the active game state (Part 14), and `TakeStairsAction` does not know it. The place that knows both the action and the state is `GameState.handle_events()`. A new floor is easy to detect there: `GameWorld.floors` gets one more map only when the player reaches a floor for the first time. In `game/game_states.py`:
+        `save_as()` needs the active game state (Part 14), and neither `TakeStairsAction` nor `Engine.take_turn()` knows it. The place that knows both the turn and the state is `GameState.handle_events()`. A new floor is easy to detect there: `GameWorld.floors` gets one more map only when the player reaches a floor for the first time. In `game/game_states.py`:
 
         ```diff
-                 if action is not None:
-        +            floors_before = len(self.engine.game_world.floors)  # Part-16. Exercise 1: Autosave on a new floor
-                     try:
-                         action.perform(self.engine, self.engine.player)
+                 if isinstance(action, BaseGameState):
+                     return action
 
-                     except Impossible as ex:
-                         MessageLog.add_message(str(ex), colors.INVALID)
-                         return self
+        +        floors_before = len(self.engine.game_world.floors)  # Part-16. Exercise 1: Autosave on a new floor
+                 if action is None or not self.engine.take_turn(action):
+                     return self
 
-        +            # Part-16. Exercise 1: Autosave on a new floor
-        +            if len(self.engine.game_world.floors) > floors_before:
-        +                self.autosave()
+                 if not self.engine.player.is_alive:
+                     new_state = GameOverState(self.engine)
+                     new_state.on_enter()
+                     return new_state
+
+        +        # Part-16. Exercise 1: Autosave on a new floor
+        +        if len(self.engine.game_world.floors) > floors_before:
+        +            self.autosave()
         +
-                     if isinstance(action, TargetingAction):
+                 if isinstance(self, ActionModalState):
         ```
 
         And a new method of `GameState`, after `handle_events()`:
@@ -771,7 +775,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
                 MessageLog.add_message("Game saved.")
         ```
 
-        The save stores `self`, the `MainGameState` the player is in, so *Continue* returns to the game as usual. It happens right after the stairs, before the enemies move: on the new floor, nothing has happened yet. The `except` catches any `Exception` for the same reason as the save on `Esc`: the autosave is a help, and no error in it may stop the game. The message is added after the save, so it is not in the saved log.
+        The save stores `self`, the `MainGameState` the player is in, so *Continue* returns to the game as usual. It happens at the end of the turn of the stairs: the enemies of the new floor have had their first turn (they could not see you yet, so they waited), and the player is still alive (the death check comes first, so the game never saves a dead player). The `except` catches any `Exception` for the same reason as the save on `Esc`: the autosave is a help, and no error in it may stop the game. The message is added after the save, so it is not in the saved log.
 
         To test it, start a new game and take the first `>`. The log says *Game saved.*, and `savegames/savegame.sav` has the time of your descent. Go up and down again: no message this time.
 

@@ -251,10 +251,12 @@ import math
 from typing import TYPE_CHECKING
 
 from game.data import colors
+from game.entities.entity import Actor
 
 if TYPE_CHECKING:
     from tcod.console import Console
 
+    from game.entities.entity import Entity
     from game.map.game_map import GameMap
 
 HUD_HEIGHT = 6
@@ -312,6 +314,12 @@ def render_bar(
     )
 
 
+def display_name(entity: Entity) -> str:
+    if isinstance(entity, Actor) and not entity.is_alive:
+        return f"remains of {entity.name}"
+    return entity.name
+
+
 def render_names_at_mouse_location(
     console: Console,
     x: int,
@@ -323,7 +331,7 @@ def render_names_at_mouse_location(
 
     if game_map.in_bounds(mouse_x, mouse_y) and game_map.visible[mouse_x, mouse_y]:
         names = ", ".join(
-            entity.name
+            display_name(entity)
             for entity in game_map.entities
             if entity.x == mouse_x and entity.y == mouse_y
         )
@@ -333,6 +341,7 @@ def render_names_at_mouse_location(
 - `HUD_HEIGHT` and `HUD_Y` are the size and the first row of the panel. Each row of the panel is `HUD_Y` plus its place inside the panel, so a taller or shorter panel means changing one number.
 - `render_panel` fills the six-row HUD area with `HUD_BG`, before anything else is drawn on top of it.
 - `render_bar` first draws the whole bar in the empty color, then draws the filled part over it, and finally prints the text `"HP: N/M"` on top. Both the bar and the text round up with `math.ceil()`: HP are floats, and rounding down would show `HP: 0/30` and an empty bar while the player still has 0.6 HP left.
+- `display_name` shows a dead actor as `remains of Orc`. The actor keeps its real name, so the messages that say who attacked or who killed always use it.
 - `render_names_at_mouse_location` collects the names of all entities on the cursor's tile and joins them with commas. It only does this when the tile is in view, so the mouse cannot reveal monsters you cannot see.
 
 All three functions take only what they need: no `Engine` reference, no hidden dependencies.
@@ -574,12 +583,13 @@ The panel width adapts to its longest line (title, message, or hint, each with e
 
 ## Update engine.py
 
-Five changes: new imports, updated `__init__`, updated `handle_events`, updated `render()`, and updated `run()`. All come from switching to the new `GameState` API (the `game_states.py` refactor above) and adding the UI.
+Five changes: new imports, updated `__init__`, updated `handle_events` and `take_turn`, updated `render()`, and updated `run()`. All come from switching to the new `GameState` API (the `game_states.py` refactor above) and adding the UI.
 
 Add the imports at the top of `game/engine.py`:
 
 ```diff
 +from game import hud
+ from game.actions import Action
  from game.entities.entity import Actor
 -from game.input_handlers import EventHandler, GameOverEventHandler
 +from game.game_states import GameOverState, GameState, MainGameState
@@ -598,30 +608,33 @@ Update `__init__` to use the new state class and track mouse position:
 +    self.game_state: GameState = MainGameState(self)
 ```
 
-Update `handle_events` to call the new `handle_events()` method (replacing the old `dispatch()`), guard enemy turns so they only run while the player is alive, and pass `self` to `GameOverState`:
+Update `handle_events` to call the new `handle_events()` method, replacing the old `dispatch()`:
 
 ```diff
-    def handle_events(self, events: Iterable[Any]) -> None:
-        for event in events:
+     def handle_events(self, events: Iterable[Any]) -> None:
+         for event in events:
 -            action = self.event_handler.dispatch(event)
 +            action = self.game_state.handle_events(event)
-            if action is None:
-                continue
+             if action is None:
+                 continue
+             self.take_turn(action)
+```
 
-            action.perform(self, self.player)
--            self.handle_enemy_turns()
--            self.update_fov()  # recompute after every action
--
--            if not self.player.is_alive:
--                self.event_handler = GameOverEventHandler()
+Then update `take_turn`: guard the enemy turns so they only run while the player is alive, and pass `self` to `GameOverState`:
+
+```diff
+     def take_turn(self, action: Action) -> None:
+         action.perform(self, self.player)
+-        self.handle_enemy_turns()
 +
-+            if self.player.is_alive:
-+                self.handle_enemy_turns()
++        if self.player.is_alive:
++            self.handle_enemy_turns()
 +
-+            self.update_fov()  # recompute after every action
-+
-+            if not self.player.is_alive:
-+                self.game_state = GameOverState(self)
+         self.update_fov()  # recompute after every action
+
+         if not self.player.is_alive:
+-            self.event_handler = GameOverEventHandler()
++            self.game_state = GameOverState(self)
 ```
 
 Replace the existing `render()` method. It no longer receives `context` or controls the frame cycle; `run()` owns those steps now.
@@ -681,7 +694,7 @@ These coordinates map directly onto the panel layout from the start of the chapt
 Update `run()` to delegate rendering to the active game state and to capture the result of `context.convert_event`:
 
 ```diff
-    def run(self, context: Context, console: Console) -> None:
+     def run(self, context: Context, console: Console) -> None:
          while True:
 -            self.render(console=console, context=context)
 -            self.handle_events(tcod.event.wait())
@@ -807,7 +820,7 @@ Update `Fighter.die()` in `game/entities/components/fighter.py` to write to the 
 ```
 
 !!! note "If you kept Part 5/7 exercise code"
-    Change those messages to `MessageLog.add_message(...)` too. For example, the non-combat blocker message in `actions.py`, the flee message in `ai.py`, and the critical-hit message in `fighter.py` should keep the same behavior but send their text to the message log. Use `colors.BLOCKED` for the blocker and `colors.ENEMY_FLEE` for the flee message; `actions.py` and `ai.py` need `from game.data import colors` for that.
+    Change those messages to `MessageLog.add_message(...)` too. For example, the non-combat blocker message in `actions.py`, the flee message in `ai.py`, and the critical-hit message in `fighter.py` should keep the same behavior but send their text to the message log. Use `colors.BLOCKED` for the blocker and `colors.ENEMY_FLEE` for the flee message; `actions.py` and `ai.py` need `from game.data import colors` and `from game.message_log import MessageLog` for that.
 
 !!! tip "Run it now"
     With the message log connected, running the game now shows the full picture:
@@ -1027,15 +1040,15 @@ The next parts assume you did these exercises. Try each one on your own first. I
 
 3. **Entity details**:
 
-    When the mouse is over a living actor, show its combat stats next to its name, with one decimal place: `"Player (HP: 30.0/30.0, ATK: 6.0, DEF: 2.0)"`. Everything else keeps showing only its name. Careful: a corpse is still an `Actor` (`die()` only changes it), so it should show `remains of Orc`, not `remains of Orc (HP: 0.0/18.0, ...)`.
+    When the mouse is over a living actor, show its combat stats next to its name, with one decimal place: `"Player (HP: 30.0/30.0, ATK: 6.0, DEF: 2.0)"`. Everything else keeps showing only its name. Careful: a corpse is still an `Actor` (`die()` only changes it), so it should show `remains of Orc`, not `Orc (HP: 0.0/18.0, ...)`.
 
     ??? note "Reference implementation"
-        In `game/hud.py`, import `Actor` (`from game.entities.entity import Actor`) and replace the generator expression in `render_names_at_mouse_location` with an explicit loop:
+        In `game/hud.py`, replace the generator expression in `render_names_at_mouse_location` with an explicit loop:
 
         ```diff
              if game_map.in_bounds(mouse_x, mouse_y) and game_map.visible[mouse_x, mouse_y]:
         -        names = ", ".join(
-        -            entity.name
+        -            display_name(entity)
         -            for entity in game_map.entities
         -            if entity.x == mouse_x and entity.y == mouse_y
         -        )
@@ -1053,7 +1066,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
         +                    f"DEF: {entity.fighter.defense:.1f})"
         +                )
         +            else:
-        +                names_at.append(entity.name)
+        +                names_at.append(display_name(entity))
         +
         +        names = ", ".join(names_at)
                  console.print(x=x, y=y, text=names)

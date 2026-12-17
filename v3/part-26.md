@@ -297,7 +297,7 @@ Then add the two steps after `activate()`:
 
 `burn()` is the old damage loop, unchanged, including the `list()` copy from Part 19 that lets a dying monster drop its loot. It needs no `is_alive` guard of its own: `game_map.actors` only lists living actors, and it reads the map when the explosion ends, not when the scroll was read.
 
-Like `flash()` for the lightning, `explode()` adds its animation from inside a callback, and the explosion starts on the next frame.
+Like `flash()` for the lightning, `explode()` adds its animation from inside a callback, and the `while` loop of `update()` starts the explosion at once.
 
 `explode()` computes the weights again, from the center, instead of receiving them from `activate()`. The result is the same, because nothing changes the map while the fireball flies. But it keeps each step simple: `activate()` uses the weights to check, and `explode()` uses them to act, with the map as it is when the fireball arrives.
 
@@ -410,7 +410,7 @@ Then add the flash at the end of `MeleeAction.perform()`:
 
 This flash has no callback, and the damage does not wait for it. The scrolls wait because something travels to the target; a sword does not travel, so there is nothing to arrive. The game rules stay exactly as they were, and the flash only shows what already happened.
 
-The two colors carry information. A white flash means that you hit something; a red flash means that something hit you. In a fight with three orcs around you, you see at once how many of them hit you this turn.
+The two colors carry information. A white flash means that you hit something; a red flash means that something hit you. In a fight with three orcs around you, you see at once whether any of them hit you this turn; the message log tells you how many.
 
 !!! tip "Run it now"
     If you run the game now, attack an orc. Its tile flashes white, and on its turn your tile flashes red when it hits back. The message log shows the attacks at the same moment the flashes start.
@@ -456,12 +456,16 @@ game/
 ├── __init__.py
 ├── actions.py                  ← modified
 ├── animations.py               ← modified
+├── camera.py
+├── dice.py
 ├── engine.py
 ├── exceptions.py
 ├── game_world.py
 ├── hud.py
 ├── game_states.py
 ├── message_log.py
+├── morgue.py
+├── run_stats.py
 ├── setup_game.py
 ├── data/
 │   ├── __init__.py

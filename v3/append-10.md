@@ -403,6 +403,7 @@ The classes above are a starting excerpt, enough to see the shape of the pattern
         NO_TARGETS_IN_RADIUS         = "There are no targets in the radius"
         NEED_DESTINATION             = "You need to select a destination"
         TELEPORT_OUTSIDE_MAP         = "You cannot teleport outside the map"
+        TELEPORT_SAME_TILE           = "You are already there"
         TELEPORT_UNEXPLORED_AREA     = "You cannot teleport to an unexplored area"
         TELEPORT_WALL                = "You cannot teleport into a wall"
         TELEPORT_ACTOR               = "You cannot teleport onto another actor"
@@ -542,6 +543,7 @@ The classes above are a starting excerpt, enough to see the shape of the pattern
         NO_TARGETS_IN_RADIUS         = "No hay objetivos en el radio"
         NEED_DESTINATION             = "Tienes que elegir un destino"
         TELEPORT_OUTSIDE_MAP         = "No puedes teletransportarte fuera del mapa"
+        TELEPORT_SAME_TILE           = "Ya estás ahí"
         TELEPORT_UNEXPLORED_AREA     = "No puedes teletransportarte a una zona sin explorar"
         TELEPORT_WALL                = "No puedes teletransportarte dentro de una pared"
         TELEPORT_ACTOR               = "No puedes teletransportarte encima de otro actor"
@@ -1103,6 +1105,7 @@ Every remaining place that prints or raises text follows one of the shapes alrea
     | `entities/components/consumable.py` | "Select a destination." (teleport prompt) | `SELECT_DESTINATION` |
     | `entities/components/consumable.py` | "You need to select a destination" | `NEED_DESTINATION` |
     | `entities/components/consumable.py` | "You cannot teleport outside the map." | `TELEPORT_OUTSIDE_MAP` |
+    | `entities/components/consumable.py` | "You are already there." | `TELEPORT_SAME_TILE` |
     | `entities/components/consumable.py` | "You cannot teleport to an unexplored area." | `TELEPORT_UNEXPLORED_AREA` |
     | `entities/components/consumable.py` | "You cannot teleport into a wall." | `TELEPORT_WALL` |
     | `entities/components/consumable.py` | "You cannot teleport onto another actor." | `TELEPORT_ACTOR` |
@@ -1190,16 +1193,10 @@ Then `Entity.name` resolves the key whenever someone asks for the name:
 def name(self) -> str:
     name_key = getattr(self, "name_key", None)
     if name_key is not None:
-        name = getattr(Messages.current, name_key)
+        return getattr(Messages.current, name_key)
 
-    else:
-        # Fallback keeps old save files and one-off custom names readable.
-        name = getattr(self, "_name", self.__dict__.get("name", "<unnamed>"))
-
-    if getattr(self, "is_corpse", False):
-        return Messages.current.CORPSE_NAME.format(name=name)
-
-    return name
+    # Fallback keeps old save files and one-off custom names readable.
+    return getattr(self, "_name", self.__dict__.get("name", "<unnamed>"))
 ```
 
 `getattr(Messages.current, name_key)` reads an attribute by a computed name, the same trick Part 23 used to resolve equipment slots. Here the computed name is a translation key instead of a slot name.
@@ -1294,39 +1291,23 @@ The setter clears the key on purpose:
 def name(self, value: str) -> None:
     self._name = value
     self.name_key = None
-    self.is_corpse = False
 ```
 
 If code explicitly assigns `entity.name = "Bob"`, that entity now has a literal custom name. It should not keep trying to translate through an old key.
 
 ### Corpses
 
-Death used to overwrite the entity's name:
-
-```python
-self.entity.name = Messages.current.CORPSE_NAME.format(name=self.entity.name)
-```
-
-That freezes the language again. If an orc dies in English, the corpse is `"remains of Orc"` forever.
-
-Now death changes state instead:
+`die()` does not rename the actor. The corpse name comes from `display_name()` in `game/hud.py` (Part 8), which builds it each time the screen draws it. So it only needs the template of the current language:
 
 ```diff
- self.entity.graphic         = StaticGraphic(sprites.CurrentGlyphs.CORPSE)
- self.entity.color           = colors.WHITE if sprites.USE_SPRITES else colors.CORPSE
- self.entity.blocks_movement = False
- self.entity.ai              = None
--self.entity.name            = Messages.current.CORPSE_NAME.format(name=self.entity.name)
-+self.entity.is_corpse       = True
- self.entity.render_order    = RenderOrder.CORPSE
+ def display_name(entity: Entity) -> str:
+     if isinstance(entity, Actor) and not entity.is_alive:
+-        return f"remains of {entity.name}"
++        return Messages.current.CORPSE_NAME.format(name=entity.name)
+     return entity.name
 ```
 
-!!! note "If you skipped Appendix 7"
-    The `graphic` and `color` lines above are shown only for context and are not new: they come from Appendix 7. Without it, this code sets `self.entity.char` and `self.entity.color` directly instead of wrapping a `Graphic`. Either way, the line that matters here is the one replacing `name` with `is_corpse`.
-
-The `name` property sees `is_corpse` and formats the current language's `CORPSE_NAME`. Switch languages after a monster dies and the corpse name follows along.
-
-This does not retranslate old save files that already stored a literal corpse name. The fallback keeps them readable, not magical.
+Switch languages after a monster dies and the corpse name follows along.
 
 !!! tip "Run it now"
     Kill an orc, switch language with `F12`, and look at its corpse. The name should read "restos de Orco" instead of "remains of Orc", confirming that entity names and corpses resolve live instead of freezing at spawn or death time.

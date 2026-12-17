@@ -28,10 +28,7 @@ class "Action" as game.actions.Action {
 class "ItemAction" as game.actions.ItemAction #cce9c7 {
 }
 
-class "TargetingAction" as game.actions.TargetingAction #ccc9e8 {
-}
-
-class "SingleRangedTargetingAction" as game.actions.SingleRangedTargetingAction #ccc9e8 {
+class "TargetRequest" as game.actions.TargetRequest #ccc9e8 {
 }
 
 class "GameState" as game.game_states.GameState #cce9c7 {
@@ -76,8 +73,6 @@ class "ConfusionConsumable" as game.entities.components.consumable.ConfusionCons
 
 ' Inheritance: base class first, derived class second.
 game.actions.Action <|-- game.actions.ItemAction
-game.actions.Action <|-- game.actions.TargetingAction
-game.actions.TargetingAction <|-- game.actions.SingleRangedTargetingAction
 
 game.game_states.GameState <|-- game.game_states.ActionModalState
 game.game_states.ActionModalState <|-- game.game_states.InventoryState
@@ -91,11 +86,10 @@ game.entities.components.base_component.ItemComponent <|-- game.entities.compone
 game.entities.components.consumable.Consumable <|-- game.entities.components.consumable.LightningDamageConsumable
 game.entities.components.consumable.Consumable <|-- game.entities.components.consumable.ConfusionConsumable
 
-' The consumable returns plain data; GameState reads it and installs the cursor.
-game.entities.components.consumable.ConfusionConsumable --> game.actions.SingleRangedTargetingAction : get_action() returns
-game.game_states.GameState --> game.game_states.SingleRangedAttackState : installs
-game.game_states.SingleRangedAttackState --> game.actions.SingleRangedTargetingAction : callback
-game.actions.SingleRangedTargetingAction --> game.actions.ItemAction : builds with target_pos
+' A TargetRequest is not an Action: it only asks the player for more data.
+game.entities.components.consumable.ConfusionConsumable --> game.actions.TargetRequest : get_action() returns
+game.game_states.GameState --> game.game_states.SingleRangedAttackState : use_item() installs
+game.game_states.SingleRangedAttackState --> game.actions.ItemAction : creates with target position
 game.entities.components.consumable.ConfusionConsumable --> game.entities.components.ai.ConfusedEnemy : applies
 game.entities.components.ai.BaseAI --o "previous_ai" game.entities.components.ai.ConfusedEnemy
 
@@ -107,8 +101,7 @@ game.game_states.GameState -[hidden]down- game.game_states.ActionModalState
 game.game_states.ActionModalState -[hidden]down- game.game_states.SelectIndexState
 game.game_states.SelectIndexState -[hidden]down- game.game_states.SingleRangedAttackState
 
-game.actions.Action -[hidden]down- game.actions.TargetingAction
-game.actions.TargetingAction -[hidden]down- game.actions.SingleRangedTargetingAction
+game.actions.Action -[hidden]down- game.actions.TargetRequest
 
 game.entities.components.ai.BaseAI -[hidden]down- game.entities.components.ai.HostileEnemy
 game.entities.components.ai.ConfusedEnemy -[hidden]right- game.entities.components.ai.HostileEnemy

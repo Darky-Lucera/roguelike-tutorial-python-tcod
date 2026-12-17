@@ -146,7 +146,7 @@ WATER_BG_IN_FOV     = Color( 20,  90, 220)
 
 `Color` is a `NamedTuple` with three integer fields (`r`, `g`, `b`). Because `NamedTuple` subclasses `tuple`, `tcod` accepts any `Color` value wherever it expects a plain `(r, g, b)` tuple. We also give `Color` two helpers of its own: the method `color.scale(factor)` returns a dimmed copy (Part 12 uses it for the fireball highlight), and the property `color.grey` returns a greyscale copy. Any module can use `Color(r, g, b)` as a constructor and import the type with `from game.data.colors import Color`.
 
-We will extend both files as the game grows: more sprites in Parts 9 (items), 9a (scrolls), 11a (stairs) and 13a (equipment); more colors in Parts 7 (corpse), 7 (UI and combat messages), and each part after them. A third module joins the package later in this same part: `keys.py`, for key bindings.
+We will extend both files as the game grows: more sprites in Parts 9 (items), 11 (scrolls), 16 (stairs) and 23 (equipment); more colors in Parts 7 (corpse), 8 (UI and combat messages), and each part after them. A third module joins the package later in this same part: `keys.py`, for key bindings.
 
 Now update `game/map/tile_types.py` to use those constants instead of inline visual values:
 
@@ -769,6 +769,11 @@ The player no longer uses `colors.PLAYER` in `main.py` (the template has it now)
 
     Remember to switch fading memory off now: set `fading_memory = False`. In most roguelikes, the map you have explored stays known, so a game without fading memory is closer to the genre. Keep the code: you can turn it on again whenever you want.
 
+    ```diff
+    -        fading_memory   = True,
+    +        fading_memory   = False,
+    ```
+
 ---
 
 ## Testing Part 5
@@ -847,4 +852,4 @@ The next parts assume you did these exercises. Try each one on your own first. I
 
 3. **Passive blocking entities**:
 
-    Add a `chest` entity that blocks movement (`blocks_movement=True`) but is not a monster, and place one during generation with `chest.spawn(...)` on a free floor tile (the center of a room works). Verify that `BumpAction` prints an attack message when you walk into it (because it is blocking). In Part 9, items like chests will have a different interaction.
+    Add a `chest` entity that blocks movement (`blocks_movement=True`) but is not a monster. Give it its own `CHEST` constants in `sprites.py` and `colors.py`, like the monsters. Place one during generation with `chest.spawn(...)` on a free floor tile (the center of a room works). Verify that `BumpAction` prints an attack message when you walk into it (because it is blocking). In Part 9, items like chests will have a different interaction.

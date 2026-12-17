@@ -17,11 +17,11 @@ In this part we will:
 - Make the main loop draw frames on its own while something is animating, and sleep again when nothing is
 - Build a projectile animation that advances with real time, not with frames
 - Delay the effect of a spell until its animation ends, with an `on_finish` callback
-- Split the end of the turn so the enemies act only after the player's animations end
+- Split the turn so the enemies act only after the player's animations end
 - Keep animations out of the save file, even when the window closes in the middle of one
 
 !!! info "Where you stand"
-    This part rewrites the end of `GameState.handle_events()`, which holds code from two earlier exercises: the turn counter (Part 1 Exercise 3) and fading memory (Part 4 Exercise 4). The listings keep their marked lines; if you skipped one of those exercises, omit its lines. The fireball and confusion scrolls keep working at once until Part 26, and the scrolls from the Part 12 exercises (mapping, drain, teleport) keep working as before, with no animation.
+    This part splits `Engine.take_turn()` and rewrites the end of `GameState.handle_events()`. They hold code from two earlier exercises: fading memory (Part 4 Exercise 4) and the autosave (Part 16 Exercise 1). The listings keep the marked lines of fading memory, and a note shows where the autosave goes; if you skipped one of those exercises, omit its lines. The fireball and confusion scrolls keep working at once until Part 26, and the scrolls from the Part 11 exercises (mapping, drain, teleport) keep working as before, with no animation.
 
 ---
 
@@ -101,7 +101,7 @@ Add the color of the bolt to `game/data/colors.py`, after the equipment colors. 
 
 ```python
 # Animation colors
-LIGHTNING_BOLT = Color(255, 255, 0)
+LIGHTNING_BOLT       = Color(255, 255,   0)
 ```
 
 ---
@@ -172,7 +172,7 @@ The attributes describe the life of the animation:
 - `progress` turns the time into a number from `0.0` to `1.0`. The subclasses only use `progress`, so they never deal with seconds or delays.
 - `finish()` runs `on_finish`. The list calls it once, when the animation ends.
 
-`on_finish` has the type `Callable[[], None]`: a function that takes no arguments and returns nothing. It is the same idea as the targeting callbacks of Part 11, which receive a position and return an action. Here the callback receives nothing, because it already knows its target when it is created.
+`on_finish` has the type `Callable[[], None]`: a function that takes no arguments and returns nothing. The callback receives nothing, because it already knows its target when it is created.
 
 `is_visible()` and `render()` are for the subclasses, like `Consumable.activate()` since Part 9. Each subclass knows which tiles it covers, so it decides whether the player can see it, and how to draw it.
 
@@ -313,7 +313,7 @@ class Animations:
 !!! warning "Never call `on_finish` from `add()`"
     For an invisible animation, it is tempting to skip the list and call `on_finish` at once. Do not do it.
 
-    In Part 27, an archer outside your view shoots at you during the enemy turns. If its arrow applied its damage at once, it would hit you in the middle of the enemy loop, and the enemies after it would see a different game. With the rule "every animation goes into the list", every effect lands at the same point of the turn, whether you see it or not. It is also what makes `ANIMATION_DURATION_SCALE = 0.0` safe: faster animations, or no animations, never change the rules.
+    Picture a monster that shoots at you from outside your view during the enemy turns. If its arrow applied its damage at once, it would hit you in the middle of the enemy loop, and the enemies after it would see a different game. With the rule "every animation goes into the list", every effect lands at the same point of the turn, whether you see it or not. It is also what makes `ANIMATION_DURATION_SCALE = 0.0` safe: faster animations, or no animations, never change the rules.
 
 `update()` does not add the delta time to every animation in one go. It moves the time forward to the animation that ends first, calls its `on_finish`, and repeats until the time of the frame (the **time budget**) runs out. So each effect lands when its animation ends on the screen, in the same order on every computer.
 
@@ -324,7 +324,7 @@ A few details:
 - `min()` returns the first of equal values, so animations that end together run their callbacks in the order they were added.
 - A callback can add a new animation (in Part 26, the lightning bolt adds a flash when it arrives). It goes into the list, and the `while` loop sees it at once.
 - `ANIMATION_DURATION_SCALE` divides the time budget instead of changing the durations. With `2.0`, the time runs half as fast. With `0.0`, the budget has no limit, and everything ends in one call, in the same order.
-- When no visible animation is left, a step costs nothing from the budget, so the player never waits for an animation they cannot see. If invisible animations had a duration of zero instead, an arrow from outside your view would always land first.
+- When no visible animation is left, a step costs nothing from the budget, so the player never waits for an animation they cannot see. If invisible animations had a duration of zero instead, an effect from outside your view would always land first.
 
 `finish_all()` is `update()` with no time limit. It ends every animation, including the ones that the callbacks add while it runs, in the same order as when they play. It is for the window closing in the middle of an animation, at the end of this part.
 
@@ -354,6 +354,7 @@ In `main.py`, import `time`:
 
 ```diff
  import logging
+ import math
 +import time
  from collections.abc import Callable
 ```
@@ -421,9 +422,76 @@ The last two lines fix a subtle problem. The player thinks for two minutes, then
 
 ---
 
-## Split the end of the turn
+## Split the turn
 
-Today, the end of `GameState.handle_events()` runs the whole turn without a pause: the player's action, then the enemy turns, then the death check, the memory, the FOV, the victory check, and the level-up check. We cut it into steps, so that the game can stop between them and play the animations.
+Since Part 6, `Engine.take_turn()` plays a whole turn in one call: the player's action, the enemy turns, the memory, and the FOV. Then `GameState.handle_events()` checks death, victory, and level-up. We cut the turn into steps, so that the game can stop between them and play the animations.
+
+### Three steps in the engine
+
+In `game/engine.py`, `take_turn()` becomes two methods: `start_turn()`, the player's action, and `end_turn()`, what happens after everybody has acted. The enemy turns between them already have their own method:
+
+```diff
+-    def take_turn(self, action: Action) -> bool:
++    def start_turn(self, action: Action) -> bool:
++        """Perform the player's action. Return False if it took no turn."""
+         try:
+             action.perform(self, self.player)
+
+         except Impossible as ex:
+             MessageLog.add_message(str(ex), colors.INVALID)
+             return False
+
+         self.run_stats.turns += 1
+-
+-        if self.player.is_alive:
+-            self.handle_enemy_turns()
++        return True
+
++    def end_turn(self) -> None:
+         # Part-4. Exercise 4: Fading memory
+         if self.fading_memory:
+             self.update_memory()
+
+         self.update_fov()  # recompute after every action
+-        return True
+```
+
+The `is_alive` check moves into `handle_enemy_turns()`, so that every caller gets it. The player can die from their own fireball, and then the enemies must not act:
+
+```diff
+     def handle_enemy_turns(self) -> None:
++        if not self.player.is_alive:
++            return
++
+         for actor in list(self.game_map.actors):
+```
+
+`take_turn()` stays, built from the three steps. Import `Animations` at the top of the file:
+
+```diff
+ from game.actions import Action
++from game.animations import Animations
+ from game.camera import Camera
+```
+
+and add the method again, before `start_turn()`:
+
+```python
+    def take_turn(self, action: Action) -> bool:
+        """Play a whole turn in one call. Animations end at once, without waiting."""
+        if not self.start_turn(action):
+            return False
+
+        Animations.finish_all()
+        self.handle_enemy_turns()
+        Animations.finish_all()
+        self.end_turn()
+        return True
+```
+
+The game no longer calls it: in the next section, `GameState` runs the three steps itself, with a pause between them. `take_turn()` is for code that wants a whole turn at once and shows nothing, such as a test or a bot (Part 6). `finish_all()` applies every pending effect in the same order as on the screen, so a turn played this way ends exactly like a turn that the player watched.
+
+### The steps in GameState
 
 The new code needs the list of animations, so first import `Animations` at the top of `game/game_states.py`:
 
@@ -432,38 +500,39 @@ The new code needs the list of animations, so first import `Animations` at the t
  from game.data import colors, config, keys
 ```
 
+and `Callable`, for the type of a step:
+
+```diff
+ import textwrap
++from collections.abc import Callable
+ from typing import TYPE_CHECKING, ClassVar
+```
+
 Then replace the end of `handle_events()`:
 
 ```diff
-             self.engine.run_stats.turns += 1
+-        if action is None or not self.engine.take_turn(action):
++        if action is None or not self.engine.start_turn(action):
+             return self
 
--            if self.engine.player.is_alive:
--                self.engine.handle_enemy_turns()
+-        if not self.engine.player.is_alive:
+-            new_state = GameOverState(self.engine)
+-            new_state.on_enter()
+-            return new_state
 -
--            # Part-4. Exercise 4: Fading memory
--            if self.engine.fading_memory:
--                self.engine.update_memory()
+-        if self.engine.won:
+-            new_state = VictoryState(self.engine)
+-            new_state.on_enter()
+-            return new_state
 -
--            self.engine.update_fov()
+-        if self.engine.player.level.requires_level_up:
+-            return LevelUpState(self.engine)
 -
--            if not self.engine.player.is_alive:
--                new_state = GameOverState(self.engine)
--                new_state.on_enter()
--                return new_state
+-        if isinstance(self, ActionModalState):
+-            return MainGameState(self.engine)
 -
--            if self.engine.won:
--                new_state = VictoryState(self.engine)
--                new_state.on_enter()
--                return new_state
--
--            if self.engine.player.level.requires_level_up:
--                return LevelUpState(self.engine)
--
--            if isinstance(self, ActionModalState):
--                return MainGameState(self.engine)
-+            return self.play_animations(then=self.run_enemy_turns)
-
-         return self
+-        return self
++        return self.play_animations(then=self.run_enemy_turns)
 ```
 
 The removed lines do not go away; they move into new methods. Add these three methods to `GameState`, right after `handle_events()`:
@@ -479,17 +548,11 @@ The removed lines do not go away; they move into new methods. Add these three me
         return then()
 
     def run_enemy_turns(self) -> BaseGameState:
-        if self.engine.player.is_alive:
-            self.engine.handle_enemy_turns()
-
+        self.engine.handle_enemy_turns()
         return self.play_animations(then=self.finish_turn)
 
     def finish_turn(self) -> BaseGameState:
-        # Part-4. Exercise 4: Fading memory
-        if self.engine.fading_memory:
-            self.engine.update_memory()
-
-        self.engine.update_fov()
+        self.engine.end_turn()
 
         if not self.engine.player.is_alive:
             new_state = GameOverState(self.engine)
@@ -514,12 +577,36 @@ Read the three methods as the diagram from the Background: player action, animat
 
 Its first line calls `update()` with no time at all. That ends every animation that needs no real time: all of them when `ANIMATION_DURATION_SCALE` is `0.0`, and the ones that nobody can see. Without that line, the game would still pass through `AnimationState` for one frame, and `AnimationState` ignores keys (you will see why below). Read a scroll and press another key quickly: `tcod.event.wait()` can return both keys together, and the second one would be lost, even though nothing animates.
 
-The order of the checks stays the same. `run_enemy_turns()` keeps the `is_alive` guard: the player can die from their own fireball, and then the enemies must not act. The death check stays in `finish_turn()`, after every animation, so "You died!" never appears while an effect is still on its way.
+The order of the checks stays the same. The death check stays in `finish_turn()`, after every animation, so "You died!" never appears while an effect is still on its way.
 
 !!! tip "A method as a value"
     `self.run_enemy_turns` without parentheses does not call the method. It is a **bound method**: a value that holds both the function and the object it belongs to. Calling it later with `then()` is the same as calling `self.run_enemy_turns()`.
 
     So when `AnimationState` calls `on_done()`, the method runs on the state that started the turn, not on the `AnimationState`. In `finish_turn()`, `self` is still the `MainGameState` or the `InventoryUseState` of before, and `isinstance(self, ActionModalState)` and `return self` work as they always did.
+
+!!! note "If you did Part 16 Exercise 1"
+    The autosave lines move to `finish_turn()`, between the victory check and the level-up check. `floors_before` was a local variable of `handle_events()`, and `finish_turn()` runs later, after the animations. So it becomes an attribute of the state, which `finish_turn()` can still read, because it runs on the same state:
+
+    ```diff
+    -        floors_before = len(self.engine.game_world.floors)  # Part-16. Exercise 1: Autosave on a new floor
+    +        self.floors_before = len(self.engine.game_world.floors)  # Part-16. Exercise 1: Autosave on a new floor
+             if action is None or not self.engine.start_turn(action):
+    ```
+
+    ```diff
+             # Part-16. Exercise 1: Autosave on a new floor
+    -        if len(self.engine.game_world.floors) > floors_before:
+    +        if len(self.engine.game_world.floors) > self.floors_before:
+                 self.autosave()
+    ```
+
+    Create the attribute in `GameState.__init__()` too, so that every state has it from the start:
+
+    ```diff
+         def __init__(self, engine: Engine) -> None:
+             self.engine = engine
+    +        self.floors_before = 0  # Part-16. Exercise 1: Autosave on a new floor
+    ```
 
 Now the state that plays the animations. Add `AnimationState` to `game/game_states.py`, after `GameOverState`:
 
@@ -546,6 +633,9 @@ class AnimationState(GameState):
         if isinstance(event, tcod.event.Quit):
             raise SystemExit()
 
+        if isinstance(event, tcod.event.MouseMotion):
+            self.engine.update_mouse_location(event.integer_position)
+
         return self
 
     def on_render_world(self, world: tcod.console.Console) -> None:
@@ -558,11 +648,11 @@ This is the only state that overrides the two new hooks:
 - `frame_timeout` returns `FRAME_TIME`, so the loop keeps drawing frames while this state is active.
 - `update()` advances the animations. When the list is empty, it calls the next step of the turn and returns the state that step returns: a `GameState`, a new `AnimationState` (if the enemies added animations), `GameOverState`, or `LevelUpState`.
 
-`handle_events()` ignores every key and every mouse event. Only `Quit` (closing the window) still works. A key pressed during an animation is dropped, not stored for later, so the player never acts on a screen that does not show the result of the last turn yet.
+`handle_events()` ignores every key and every mouse click. Only `Quit` (closing the window) still works. A key pressed during an animation is dropped, not stored for later, so the player never acts on a screen that does not show the result of the last turn yet. Mouse motion is the exception: it changes nothing in the game, and if we dropped it, the panel would show the name of a tile the pointer has already left when the animation ends.
 
 `on_render_world()` calls `GameState.on_render_world()`, which draws the map, and then the animations on top. The animations use map coordinates, so they go on the world console, like the targeting cursor in Part 21. The camera then copies them to the screen with the rest of the view. `AnimationState` does not draw the screen of the state that started the turn: if the player reads a scroll from the inventory, the inventory closes while the spell plays.
 
-`GameState.play_animations()` uses `AnimationState`, which is defined further down in the same file. That works for the same reason that `handle_events()` can already create a `LevelUpState`: Python looks up the name when the method runs, not when the class is defined.
+`GameState.play_animations()` uses `AnimationState`, which is defined further down in the same file. That works for the same reason that `finish_turn()` can create a `LevelUpState`: Python looks up the name when the method runs, not when the class is defined.
 
 !!! tip "Run it now"
     If you run the game now, it should play exactly as at the end of Part 24. Nothing adds animations yet, so `play_animations()` always calls the next step at once. Walk, fight an orc, read a scroll, and press keys quickly: every key should act at once, with no delay. If you load an old save, it works too; nothing in the save file changed.
@@ -575,9 +665,9 @@ Now the first animation the player can see. In `game/entities/components/consuma
 
 ```diff
  from game.actions import (
-     AreaRangedTargetingAction,
+     AreaTargetRequest,
      ItemAction,
-     SingleRangedTargetingAction,
+     TargetRequest,
  )
 +from game.animations import Animations, Projectile
  from game.data import colors
@@ -624,7 +714,7 @@ Then change `LightningDamageConsumable.activate()`. The search for a target stay
 +        target.fighter.take_damage(self.damage, attacker=consumer)
 ```
 
-`activate()` now follows the rule from the Background. It checks (no target raises `Impossible`), it consumes the scroll, and it adds the bolt. The damage and its message move to `strike()`, which the bolt calls when it reaches the target. The lambda remembers `target` and `consumer`, the same closure trick as the targeting callbacks of Part 11.
+`activate()` now follows the rule from the Background. It checks (no target raises `Impossible`), it consumes the scroll, and it adds the bolt. The damage and its message move to `strike()`, which the bolt calls when it reaches the target. The lambda remembers `target` and `consumer` after `activate()` returns. A function that keeps the variables of the place where it was created is called a *closure*.
 
 The `is_alive` guard at the top of `strike()` matters for every effect that arrives late. The target was alive when the spell started, but it may be dead when the effect arrives: in Part 27, two arrows can fly at the same monster in the same turn. The animation still plays to the end, even over a corpse. What must not happen twice is `take_damage()`: it calls `die()` every time the hit points reach zero, so a second hit would log a second death message and give the XP a second time.
 
@@ -710,7 +800,7 @@ The game can now show things moving, and what you see always matches what happen
 - **A loop with two speeds**: `run()` waits with a timeout only while the active state asks for frames (`frame_timeout`), and advances it by real time (`update(delta_time)`)
 - **`game/animations.py`**: the `Animation` base class and `Projectile`, driven by `progress`, plus the `Animations` list, kept in class state so it never reaches a save file
 - **Deferred effects**: the lightning scroll checks and consumes at once, and applies its damage in an `on_finish` callback, with an `is_alive` guard because the target was chosen in advance
-- **A split turn**: `play_animations()`, `run_enemy_turns()`, and `finish_turn()`, connected by `AnimationState`, so the enemies act only after the player's animations end
+- **A split turn**: the engine has three steps, `start_turn()`, `handle_enemy_turns()`, and `end_turn()`; `GameState` runs them through `play_animations()`, `run_enemy_turns()`, and `finish_turn()`, connected by `AnimationState`, so the enemies act only after the player's animations end. `take_turn()` still plays a whole turn in one call, for tests and bots
 - **Safe exit**: `finish_now()` completes the turn before `save_game()` writes the file
 
 **Local Class Diagram**:
@@ -725,12 +815,16 @@ game/
 ├── __init__.py
 ├── actions.py
 ├── animations.py               ← new
-├── engine.py
+├── camera.py
+├── dice.py
+├── engine.py                   ← modified
 ├── exceptions.py
 ├── game_world.py
 ├── hud.py
 ├── game_states.py              ← modified
 ├── message_log.py
+├── morgue.py
+├── run_stats.py
 ├── setup_game.py
 ├── data/
 │   ├── __init__.py

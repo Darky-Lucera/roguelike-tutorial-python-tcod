@@ -78,10 +78,10 @@ game.game_states.GameState <|-- game.game_states.InventoryState
 game.game_states.InventoryState <|-- game.game_states.InventoryUseState
 game.game_states.InventoryState <|-- game.game_states.InventoryDropState
 
-' The action cycle now lives in the state, not in the engine.
 game.engine.Engine --> game.game_states.GameState : game_state
-game.game_states.GameState --> game.actions.Action : performs
-game.game_states.GameState ..> game.exceptions.Impossible : catches
+game.game_states.GameState --> game.engine.Engine : take_turn()
+game.engine.Engine --> game.actions.Action : performs
+game.engine.Engine ..> game.exceptions.Impossible : catches
 
 game.game_states.MainGameState --> game.actions.PickupAction : creates
 game.game_states.MainGameState --> game.game_states.InventoryState : opens

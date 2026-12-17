@@ -23,11 +23,11 @@ This section is for reading; there is nothing to type yet. If you want to start 
 
 ### Who decides what happens after an action?
 
-Until now, `Engine.handle_events()` ran the whole cycle: it asked the active state for an action, performed it, ran the enemy turns, and updated the field of view. With one state, that was enough.
+Until now, `Engine.handle_events()` asked the active state for an action and passed it to `take_turn()`, which ran the turn and also switched to `GameOverState` when the player died. With a single way out of the map screen (death), that was enough.
 
 The inventory overlay changes this. When the player selects an item in the overlay, the game must use the item and then close the overlay, going back to `MainGameState`. The engine cannot make that switch, because it does not know which state to go back to. The state does: the overlay knows it was opened from the map, so it knows it must close.
 
-So in this part the cycle moves into `GameState.handle_events()`. Each state then decides what happens after an action, and the engine only passes events to the current state.
+So in this part, choosing the next screen moves into `GameState.handle_events()`. The state asks `take_turn()` to run the action, then decides what comes next. `take_turn()` keeps the rules of the turn, and tells the state whether the action really took one. The engine only passes events to the current state.
 
 ### Modal screens
 
@@ -44,7 +44,7 @@ Any state can open any other state. The current state is simply `self.engine.gam
 
 ## Update `game/actions.py`
 
-Add two new action classes, and import `Impossible` and `MessageLog` at the top of the file. If a Part 8 exercise already added the `MessageLog` import, keep a single copy:
+Add two new action classes, and import `Impossible` and `MessageLog` at the top of the file. If you moved the Part 7 Exercise 1 blocker message to the log in Part 8, the `MessageLog` import is already there; keep a single copy:
 
 ```diff
  from game.entities.entity import Actor, Item
@@ -132,44 +132,56 @@ Add `get_action()` to `Consumable` in `game/entities/components/consumable.py`. 
 
 ---
 
-## Move action execution into `GameState`
+## Move the screen decisions into `GameState`
 
-The inventory overlay must close itself *after* its action runs, and only the state knows which state comes next (see [Who decides what happens after an action?](#who-decides-what-happens-after-an-action) in the Background). So the action cycle moves from the engine into `GameState.handle_events()`.
+The inventory overlay must close itself *after* its action runs, and only the state knows which state comes next (see [Who decides what happens after an action?](#who-decides-what-happens-after-an-action) in the Background). So `GameState.handle_events()` now runs the action through `take_turn()` and then picks the next state. `take_turn()` also learns a new rule: an action that raises `Impossible` takes no turn.
 
-Update `game/engine.py`. The `handle_events` signature changes from `Iterable[Any]` to `Iterable[tcod.event.Event]`, so `Any` is no longer needed. `engine.py` also stops importing `GameOverState`: from now on, `GameState.handle_events` in `game_states.py` is the code that switches to it:
+Update `game/engine.py`. The `handle_events` signature changes from `Iterable[Any]` to `Iterable[tcod.event.Event]`, so `Any` is no longer needed. `engine.py` also stops importing `GameOverState`: from now on, `GameState.handle_events` in `game_states.py` is the code that switches to it. `take_turn` needs `colors` and `Impossible`:
 
 ```diff
 -from typing import Any
 
- import tcod.event
+ import tcod.constants
  ...
++from game.data import colors
+ from game.entities.entity import Actor
 -from game.game_states import GameOverState, GameState, MainGameState
++from game.exceptions import Impossible
 +from game.game_states import GameState, MainGameState
 ```
 
 Then simplify `handle_events()` to a one-line dispatch:
 
 ```diff
--def handle_events(self, events: Iterable[Any]) -> None:
-+def handle_events(self, events: Iterable[tcod.event.Event]) -> None:
-     for event in events:
--        action = self.game_state.handle_events(event)
--        if action is None:
--            continue
--
--        action.perform(self, self.player)
--
--        if self.player.is_alive:
--            self.handle_enemy_turns()
--
--        self.update_fov()  # recompute after every action
--
--        if not self.player.is_alive:
--            self.game_state = GameOverState(self)
-+        self.game_state.handle_events(event)
+-    def handle_events(self, events: Iterable[Any]) -> None:
++    def handle_events(self, events: Iterable[tcod.event.Event]) -> None:
+         for event in events:
+-            action = self.game_state.handle_events(event)
+-            if action is None:
+-                continue
+-            self.take_turn(action)
++            self.game_state.handle_events(event)
 ```
 
-Also add `INVALID` to `game/data/colors.py`, since the rewritten `handle_events` uses it for rejection messages:
+And rewrite `take_turn()`. It catches `Impossible`, and it returns `True` when the action took a turn, `False` when it did not. Switching to `GameOverState` leaves the engine: that is a decision about screens, and the state makes it now:
+
+```python
+    def take_turn(self, action: Action) -> bool:
+        try:
+            action.perform(self, self.player)
+
+        except Impossible as ex:
+            MessageLog.add_message(str(ex), colors.INVALID)
+            return False
+
+        if self.player.is_alive:
+            self.handle_enemy_turns()
+
+        self.update_fov()  # recompute after every action
+        return True
+```
+
+Also add `INVALID` to `game/data/colors.py`, since `take_turn` uses it for rejection messages:
 
 ```diff
  GOLD                = Color(255, 215,   0)
@@ -178,14 +190,11 @@ Also add `INVALID` to `game/data/colors.py`, since the rewritten `handle_events`
 
 `INVALID` is yellow: it is used for every rejection the player should read, from a full inventory to an already-healed condition.
 
-Now rewrite `GameState.handle_events()` in `game/game_states.py` to own the full execution cycle. `from game.data import colors` was already imported in Part 8. `Impossible` and `MessageLog` are new (if Part 8's log scrolling exercise already added `MessageLog`, keep a single copy):
+Now rewrite `GameState.handle_events()` in `game/game_states.py`, so it runs the action and then picks the next state. The method checks `isinstance(self.engine.game_state, (InventoryUseState, InventoryDropState))`, but neither class exists yet. Add these placeholder classes at the bottom of the file, so the names exist from the start. `MessageLog` is a new import there (if Part 8's log scrolling exercise already added it, keep a single copy). The base class logs a message and returns to `MainGameState` on any key. That way, pressing `I` or `D` before the real overlay exists gives feedback instead of leaving the game stuck. The "Inventory states" section below replaces all three classes:
 
 ```diff
-+from game.exceptions import Impossible
 +from game.message_log import MessageLog
 ```
-
-The rewritten method checks `isinstance(self.engine.game_state, (InventoryUseState, InventoryDropState))`, but neither class exists yet. Add these placeholder classes at the bottom of the file, so the names exist from the start. The base class logs a message and returns to `MainGameState` on any key. That way, pressing `I` or `D` before the real overlay exists gives feedback instead of leaving the game stuck. The "Inventory states" section below replaces all three classes:
 
 ```python
 class InventoryState(GameState):
@@ -209,44 +218,36 @@ class InventoryDropState(InventoryState):
 ```
 
 ```python
-def handle_events(self, event: tcod.event.Event) -> None:
-    action: Action | None = None
+    def handle_events(self, event: tcod.event.Event) -> None:
+        action: Action | None = None
 
-    match event:
-        case tcod.event.Quit():
-            action = EscapeAction()
+        match event:
+            case tcod.event.Quit():
+                action = EscapeAction()
 
-        case tcod.event.MouseMotion():
-            self.engine.mouse_location = event.integer_position
+            case tcod.event.MouseMotion():
+                self.engine.mouse_location = event.integer_position
 
-        case tcod.event.KeyDown():
-            action = self.event_keydown(event)  # pylint: disable=assignment-from-none
+            case tcod.event.KeyDown():
+                action = self.event_keydown(event)  # pylint: disable=assignment-from-none
 
-    if action is not None:
-        try:
-            action.perform(self.engine, self.engine.player)
-
-        except Impossible as ex:
-            MessageLog.add_message(str(ex), colors.INVALID)
+        if action is None or not self.engine.take_turn(action):
             return
-
-        if self.engine.player.is_alive:
-            self.engine.handle_enemy_turns()
 
         if not self.engine.player.is_alive:
             self.engine.game_state = GameOverState(self.engine)
 
         elif isinstance(self.engine.game_state, (InventoryUseState, InventoryDropState)):
             self.engine.game_state = MainGameState(self.engine)
-
-        self.engine.update_fov()
 ```
 
 The return type of `handle_events` changes from `Action | None` to `None`, because the method now runs the action itself instead of returning it. Remember to change the signature line too.
 
-Key differences from the old engine code:
+`GameState.event_keydown()` always returns `None` in the base class, so pylint warns that we store the result of a function that returns nothing. The subclasses override it, so the warning is wrong here; the `# pylint: disable` comment turns it off for this one line.
 
-- `except Impossible as ex:` catches any rejection, logs it with `colors.INVALID`, and returns early so enemies do not take their turn on a failed action.
+Key differences from the old code:
+
+- `take_turn()` catches every `Impossible`, logs it with `colors.INVALID`, and returns `False` before the enemies take their turn. The state then stays as it is: a failed action changes nothing.
 - After a successful action, if the current state is an inventory state, it switches back to `MainGameState`. Opening the inventory does not advance time; using or dropping an item does.
 
 !!! note "What Impossible is for"
@@ -284,42 +285,33 @@ Key differences from the old engine code:
         bar()
     ```
 
-    Compare that with what you just wrote: `raise Impossible(...)` exits directly to the single `except Impossible` above, with no intermediate function touched.
+    Compare that with what you just wrote: `raise Impossible(...)` exits directly to the single `except Impossible` in `take_turn()`, with no intermediate function touched.
 
     The [2019 tutorial](https://www.rogueliketutorials.com/tutorials/tcod/2019/part-8/) used the result-object shape, but as a plain dict: `results.append({"consumed": False, "message": Message("You are already at full health", ...)})`. Every caller up the chain had to inspect `consumed` and decide whether to keep going.
 
 !!! note "If you kept the Part 1 turn counter"
-    Moving `action.perform(...)` out of `Engine.handle_events` also moves the only place `self.turn_count += 1` used to live. Add it back on the successful-action path, right after the `except` block: a turn that raises `Impossible` should not count, because the player did not actually act.
+    Since Part 6, `take_turn` adds 1 to `self.turn_count` as its first line. Now that an action can fail, move that line below the `except` block: an action that raises `Impossible` should not count, because the player did not actually act.
 
     ```diff
-        if action is not None:
-            try:
-                action.perform(self.engine, self.engine.player)
+         def take_turn(self, action: Action) -> bool:
+    -        # Part-1. Exercise 3: Add a wait action
+    -        self.turn_count += 1
+    -
+             try:
+                 action.perform(self, self.player)
 
-            except Impossible as ex:
-                MessageLog.add_message(str(ex), colors.INVALID)
-                return
+             except Impossible as ex:
+                 MessageLog.add_message(str(ex), colors.INVALID)
+                 return False
 
     +        # Part-1. Exercise 3: Add a wait action
-    +        self.engine.turn_count += 1
+    +        self.turn_count += 1
     +
-            if self.engine.player.is_alive:
-                self.engine.handle_enemy_turns()
+             if self.player.is_alive:
+                 self.handle_enemy_turns()
     ```
 
-!!! note "If you kept the Part 4 fading-memory exercise"
-    Moving the update loop out of `Engine.handle_events` also moves the only place `self.update_memory()` used to run. Add it back right before `update_fov()`:
-
-    ```diff
-            elif isinstance(self.engine.game_state, (InventoryUseState, InventoryDropState)):
-                self.engine.game_state = MainGameState(self.engine)
-
-    +        # Part-4. Exercise 4: Fading memory
-    +        if self.engine.fading_memory:
-    +            self.engine.update_memory()
-    +
-            self.engine.update_fov()
-    ```
+    If you kept the Part 4 fading memory exercise, its lines stay where they are, right before `update_fov()`.
 
 ---
 
@@ -435,7 +427,8 @@ def _trim_text(text: str, max_width: int) -> str:
 One more binding before the states themselves: the overlay closes with `Escape`, and that gets its own name in `game/data/keys.py`, right after `KEY_QUIT_GAME`:
 
 ```diff
- KEY_QUIT_GAME   = tcod.event.KeySym.ESCAPE
+-KEY_QUIT_GAME = tcod.event.KeySym.ESCAPE
++KEY_QUIT_GAME   = tcod.event.KeySym.ESCAPE
 +KEY_EXIT        = tcod.event.KeySym.ESCAPE
 ```
 
@@ -738,7 +731,7 @@ Run the game and verify the following:
 The items from Part 9 are now part of play. Key additions:
 
 - **`PickupAction`, `DropItem`**: pickup and drop are actions, like using an item, so they cost a turn like any other action, and they reject impossible requests with `Impossible`
-- **`GameState.handle_events()`**: runs the whole action cycle; one `except Impossible` shows every rejection in the log, and a failed action costs no turn
+- **`Engine.take_turn()`**: one `except Impossible` shows every rejection in the log, and a failed action costs no turn; it returns whether the action took a turn
 - **`InventoryState`**: modal overlay base class; `InventoryUseState` and `InventoryDropState` override `TITLE`, `PROMPT`, the four color class variables, and `on_item_selected()`
 - **`Consumable.get_action()`**: an item decides which action it produces when used
 - **`game/data/keys.py`**: vi keys removed; `KEY_PICKUP`, `KEY_INVENTORY`, `KEY_DROP`, and `KEY_EXIT` added
@@ -746,7 +739,8 @@ The items from Part 9 are now part of play. Key additions:
 **Current architecture**:
 
 - `Engine.handle_events()`: passes each event to the current state; it no longer performs actions
-- `GameState.handle_events()`: performs the action, catches `Impossible`, runs the enemy turns, switches to `GameOverState` on death or back to `MainGameState` after an inventory action, and updates the FOV
+- `Engine.take_turn()`: performs the action, catches `Impossible`, runs the enemy turns, and updates the FOV
+- `GameState.handle_events()`: turns the event into an action, runs it with `take_turn()`, and switches to `GameOverState` on death or back to `MainGameState` after an inventory action
 - `MainGameState`: `G` returns a `PickupAction`; `I` and `D` open the inventory overlays directly, without an action
 - `InventoryState`: draws over the dimmed map, maps `a` to `z` to items, and closes with `Escape` without spending a turn
 - `Impossible`: raised anywhere in the action chain and caught in one place
@@ -870,7 +864,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
         Three rules, in order: an entry in `_SPECIAL_KEY_NAMES` wins first (`ESCAPE` becomes `Esc`); otherwise, a printable ASCII code (32 to 126) becomes `chr(v).upper()`, so the period key reads `.` instead of the verbose `"PERIOD"`; everything else falls back to `sym.name` (`"F1"`, `"KP_8"`, `"UP"`).
 
     ??? note "Reference implementation"
-        Additions to `game/data/keys.py`. The helper goes near the top of the file, after the `tcod.event` import; the hotkey constants go at the end. The `LOG_SCROLL_*` block appears as context: it comes from Part 8 Exercise 2, not from this one:
+        Additions to `game/data/keys.py`. The helper goes near the top of the file, after the `tcod.event` import; the hotkey constants go at the end, after the pickup, inventory, and drop keys you added in this part:
 
         ```python
         # Part-10. Exercise 4: Item hotkey constants and key_label
@@ -885,9 +879,9 @@ The next parts assume you did these exercises. Try each one on your own first. I
         ```
 
         ```python
-        # Part-8. Exercise 2: Scroll the message panel
-        LOG_SCROLL_UP   = tcod.event.KeySym.PAGEUP
-        LOG_SCROLL_DOWN = tcod.event.KeySym.PAGEDOWN
+        KEY_PICKUP      = tcod.event.KeySym.G
+        KEY_INVENTORY   = tcod.event.KeySym.I
+        KEY_DROP        = tcod.event.KeySym.D
 
         # Part-10. Exercise 4: Item hotkey constants and key_label
         HEALTH_POTION   = tcod.event.KeySym.H

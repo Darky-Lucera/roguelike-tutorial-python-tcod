@@ -283,7 +283,7 @@ The number of tiles does not tell us either. A window that gets a little smaller
 So `GameState` remembers the console of the last frame, and when a different one arrives, it forgets the position of the mouse. The game creates a new state each time a menu opens or closes, and every one of them draws the map, so the memory goes in a class variable, as in the `MessageLog` of Part 8. In `game/game_states.py`, import `ClassVar`:
 
 ```diff
- from collections.abc import Callable
+ import textwrap
 -from typing import TYPE_CHECKING
 +from typing import TYPE_CHECKING, ClassVar
 ```
@@ -384,10 +384,10 @@ First, the size of a step and the smallest zoom. In `game/data/config.py`:
 ```diff
  APP_ID        = "com.tutorial.roguelike"
 +ZOOM_STEP     = 0.25
-+ZOOM_MIN      = 1.0
++ZOOM_MIN      = 0.75
 ```
 
-Below zoom 1.0, the tiles are smaller than the font itself, and hard to read.
+At zoom 0.75, a tile takes 9x9 pixels. That is small, but it can still be read, and 80x50 tiles fit in 720x450 pixels, so the window fits even a small screen. Below that, the tiles are too small to read.
 
 The keys are the same as in web browsers: `Ctrl` and `+` to zoom in, `Ctrl` and `-` to zoom out. In `game/data/keys.py`, after the cursor modifiers:
 
@@ -456,7 +456,7 @@ def max_zoom(context: tcod.context.Context, tileset: tcod.tileset.Tileset) -> fl
     return fit_zoom(width, height, tileset)
 ```
 
-`fit_zoom()` divides the space by the size of 80x50 tiles at zoom 1. In a window of 1920x1000 pixels, that is `min(1920 / 960, 1000 / 600) = 1.67`. Then it rounds down to a whole number of steps: `math.floor(1.67 / 0.25)` is `6`, and `6 * 0.25` is `1.5`. In a very small window, `max()` keeps the zoom at 1.0.
+`fit_zoom()` divides the space by the size of 80x50 tiles at zoom 1. In a window of 1920x1000 pixels, that is `min(1920 / 960, 1000 / 600) = 1.67`. Then it rounds down to a whole number of steps: `math.floor(1.67 / 0.25)` is `6`, and `6 * 0.25` is `1.5`. In a very small window, `max()` keeps the zoom at 0.75.
 
 `max_zoom()` measures the window. `renderer.output_size` is its size in real pixels, the same pixels the console is drawn on. The `assert` is there for the type checkers: `sdl_renderer` can return `None` in general, but our context always has a renderer.
 
@@ -616,12 +616,12 @@ Run the game with `uv run main.py` (or `python main.py`):
 - [ ] The window opens in the center of the monitor, with the title bar visible, and shows 80x50 tiles
 - [ ] Dragging a border shows more tiles, not larger ones, and the panel stays at the bottom
 - [ ] Maximizing and restoring the window works the same way
-- [ ] `Ctrl` and `+` make the tiles larger until 80x50 of them fill the window; `Ctrl` and `-` make them smaller, down to zoom 1
+- [ ] `Ctrl` and `+` make the tiles larger until 80x50 of them fill the window; `Ctrl` and `-` make them smaller, down to zoom 0.75
 - [ ] After a large zoom, a smaller window lowers it, and a larger window brings it back
 - [ ] The main menu, the help and the inventory are in the center of a large screen
 - [ ] The help shows the zoom keys in a *Window* section
 - [ ] After a zoom, or after making the window a little smaller, the panel shows no name until the mouse moves, and then the right one
-- [ ] While aiming on a large screen, the cursor stops at the border of the view, and a click goes to the tile under the pointer
+- [ ] While aiming on a large screen, the cursor stops at the border of the view (with Part 21 Exercise 2, it moves over the whole map, and the view follows it), and a click goes to the tile under the pointer
 - [ ] Floor 1 is in the center of any window
 - [ ] A game saved before this part still loads, and the camera takes the size of the window
 
@@ -650,6 +650,7 @@ game/
 ├── __init__.py
 ├── actions.py
 ├── camera.py
+├── dice.py
 ├── engine.py                   ← modified
 ├── exceptions.py
 ├── game_world.py

@@ -65,7 +65,7 @@ class "BaseComponent" as game.entities.components.base_component.BaseComponent #
 class "BumpAction" as game.actions.BumpAction {
 }
 
-class "CowardEnemy" as game.entities.components.ai.CowardEnemy <<Ex. 6.3>> #ecdac7 {
+class "CowardEnemy" as game.entities.components.ai.CowardEnemy <<Ex. 7.3>> #ecdac7 {
 }
 
 class "Engine" as game.engine.Engine #cce9c7 {

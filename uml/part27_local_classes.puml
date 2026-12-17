@@ -28,7 +28,13 @@ class "Action" as game.actions.Action {
 class "FireAction" as game.actions.FireAction #ccc9e8 {
 }
 
-class "Animations" as game.animations.Animations {
+class "Animations" as game.animations.Animations #cce9c7 {
+}
+
+class "Animation" as game.animations.Animation #cce9c7 {
+}
+
+class "Projectile" as game.animations.Projectile #cce9c7 {
 }
 
 class "BaseAI" as game.entities.components.ai.BaseAI {
@@ -52,7 +58,10 @@ class "Equippable" as game.entities.components.equippable.Equippable #cce9c7 {
 class "MainGameState" as game.game_states.MainGameState #cce9c7 {
 }
 
-class "SingleRangedAttackState" as game.game_states.SingleRangedAttackState {
+class "SelectIndexState" as game.game_states.SelectIndexState {
+}
+
+class "AimState" as game.game_states.AimState #ccc9e8 {
 }
 
 class "LevelUpState" as game.game_states.LevelUpState #cce9c7 {
@@ -65,14 +74,19 @@ class "LevelUpState" as game.game_states.LevelUpState #cce9c7 {
 ' Inheritance: base class first, derived class second.
 game.actions.Action <|-- game.actions.FireAction
 game.entities.components.ai.BaseAI <|-- game.entities.components.ai.ArcherEnemy
+game.game_states.SelectIndexState <|-- game.game_states.AimState
+game.animations.Animation <|-- game.animations.Projectile
 
 ' The player and the archer shoot through the same action.
 game.game_states.MainGameState ..> game.actions.FireAction : shoot_nearest_enemy
-game.game_states.MainGameState ..> game.game_states.SingleRangedAttackState : aim
-game.game_states.SingleRangedAttackState ..> game.actions.FireAction : callback
+game.game_states.MainGameState ..> game.game_states.AimState : aim
+game.game_states.AimState ..> game.actions.FireAction : on_index_selected
 game.entities.components.ai.ArcherEnemy ..> game.actions.FireAction : creates
 game.actions.FireAction --> game.animations.Animations : Projectile, Flash
 game.actions.FireAction --> game.entities.components.fighter.Fighter : ranged_attack
+
+' prepare() runs once every actor has moved: an arrow finds the first actor on its path.
+game.animations.Animations o-- "*" game.animations.Animation : playing, prepare()
 
 ' Dexterity: a stored base value plus the equipment bonus.
 game.entities.components.fighter.Fighter --> game.entities.components.equipment.Equipment : dexterity_bonus
@@ -85,8 +99,10 @@ game.entities.components.level.Level --> game.entities.components.fighter.Fighte
 '--------------------------------------
 
 game.actions.Action -[hidden]right- game.entities.components.ai.BaseAI
-game.game_states.MainGameState -[hidden]right- game.game_states.SingleRangedAttackState
+game.game_states.MainGameState -[hidden]right- game.game_states.SelectIndexState
 game.entities.components.fighter.Fighter -[hidden]right- game.entities.components.level.Level
+game.animations.Animations -[hidden]down- game.animations.Animation
+game.animations.Animation -[hidden]down- game.animations.Projectile
 
 legend top right
 <size:11><back:#ece9e8>   </back> Unchanged - <back:#ccc9e8>   </back> New - <back:#cce9c7>   </back> Modified - <back:#ecdac7>   </back> Exercise</size>

@@ -48,7 +48,7 @@ set namespaceSeparator none
 '--------------------------------------
 
 
-class "Engine" as game.engine.Engine {
+class "Engine" as game.engine.Engine #cce9c7 {
 }
 
 class "GameWorld" as game.game_world.GameWorld {
@@ -138,6 +138,9 @@ class "AreaRangedAttackState" as game.game_states.AreaRangedAttackState {
 class "SingleRangedAttackState" as game.game_states.SingleRangedAttackState {
 }
 
+class "AimState" as game.game_states.AimState #ccc9e8 {
+}
+
 class "ActionWithDirection" as game.actions.ActionWithDirection {
 }
 
@@ -171,13 +174,10 @@ class "DropItem" as game.actions.DropItem #cce9c7 {
 class "EquipAction" as game.actions.EquipAction #ccc9e8 {
 }
 
-class "TargetingAction" as game.actions.TargetingAction {
+class "TargetRequest" as game.actions.TargetRequest {
 }
 
-class "SingleRangedTargetingAction" as game.actions.SingleRangedTargetingAction {
-}
-
-class "AreaRangedTargetingAction" as game.actions.AreaRangedTargetingAction {
+class "AreaTargetRequest" as game.actions.AreaTargetRequest {
 }
 
 class "ActorComponent" as game.entities.components.base_component.ActorComponent {
@@ -201,7 +201,7 @@ class "BaseAI" as game.entities.components.ai.BaseAI {
 class "HostileEnemy" as game.entities.components.ai.HostileEnemy {
 }
 
-class "CowardEnemy" as game.entities.components.ai.CowardEnemy <<Ex. 6.3 >> #ecdac7 {
+class "CowardEnemy" as game.entities.components.ai.CowardEnemy <<Ex. 7.3>> #ecdac7 {
 }
 
 class "ConfusedEnemy" as game.entities.components.ai.ConfusedEnemy {
@@ -213,7 +213,7 @@ class "ItemComponent" as game.entities.components.base_component.ItemComponent {
 class "Consumable" as game.entities.components.consumable.Consumable {
 }
 
-class "BackpackConsumable" as game.entities.components.consumable.BackpackConsumable <<Ex. 8.2 >> #ecdac7 {
+class "BackpackConsumable" as game.entities.components.consumable.BackpackConsumable <<Ex. 10.2>> #ecdac7 {
 }
 
 class "ConfusionConsumable" as game.entities.components.consumable.ConfusionConsumable #cce9c7 {
@@ -228,13 +228,13 @@ class "HealingConsumable" as game.entities.components.consumable.HealingConsumab
 class "LightningDamageConsumable" as game.entities.components.consumable.LightningDamageConsumable #cce9c7 {
 }
 
-class "MappingConsumable" as game.entities.components.consumable.MappingConsumable <<Ex. 9.1 >> #ecdac7 {
+class "MappingConsumable" as game.entities.components.consumable.MappingConsumable <<Ex. 11.1>> #ecdac7 {
 }
 
-class "DrainConsumable" as game.entities.components.consumable.DrainConsumable <<Ex. 9.2 >> #ecdac7 {
+class "DrainConsumable" as game.entities.components.consumable.DrainConsumable <<Ex. 11.2>> #ecdac7 {
 }
 
-class "TeleportConsumable" as game.entities.components.consumable.TeleportConsumable <<Ex. 9.3 >> #ecdac7 {
+class "TeleportConsumable" as game.entities.components.consumable.TeleportConsumable <<Ex. 11.3>> #ecdac7 {
 }
 
 class "TreasureConsumable" as game.entities.components.consumable.TreasureConsumable {
@@ -267,6 +267,18 @@ class "FireAction" as game.actions.FireAction #ccc9e8 {
 class "ArcherEnemy" as game.entities.components.ai.ArcherEnemy #ccc9e8 {
 }
 
+class "Camera" as game.camera.Camera #ccc9e8 {
+}
+
+class "RunStats" as game.run_stats.RunStats #ccc9e8 {
+}
+
+class "VictoryState" as game.game_states.VictoryState #ccc9e8 {
+}
+
+class "LookState" as game.game_states.LookState <<Ex. 21.2>> #ecdac7 {
+}
+
 '--------------------------------------
 ' Relations
 '--------------------------------------
@@ -283,9 +295,7 @@ game.actions.Action <|-- game.actions.TakeStairsAction
 game.actions.Action <|-- game.actions.ItemAction
 game.actions.ItemAction <|-- game.actions.DropItem
 game.actions.ItemAction <|-- game.actions.EquipAction
-game.actions.Action <|-- game.actions.TargetingAction
-game.actions.TargetingAction <|-- game.actions.SingleRangedTargetingAction
-game.actions.TargetingAction <|-- game.actions.AreaRangedTargetingAction
+game.actions.TargetRequest <|-- game.actions.AreaTargetRequest
 
 game.entities.entity.Entity <|-- game.entities.entity.Actor
 game.entities.entity.Entity <|-- game.entities.entity.Item
@@ -327,6 +337,9 @@ game.game_states.InventoryState <|-- game.game_states.InventoryUseState
 game.game_states.InventoryState <|-- game.game_states.InventoryDropState
 game.game_states.SelectIndexState <|-- game.game_states.AreaRangedAttackState
 game.game_states.SelectIndexState <|-- game.game_states.SingleRangedAttackState
+game.game_states.SelectIndexState <|-- game.game_states.AimState
+game.game_states.SelectIndexState <|-- game.game_states.LookState
+game.game_states.GameOverState <|-- game.game_states.VictoryState
 game.game_states.GameState <|-- game.game_states.AnimationState
 game.actions.Action <|-- game.actions.FireAction
 game.entities.components.ai.BaseAI <|-- game.entities.components.ai.ArcherEnemy
@@ -338,6 +351,8 @@ game.animations.Animation <|-- game.animations.Explosion
 game.engine.Engine *-- game.map.game_map.GameMap : game_map
 game.engine.Engine *-- game.game_world.GameWorld : game_world
 game.engine.Engine *-- game.entities.entity.Actor : player
+game.engine.Engine *-- game.camera.Camera : camera
+game.entities.entity.Actor o-- "0..1" game.run_stats.RunStats : run_stats
 game.game_world.GameWorld -up-> game.engine.Engine : engine
 game.game_world.GameWorld *-- "*" game.map.game_map.GameMap : floors
 game.game_states.GameState -up-> game.engine.Engine : engine
@@ -355,8 +370,7 @@ game.entities.components.equipment.Equipment -right-> game.entities.entity.Item 
 game.entities.components.equipment.Equipment -right-> game.entities.entity.Item : armor
 game.entities.components.equippable.Equippable --> game.entities.equipment_type.EquipmentType : equipment_type
 game.actions.ItemAction -up-> game.entities.entity.Item : item
-game.actions.SingleRangedTargetingAction -up-> game.entities.entity.Item : item
-game.actions.AreaRangedTargetingAction -up-> game.entities.entity.Item : item
+game.actions.TargetRequest -up-> game.entities.entity.Item : item
 game.entities.entity.Actor --o game.entities.components.ai.ConfusedEnemy : entity
 
 ' Animations live in class state, outside the engine, so saves never hold them.
@@ -398,14 +412,12 @@ game.actions.Action -[hidden]down- game.actions.EscapeAction
 game.actions.Action -[hidden]down- game.actions.PickupAction
 game.actions.Action -[hidden]down- game.actions.TakeStairsAction
 game.actions.Action -[hidden]down- game.actions.ItemAction
-game.actions.Action -[hidden]down- game.actions.TargetingAction
+game.actions.Action -[hidden]right- game.actions.TargetRequest
 
 game.entities.entity.Item -[hidden]down- game.actions.ItemAction
 game.actions.ItemAction -[hidden]down- game.actions.DropItem
 game.actions.DropItem -[hidden]right- game.actions.EquipAction
-game.actions.TargetingAction -[hidden]down- game.actions.SingleRangedTargetingAction
-game.actions.TargetingAction -[hidden]down- game.actions.AreaRangedTargetingAction
-game.actions.SingleRangedTargetingAction -[hidden]right- game.actions.AreaRangedTargetingAction
+game.actions.TargetRequest -[hidden]down- game.actions.AreaTargetRequest
 
 game.actions.ActionWithDirection -[hidden]down- game.actions.BumpAction
 game.actions.ActionWithDirection -[hidden]down- game.actions.MeleeAction
@@ -464,6 +476,9 @@ game.game_states.InventoryState -[hidden]down- game.game_states.InventoryUseStat
 game.game_states.InventoryState -[hidden]down- game.game_states.InventoryDropState
 game.game_states.SelectIndexState -[hidden]down- game.game_states.AreaRangedAttackState
 game.game_states.SelectIndexState -[hidden]down- game.game_states.SingleRangedAttackState
+game.game_states.SelectIndexState -[hidden]down- game.game_states.AimState
+game.game_states.SelectIndexState -[hidden]down- game.game_states.LookState
+game.game_states.GameOverState -[hidden]down- game.game_states.VictoryState
 
 game.game_states.GameState -[hidden]down- game.game_states.AnimationState
 game.actions.Action -[hidden]down- game.actions.FireAction

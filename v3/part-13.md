@@ -159,7 +159,7 @@ The default rows of `render_bar()` and `render_gold()` read them from `config` t
 The files that gain an import and lose or avoid local definitions:
 
 - `game/engine.py`: `fov_radius: int = 8` becomes `fov_radius: int = config.FOV_RADIUS`. This change is part of Step 1 of the refactor below.
-- `game/hud.py`: the panel constants move to `config.py` (see below).
+- `game/hud.py`: the panel constants move to `config.py`.
 - `game/entities/components/fighter.py` (Part 7 critical-hit exercise only): if your `Fighter` has them, `critical_chance: float = 0.1` becomes `critical_chance: float = config.DEFAULT_CRITICAL_CHANCE`, and similarly for `critical_multiplier`. Skip this line if you did not do that exercise.
 
 ---
@@ -247,8 +247,11 @@ In `game/engine.py`, remove the event-loop and game-state imports (now unused), 
 -from tcod.context import Context
 
  from game import hud
-+from game.data import config
+ from game.actions import Action
+-from game.data import colors
++from game.data import colors, config
  from game.entities.entity import Actor
+ from game.exceptions import Impossible
 -from game.game_states import GameState, MainGameState
  from game.map.game_map import GameMap
  from game.message_log import MessageLog
@@ -270,12 +273,16 @@ In `game/engine.py`, remove the event-loop and game-state imports (now unused), 
      ) -> None:
          ...
 -        self.game_state: GameState = MainGameState(self)
-         self.update_fov()
+         ...
+         self.update_fov()  # compute FOV for the starting position
+     ...
 
 -    def handle_events(self, events: Iterable[tcod.event.Event]) -> None:
 -        for event in events:
 -            self.game_state.handle_events(event)
 -
+     ...
+
 -    def run(self, context: Context, console: Console) -> None:
 -        while True:
 -            console.clear()
@@ -345,46 +352,32 @@ class GameState(BaseGameState):
         if isinstance(action, BaseGameState):
             return action
 
-        if action is not None:
-            try:
-                action.perform(self.engine, self.engine.player)
+        if action is None or not self.engine.take_turn(action):
+            return self
 
-            except Impossible as ex:
-                MessageLog.add_message(str(ex), colors.INVALID)
-                return self
+        if not self.engine.player.is_alive:
+            return GameOverState(self.engine)
 
-            if isinstance(action, TargetingAction):
-                MessageLog.add_message(action.prompt, colors.NEEDS_TARGET)
-                if isinstance(action, SingleRangedTargetingAction):
-                    return SingleRangedAttackState(self.engine, callback=action.callback)
-
-                if isinstance(action, AreaRangedTargetingAction):
-                    return AreaRangedAttackState(
-                        self.engine,
-                        radius   = action.radius,
-                        color    = action.color,
-                        callback = action.callback,
-                    )
-
-            # Part-1. Exercise 3: Add a wait action
-            self.engine.turn_count += 1
-
-            if self.engine.player.is_alive:
-                self.engine.handle_enemy_turns()
-
-            # Part-4. Exercise 4: Fading memory
-            if self.engine.fading_memory:
-                self.engine.update_memory()
-
-            self.engine.update_fov()
-
-            if not self.engine.player.is_alive:
-                return GameOverState(self.engine)
-
-            if isinstance(self, ActionModalState):
-                return MainGameState(self.engine)
+        if isinstance(self, ActionModalState):
+            return MainGameState(self.engine)
 
         return self
+
+    def use_item(self, item: Item) -> Action | BaseGameState | None:
+        request = item.consumable.get_action(self.engine.player, self.engine)
+        if not isinstance(request, TargetRequest):
+            return request
+
+        MessageLog.add_message(request.prompt, colors.NEEDS_TARGET)
+        if isinstance(request, AreaTargetRequest):
+            return AreaRangedAttackState(
+                self.engine,
+                item   = request.item,
+                radius = request.radius,
+                color  = request.color,
+            )
+
+        return SingleRangedAttackState(self.engine, request.item)
 
     def event_keydown(self, _event: tcod.event.KeyDown) -> Action | BaseGameState | None:
         return None
@@ -396,9 +389,9 @@ class GameState(BaseGameState):
         self.engine.render(console)
 ```
 
-The lines marked `# Part-1. Exercise 3` and `# Part-4. Exercise 4` are the exercise code that Part 10 moved into this method. They stay in the same places; only the early exits change from `return` to `return self`, because the method now returns the next state. If you skipped one of those exercises, omit its lines.
+The turn itself does not change: `take_turn()` still runs it, and still answers whether the action took a turn. What changes is what happens next. Where the old method assigned the next screen to `engine.game_state`, the new one returns it, and returns `self` when the screen stays the same.
 
-The death check comes after `update_fov()`. If the player died on the tile they just moved to, the game-over screen then shows the view from that tile, not from the one before.
+`use_item()` follows the same rule: it returns the targeting state instead of assigning it. Its return type grows to `Action | BaseGameState | None`, and the `isinstance(action, BaseGameState)` check above passes that state straight to the main loop.
 
 `handle_events` now checks `isinstance(action, BaseGameState)` before treating it as an `Action`. If a subclass's `event_keydown` returns a state (for example `InventoryUseState`), the method returns it immediately without running any game logic. The base `event_keydown` declaration uses `Action | BaseGameState | None` so subclasses can return either without a type mismatch.
 
@@ -450,7 +443,16 @@ Three methods in `game_states.py` still assign to `self.engine.game_state`. Repl
 
 After these three changes, `self.engine.game_state` no longer appears anywhere in `game_states.py`.
 
-Parts 11 and 12 already wired this correctly: `ConfusionConsumable` and `FireballDamageConsumable` return `TargetingAction` data classes from `get_action()`, and `handle_events()` dispatches on them. The only migration here is changing the mutation (`engine.game_state = ...`) to a return value, which the updated `handle_events()` above already reflects. No changes to `consumable.py` are needed.
+`on_item_selected()` returns whatever `use_item()` returns, so its return type grows too, in `InventoryState` and in `InventoryUseState`:
+
+```diff
+-    def on_item_selected(self, item: Item) -> Action | None:
++    def on_item_selected(self, item: Item) -> Action | BaseGameState | None:
+```
+
+`InventoryDropState` keeps `Action | None`: it always returns a `DropItem`, and an override may return a narrower type than the method it replaces.
+
+The consumables do not change. `ConfusionConsumable` and `FireballDamageConsumable` still return a `TargetRequest` or an `AreaTargetRequest` from `get_action()`; only the state that reads the request changed.
 
 ---
 
@@ -656,7 +658,6 @@ The menu also needs the image loader, the config constants, `key_label`, and `ne
 +from game.data import colors, config, keys
  from game.data.colors import Color
 +from game.data.keys import key_label
- from game.exceptions import Impossible
  from game.message_log import MessageLog
 +from game.setup_game import new_game
 ```
@@ -870,6 +871,7 @@ res/
 game/
 ├── __init__.py
 ├── actions.py
+├── dice.py
 ├── engine.py                   ← modified
 ├── exceptions.py
 ├── hud.py                      ← modified
@@ -919,18 +921,19 @@ The next parts assume you did these exercises. Try each one on your own first. I
         +    def event_keydown(self, event: tcod.event.KeyDown) -> Action | BaseGameState | None:
                  if event.sym == keys.KEY_QUIT_GAME:
         -            return EscapeAction()
-        +            return MainMenuState()
+        +            return MainMenuState()  # Part-13. Exercise 1: Return to main menu on death
         ```
 
         Add the accent color in `game/data/colors.py`:
 
         ```python
-        GAME_OVER_ACCENT = Color(160,  32,  32)
+        GAME_OVER_ACCENT    = Color(160,  32,  32)  # Part-13. Exercise 1: Return to main menu on death
         ```
 
         Build the hint from two pieces in `GameOverState.on_render` (`game/game_states.py`); the combined string is still handy for the width calculation:
 
         ```python
+        # Part-13. Exercise 1: Return to main menu on death
         hint_key  = key_label(keys.KEY_QUIT_GAME)
         hint_text = "Return to menu"
         hint      = f"{hint_key} {hint_text}"
@@ -939,6 +942,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
         ...then draw the badge and its description separately:
 
         ```python
+        # Part-13. Exercise 1: Return to main menu on death
         # Draw the hint for returning to the main menu
         hint_x = (console.width - len(hint)) // 2
         hint_y = y + height - 2

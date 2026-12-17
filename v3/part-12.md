@@ -49,35 +49,29 @@ A wall must also stop the blast. To decide whether a tile is shielded, we trace 
 
 The first version of the fireball works, but it is crude: a square preview, and a damage rule that ignores walls. It is enough to throw a fireball, and to see why the next two steps are needed.
 
-### AreaRangedTargetingAction
+### AreaTargetRequest
 
-In Part 11, `SingleRangedTargetingAction` carried a prompt and a callback. An area spell must also tell the targeting state how big the area is and what color to paint it. The new action stores a color, so import `Color` at the top of `game/actions.py`:
+In Part 11, `TargetRequest` carried the item and a prompt. An area spell must also tell the targeting state how big the area is and what color to paint it. The new request only uses `Color` as a type, so import it inside the `TYPE_CHECKING` block of `game/actions.py`:
 
 ```diff
-+from game.data.colors import Color
- from game.entities.entity import Actor, Item
+ if TYPE_CHECKING:
++    from game.data.colors import Color
+     from game.engine import Engine
 ```
 
-Then add the class after `SingleRangedTargetingAction`:
+Then add the class after `TargetRequest`:
 
 ```python
-class AreaRangedTargetingAction(TargetingAction):
+class AreaTargetRequest(TargetRequest):
+    """Asks the player to pick the center of an area before an item can be used."""
 
-    def __init__(
-        self,
-        item: Item,
-        radius: int,
-        color: Color,
-        prompt: str = "Select a target location.",
-    ) -> None:
-        self.item     = item
-        self.radius   = radius
-        self.color    = color
-        self.prompt   = prompt
-        self.callback = lambda pos: ItemAction(item=item, target_pos=pos)
+    def __init__(self, item: Item, prompt: str, radius: int, color: Color) -> None:
+        super().__init__(item, prompt)
+        self.radius = radius
+        self.color  = color
 ```
 
-Like its sibling, it only holds data. `GameState.handle_events()` reads `radius`, `color`, and `callback` when it installs the targeting state.
+Like `TargetRequest`, it only holds data. `GameState.use_item()` reads `radius` and `color` when it installs the targeting state. Because it is a subclass, everything that accepts a `TargetRequest` also accepts it: `get_action()` keeps its return type.
 
 ### AreaRangedAttackState
 
@@ -86,7 +80,7 @@ Like its sibling, it only holds data. `GameState.handle_events()` reads `radius`
 The state does not hardcode a color. Different spells may want different highlight colors, so `color` is passed as a parameter alongside `radius`. The calling consumable decides which color to use. Add `FIREBALL_AOE` to `game/data/colors.py`:
 
 ```python
-FIREBALL_AOE = Color(255, 0, 0)
+FIREBALL_AOE          = Color(255, 0, 0)
 ```
 
 Keep it as its own constant rather than reusing the scroll's item color, so you can change the blast color later without changing the scroll.
@@ -97,20 +91,14 @@ Add the class to `game/game_states.py`:
 class AreaRangedAttackState(SelectIndexState):
     """Shows an Area of Effect (AoE) radius and asks the player to confirm."""
 
-    def __init__(
-        self,
-        engine: Engine,
-        radius: int,
-        color: Color,
-        callback: Callable[[tuple[int, int]], Action],
-    ) -> None:
+    def __init__(self, engine: Engine, item: Item, radius: int, color: Color) -> None:
         super().__init__(engine)
-        self.radius   = radius
-        self.color    = color
-        self.callback = callback
+        self.item   = item
+        self.radius = radius
+        self.color  = color
 
     def on_index_selected(self, x: int, y: int) -> Action | None:
-        return self.callback((x, y))
+        return ItemAction(self.item, target_pos=(x, y))
 ```
 
 The `on_render` method draws the preview, and we will rewrite it in each step. The simplest version draws a rectangular frame around the cursor. Add it to the class:
@@ -142,13 +130,13 @@ The check before it is the same one that `activate()` makes below: the scroll re
 
 ### FireballDamageConsumable
 
-In `game/entities/components/consumable.py`, import the new targeting action:
+In `game/entities/components/consumable.py`, import the new request:
 
 ```diff
  from game.actions import (
-+    AreaRangedTargetingAction,
++    AreaTargetRequest,
      ItemAction,
-     SingleRangedTargetingAction,
+     TargetRequest,
  )
 ```
 
@@ -161,12 +149,12 @@ class FireballDamageConsumable(Consumable):
         self.damage = damage
         self.radius = radius
 
-    def get_action(self, _consumer: Actor, _engine: Engine) -> Action:
-        return AreaRangedTargetingAction(
+    def get_action(self, _consumer: Actor, _engine: Engine) -> AreaTargetRequest:
+        return AreaTargetRequest(
             item   = self.entity,
+            prompt = "Select a target location.",
             radius = self.radius,
             color  = colors.FIREBALL_AOE,
-            prompt = "Select a target location.",
         )
 
     def activate(self, action: ItemAction, engine: Engine, _consumer: Actor) -> None:
@@ -196,11 +184,11 @@ class FireballDamageConsumable(Consumable):
         self.consume()
 ```
 
-`get_action()` returns an `AreaRangedTargetingAction`, so `handle_events()` will install an `AreaRangedAttackState`. On confirm, `activate()` hits every actor whose distance to the target is at most `radius`, and that includes the player. It raises `Impossible` if the target tile is not visible or if no actor was hit; in both cases the scroll stays in the inventory.
+`get_action()` returns an `AreaTargetRequest`, so `use_item()` will install an `AreaRangedAttackState`. On confirm, `activate()` hits every actor whose distance to the target is at most `radius`, and that includes the player. It raises `Impossible` if the target tile is not visible or if no actor was hit; in both cases the scroll stays in the inventory.
 
 ### The fireball scroll
 
-The scroll is registered like the two scrolls of Part 11. If you skipped Part 10 Exercise 3, leave out the `keys.py` line and the `key=` line; if you did Exercise 3 but not 4, write `key=tcod.event.KeySym.F` instead of the constant.
+The scroll is registered like the two scrolls of Part 11. If you skipped Part 10 Exercise 3, leave out the `keys.py` line and the `key=` line; if you did Exercise 3 but not 4, write `key=tcod.event.KeySym.F` instead of the constant, and leave out the `keys.py` line.
 
 `game/data/sprites.py`:
 
@@ -213,9 +201,9 @@ The scroll is registered like the two scrolls of Part 11. If you skipped Part 10
 `game/data/colors.py`:
 
 ```diff
- CONFUSION_SCROLL = Color(207,  63, 255)
-+FIREBALL_SCROLL  = Color(255,   0,   0)
- LIGHTNING_SCROLL = Color(255, 255,   0)
+ CONFUSION_SCROLL    = Color(207,  63, 255)
++FIREBALL_SCROLL     = Color(255,   0,   0)
+ LIGHTNING_SCROLL    = Color(255, 255,   0)
 ```
 
 `game/data/keys.py`:
@@ -229,7 +217,6 @@ The scroll is registered like the two scrolls of Part 11. If you skipped Part 10
 In `game/entities/factories.py`, import the consumable:
 
 ```diff
-     ConfusionConsumable,
 +    FireballDamageConsumable,
      HealingConsumable,
 ```
@@ -253,37 +240,35 @@ The fireball deals 20 damage over radius 3. That is less than the 30 of the ligh
      (confusion_scroll, 15),
 +    (fireball_scroll,  15),
      (lightning_scroll, 15),
- ]
 ```
 
 ### Dispatch the AoE state
 
-The targeting branch that Part 11 added to `GameState.handle_events()` gets a second case:
+`GameState.use_item()` from Part 11 opens the single-target cursor for every request. Teach it the area case:
 
 ```diff
-                 if isinstance(action, SingleRangedTargetingAction):
-                     self.engine.game_state = SingleRangedAttackState(
-                         self.engine,
-                         callback = action.callback,
-                     )
-+
-+                elif isinstance(action, AreaRangedTargetingAction):
-+                    self.engine.game_state = AreaRangedAttackState(
-+                        self.engine,
-+                        radius   = action.radius,
-+                        color    = action.color,
-+                        callback = action.callback,
-+                    )
-
-                 return
+     MessageLog.add_message(request.prompt, colors.NEEDS_TARGET)
+-    self.engine.game_state = SingleRangedAttackState(self.engine, request.item)
++    if isinstance(request, AreaTargetRequest):
++        self.engine.game_state = AreaRangedAttackState(
++            self.engine,
++            item   = request.item,
++            radius = request.radius,
++            color  = request.color,
++        )
++    else:
++        self.engine.game_state = SingleRangedAttackState(self.engine, request.item)
+     return None
 ```
 
-Import the new action at the top of `game_states.py`:
+The area check comes first, because an `AreaTargetRequest` is also a `TargetRequest`.
+
+Import the new request at the top of `game_states.py`:
 
 ```diff
  from game.actions import (
      Action,
-+    AreaRangedTargetingAction,
++    AreaTargetRequest,
      BumpAction,
 ```
 
@@ -467,7 +452,7 @@ Then make the fireball hit exactly the highlighted tiles. In `FireballDamageCons
 `activate()` now asks the same question as `on_render`, with the same arguments, so every highlighted actor is hit and no other actor is.
 
 !!! tip "Run it now"
-    If you run the game now, the preview is a circle that ends at walls. Aim next to a wall: the tiles behind it stay dark, and the enemies standing there are safe. Every actor inside the red area takes the full 12 damage.
+    If you run the game now, the preview is a circle that ends at walls. Aim next to a wall: the tiles behind it stay dark, and the enemies standing there are safe. Every actor inside the red area takes the full 20 damage.
 
 ![Fireball circle](images/fireball_2.png)
 
@@ -529,7 +514,6 @@ Update `on_render` to scale the highlight color by each tile's weight. Add this 
  from __future__ import annotations
 
 +import math
- from collections.abc import Callable
  from typing import TYPE_CHECKING
 ```
 
@@ -615,7 +599,7 @@ Run the game with `uv run main.py` (or `python main.py`):
 
 The targeting system now handles areas too. Key additions:
 
-- **`AreaRangedTargetingAction`**: carries `radius` and `color` in addition to `prompt` and `callback`
+- **`AreaTargetRequest`**: a `TargetRequest` that also carries `radius` and `color`
 - **`AreaRangedAttackState`**: previews the area under the cursor
 - **`GameMap` tile queries**: `is_transparent`, `is_opaque`, `is_walkable`, `is_blocking`
 - **Line checks**: `has_line_of_sight` and `has_line_of_movement`, built on `tcod.los.bresenham`
@@ -625,7 +609,7 @@ The targeting system now handles areas too. Key additions:
 **Current architecture**:
 
 - Targeting states are temporary input states layered on top of normal gameplay
-- Targeting consumables return a `TargetingAction`; `handle_events()` installs the state and shows the prompt, with no involvement from the consumable
+- Targeting consumables return a `TargetRequest` or an `AreaTargetRequest`; `use_item()` installs the matching state and shows the prompt, with no involvement from the consumable
 - `ItemAction` carries both the selected item and optional target position
 - AI can be swapped at runtime, as with `ConfusedEnemy`
 - Dependency direction is strictly one-way: `game_states` → `actions` ← `consumable`
@@ -646,6 +630,7 @@ main.py
 game/
 ├── __init__.py
 ├── actions.py                  ← modified
+├── dice.py
 ├── engine.py
 ├── exceptions.py
 ├── hud.py
@@ -675,304 +660,3 @@ game/
     └── map_generator.py
 ```
 
----
-
-## Exercises
-
-The next parts assume you did these exercises. Try each one on your own first. If one is too hard for now, do not let it stop you: where a reference solution is given, read it and type it in, and when a later part builds on an exercise, it points out the code that comes from it.
-
-Each exercise adds a new scroll. Register it the same way Parts 11 and 12 registered the spell scrolls: a sprite, a color, a template in `factories.py`, and an entry in `item_chances`. If you did Part 10 Exercises 3 and 4, give it a hotkey too. Name the templates `mapping_scroll`, `drain_scroll`, and `teleport_scroll`: Part 18 refers to them by those names when it rebuilds the item table.
-
-??? note "Reference: registering the three scrolls"
-    The listings register all three scrolls at once. Register each one after you write its class, so `factories.py` never imports a class that does not exist yet. Without Part 10 Exercise 3, leave out the `key` lines. With Exercise 3 but not Exercise 4, write the raw key instead of the constant, for example `key = tcod.event.KeySym.M`.
-
-    `game/data/sprites.py`:
-
-    ```diff
-     LIGHTNING_SCROLL = "~"
-    +MAPPING_SCROLL   = "~"  # Part-12. Exercise 1: Scroll of mapping
-    +DRAIN_SCROLL     = "~"  # Part-12. Exercise 2: Drain scroll
-    +TELEPORT_SCROLL  = "~"  # Part-12. Exercise 3: Teleport scroll
-    ```
-
-    `game/data/colors.py`:
-
-    ```diff
-     LIGHTNING_SCROLL    = Color(255, 255,   0)
-    +MAPPING_SCROLL      = Color(127, 191, 255)  # Part-12. Exercise 1: Scroll of mapping
-    +DRAIN_SCROLL        = Color(127, 255,  63)  # Part-12. Exercise 2: Drain scroll
-    +TELEPORT_SCROLL     = Color(255,  63, 191)  # Part-12. Exercise 3: Teleport scroll
-    ```
-
-    `game/data/keys.py` (only with Part 10 Exercises 3 and 4). `D` already drops items, so the drain scroll uses `R`:
-
-    ```diff
-     LIGHTNING_SCROLL = tcod.event.KeySym.L
-    +MAPPING_SCROLL   = tcod.event.KeySym.M  # Part-12. Exercise 1: Scroll of mapping
-    +DRAIN_SCROLL     = tcod.event.KeySym.R  # Part-12. Exercise 2: Drain scroll
-    +TELEPORT_SCROLL  = tcod.event.KeySym.T  # Part-12. Exercise 3: Teleport scroll
-    ```
-
-    `game/entities/factories.py`, the imports:
-
-    ```diff
-         ConfusionConsumable,
-    +    DrainConsumable,  # Part-12. Exercise 2: Drain scroll
-         FireballDamageConsumable,
-         HealingConsumable,
-         LightningDamageConsumable,
-    +    MappingConsumable,  # Part-12. Exercise 1: Scroll of mapping
-    +    TeleportConsumable,  # Part-12. Exercise 3: Teleport scroll
-         TreasureConsumable,
-    ```
-
-    The templates, after `lightning_scroll`:
-
-    ```python
-    # Part-12. Exercise 1: Scroll of mapping
-    mapping_scroll = Item(
-        char       = sprites.MAPPING_SCROLL,
-        color      = colors.MAPPING_SCROLL,
-        name       = "Mapping Scroll",
-        consumable = MappingConsumable(),
-        # Part-10. Exercise 3: Persistent item keys
-        key        = keys.MAPPING_SCROLL,       # Part-10. Exercise 4: Item hotkey constants and key_label
-    )
-
-    # Part-12. Exercise 2: Drain scroll
-    drain_scroll = Item(
-        char       = sprites.DRAIN_SCROLL,
-        color      = colors.DRAIN_SCROLL,
-        name       = "Drain Scroll",
-        consumable = DrainConsumable(damage=20.0),
-        # Part-10. Exercise 3: Persistent item keys
-        key        = keys.DRAIN_SCROLL,         # Part-10. Exercise 4: Item hotkey constants and key_label
-    )
-
-    # Part-12. Exercise 3: Teleport scroll
-    teleport_scroll = Item(
-        char       = sprites.TELEPORT_SCROLL,
-        color      = colors.TELEPORT_SCROLL,
-        name       = "Teleport Scroll",
-        consumable = TeleportConsumable(),
-        # Part-10. Exercise 3: Persistent item keys
-        key        = keys.TELEPORT_SCROLL,      # Part-10. Exercise 4: Item hotkey constants and key_label
-    )
-    ```
-
-    And the spawn table:
-
-    ```diff
-         (lightning_scroll, 15),
-    +    (mapping_scroll,   15),  # Part-12. Exercise 1: Scroll of mapping
-    +    (drain_scroll,     15),  # Part-12. Exercise 2: Drain scroll
-    +    (teleport_scroll,  15),  # Part-12. Exercise 3: Teleport scroll
-     ]
-    ```
-
-1. **Scroll of mapping**:
-
-    Add a `MappingConsumable` that reveals the whole floor's layout. The design catch is *what* to reveal: the map starts as solid wall, so `explored[:] = True` would also draw all the rock between rooms that no corridor ever reaches. Instead, track which tiles were actually **dug** during generation, in a boolean array filled as rooms and tunnels are dug, and reveal only those.
-
-    The second catch is making the map last. If you did Part 4's fading memory (Exercise 4), `update_fov()` rebuilds `explored` from `memory` on every turn, so anything the scroll adds to `explored` disappears on the next turn, or a few turns later if you also refresh `memory`. A magic map should stay: keep a second array with the tiles the scroll revealed, and include it when `update_fov()` rebuilds `explored`. If you skipped that exercise, `explored` never fades and revealing it once is enough.
-
-    ??? note "Reference implementation"
-        Two new arrays in `GameMap.__init__` (`game/map/game_map.py`): the tiles dug during generation, and the tiles a scroll has revealed:
-
-        ```diff
-         self.explored = np.full((width, height), fill_value = False, order="F")
-
-        +# Part-12. Exercise 1: Scroll of mapping
-        +self.mapped_tiles = np.full((width, height), fill_value=False, order="F")
-        +self.revealed     = np.full((width, height), fill_value=False, order="F")
-        ```
-
-        An `outer` property on `RectangularRoom` (`game/map/map_generator.py`), the room's bounding box including its surrounding walls:
-
-        ```python
-        # Part-12. Exercise 1: Scroll of mapping
-        @property
-        def outer(self) -> tuple[slice, slice]:
-            """The room's bounding box including surrounding walls as numpy slices."""
-            return slice(self.x1, self.x2 + 1), slice(self.y1, self.y2 + 1)
-        ```
-
-        Fill `mapped_tiles` as `generate_dungeon` digs. When a room is dug:
-
-        ```diff
-         dungeon.tiles[new_room.inner] = tile_types.floor
-        +dungeon.mapped_tiles[new_room.outer] = True  # Part-12. Exercise 1: Scroll of mapping
-        ```
-
-        ...and in the tunnel loop, the tile plus its eight neighbors, so the tunnel walls show too:
-
-        ```diff
-         dungeon.tiles[x, y] = tile_types.floor
-        +dungeon.mapped_tiles[x-1:x+2, y-1:y+2] = True  # Part-12. Exercise 1: Scroll of mapping
-        ```
-
-        `open_diagonal_gaps` digs tiles too, so it marks the same 3x3 area around each one:
-
-        ```diff
-         if top_left and bottom_right and not top_right and not bottom_left:
-             dungeon.tiles[x + 1, y] = tile_types.floor
-        +    dungeon.mapped_tiles[x:x+3, y-1:y+2] = True  # Part-12. Exercise 1: Scroll of mapping
-         elif top_right and bottom_left and not top_left and not bottom_right:
-             dungeon.tiles[x + 1, y + 1] = tile_types.floor
-        +    dungeon.mapped_tiles[x:x+3, y:y+3] = True  # Part-12. Exercise 1: Scroll of mapping
-        ```
-
-        The consumable in `game/entities/components/consumable.py`. No targeting is needed, so the base `get_action()` works as-is:
-
-        ```python
-        # Part-12. Exercise 1: Scroll of mapping
-        class MappingConsumable(Consumable):
-
-            def activate(self, _action: ItemAction, engine: Engine, _consumer: Actor) -> None:
-                engine.game_map.revealed |= engine.game_map.mapped_tiles
-                engine.game_map.explored |= engine.game_map.mapped_tiles
-
-                MessageLog.add_message(
-                    "The scroll reveals the layout of this floor!",
-                    colors.STATUS_EFFECT_APPLIED,
-                )
-                self.consume()
-        ```
-
-        With fading memory, `update_fov()` (`game/engine.py`) keeps the revealed tiles explored:
-
-        ```diff
-         else:
-             # Part-4. Exercise 4: Fading memory
-             self.game_map.memory[self.game_map.visible] = self.memory_duration
-        -    self.game_map.explored[:] = self.game_map.memory > 0
-        +    # Part-12. Exercise 1: Scroll of mapping
-        +    self.game_map.explored[:] = (self.game_map.memory > 0) | self.game_map.revealed
-        ```
-
-        Only the layout is revealed for good. Monsters and items still appear only when you see them, and ordinary memory still fades as before.
-
-2. **Drain scroll**:
-
-    Add a `DrainConsumable(damage: float)` that returns a `SingleRangedTargetingAction` from `get_action()` with prompt `"Select a target to drain."`. The scroll drains HP from the target and transfers the same amount to the player. Compute the actual amount once, capped at what the target has left so a dying enemy cannot over-heal you, and reuse it on both sides: read the target's HP before the hit and set `amount_drained = min(self.damage, target.fighter.hp)`. Apply it with `target.fighter.take_damage(amount_drained)` and `consumer.fighter.heal(amount_drained)` (heal is itself capped at max HP). Show two messages: one for the damage dealt and one for the HP recovered.
-
-    In `activate()`, combine target validation into a single guard (this also prevents targeting corpses with `ai is None`):
-
-    ```python
-    if not target or target is consumer or target.ai is None:
-        raise Impossible("You must select an enemy to target.")
-    ```
-
-    Then check that the target is visible. The scroll needs no range of its own: like `LightningDamageConsumable`, it reaches any enemy in sight.
-
-    ??? note "Reference implementation"
-        In `game/entities/components/consumable.py`:
-
-        ```python
-        # Part-12. Exercise 2: Drain scroll
-        class DrainConsumable(Consumable):
-
-            def __init__(self, damage: float) -> None:
-                self.damage = damage
-
-            def get_action(self, _consumer: Actor, _engine: Engine) -> Action:
-                return SingleRangedTargetingAction(
-                    item   = self.entity,
-                    prompt = "Select a target to drain.",
-                )
-
-            def activate(self, action: ItemAction, engine: Engine, consumer: Actor) -> None:
-                if action.target_pos is None:
-                    raise Impossible("You need to select a target")
-
-                target = engine.game_map.get_actor_at(*action.target_pos)
-
-                if not target or target is consumer or target.ai is None:
-                    raise Impossible("You must select an enemy to target.")
-
-                if not engine.game_map.visible[target.x, target.y]:
-                    raise Impossible("You cannot target an area you cannot see.")
-
-                amount_drained = min(self.damage, target.fighter.hp)
-
-                MessageLog.add_message(
-                    f"You drain {amount_drained:.1f} HP from the {target.name}!",
-                    colors.PLAYER_ATTACK,
-                )
-                target.fighter.take_damage(amount_drained)
-
-                amount_recovered = consumer.fighter.heal(amount_drained)
-                MessageLog.add_message(
-                    f"You recover {amount_recovered:.1f} HP!",
-                    colors.HEALTH_RECOVERED,
-                )
-                self.consume()
-        ```
-
-        The damage message comes before `take_damage()`, so if the hit kills the target, its death message appears after the drain message, in the order things happened.
-
-3. **Teleport scroll**:
-
-    Add a `TeleportConsumable` that returns a `SingleRangedTargetingAction` from `get_action()` with prompt `"Select a destination."`. The destination must be in bounds, explored, and walkable. Also check that no blocking entity (another actor) occupies the tile:
-
-    ```python
-    blocking_entity = game_map.get_blocking_entity_at(x, y)
-    if blocking_entity is not None and blocking_entity is not consumer:
-        raise Impossible("You cannot teleport onto another actor.")
-    ```
-
-    Once the destination passes every check, move the player there with `consumer.place(x, y, game_map)` and log the teleport.
-
-    ??? note "Reference implementation"
-        In `game/entities/components/consumable.py`:
-
-        ```python
-        # Part-12. Exercise 3: Teleport scroll
-        class TeleportConsumable(Consumable):
-
-            def get_action(self, _consumer: Actor, _engine: Engine) -> Action:
-                return SingleRangedTargetingAction(
-                    item   = self.entity,
-                    prompt = "Select a destination.",
-                )
-
-            def activate(self, action: ItemAction, engine: Engine, consumer: Actor) -> None:
-                if action.target_pos is None:
-                    raise Impossible("You need to select a target")
-
-                x, y = action.target_pos
-                game_map = engine.game_map
-
-                if not game_map.in_bounds(x, y):
-                    raise Impossible("You cannot teleport out of the map.")
-
-                if not game_map.explored[x, y]:
-                    raise Impossible("You cannot teleport to a place you have not explored.")
-
-                if not game_map.is_walkable(x, y):
-                    raise Impossible("You cannot teleport into a wall.")
-
-                blocking_entity = game_map.get_blocking_entity_at(x, y)
-                if blocking_entity is not None and blocking_entity is not consumer:
-                    raise Impossible("You cannot teleport onto another actor.")
-
-                consumer.place(x, y, game_map)
-                for item in engine.game_map.get_items_at(consumer.x, consumer.y):
-                    item.consumable.on_contact(engine=engine, consumer=consumer)
-                MessageLog.add_message("You teleport!", colors.STATUS_EFFECT_APPLIED)
-                self.consume()
-        ```
-
-        The loop after `place()` is the auto-collect step explained in the tip below.
-
-!!! tip "Auto-collect and teleport"
-    `TeleportConsumable` calls `consumer.place()` directly, which bypasses the `on_contact` check in `MovementAction`. A player who teleports onto a chest will not pick it up automatically unless you add the same call after `consumer.place()`:
-
-    ```diff
-         consumer.place(x, y, game_map)
-    +    for item in engine.game_map.get_items_at(consumer.x, consumer.y):
-    +        item.consumable.on_contact(engine=engine, consumer=consumer)
-         MessageLog.add_message("You teleport!", ...)
-    ```
-
-    The message is logged *after* the contact loop so that "You found X gold!" appears before "You teleport!" in the log.

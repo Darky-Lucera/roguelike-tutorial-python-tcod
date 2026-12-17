@@ -165,13 +165,10 @@ class "ItemAction" as game.actions.ItemAction {
 class "DropItem" as game.actions.DropItem {
 }
 
-class "TargetingAction" as game.actions.TargetingAction {
+class "TargetRequest" as game.actions.TargetRequest {
 }
 
-class "SingleRangedTargetingAction" as game.actions.SingleRangedTargetingAction {
-}
-
-class "AreaRangedTargetingAction" as game.actions.AreaRangedTargetingAction {
+class "AreaTargetRequest" as game.actions.AreaTargetRequest {
 }
 
 class "ActorComponent" as game.entities.components.base_component.ActorComponent {
@@ -192,7 +189,7 @@ class "BaseAI" as game.entities.components.ai.BaseAI {
 class "HostileEnemy" as game.entities.components.ai.HostileEnemy {
 }
 
-class "CowardEnemy" as game.entities.components.ai.CowardEnemy <<Ex. 6.3 >> #ecdac7 {
+class "CowardEnemy" as game.entities.components.ai.CowardEnemy <<Ex. 7.3>> #ecdac7 {
 }
 
 class "ConfusedEnemy" as game.entities.components.ai.ConfusedEnemy {
@@ -204,7 +201,7 @@ class "ItemComponent" as game.entities.components.base_component.ItemComponent {
 class "Consumable" as game.entities.components.consumable.Consumable {
 }
 
-class "BackpackConsumable" as game.entities.components.consumable.BackpackConsumable <<Ex. 8.2 >> #ecdac7 {
+class "BackpackConsumable" as game.entities.components.consumable.BackpackConsumable <<Ex. 10.2>> #ecdac7 {
 }
 
 class "ConfusionConsumable" as game.entities.components.consumable.ConfusionConsumable {
@@ -219,13 +216,13 @@ class "HealingConsumable" as game.entities.components.consumable.HealingConsumab
 class "LightningDamageConsumable" as game.entities.components.consumable.LightningDamageConsumable {
 }
 
-class "MappingConsumable" as game.entities.components.consumable.MappingConsumable <<Ex. 9.1 >> #ecdac7 {
+class "MappingConsumable" as game.entities.components.consumable.MappingConsumable <<Ex. 11.1>> #ecdac7 {
 }
 
-class "DrainConsumable" as game.entities.components.consumable.DrainConsumable <<Ex. 9.2 >> #ecdac7 {
+class "DrainConsumable" as game.entities.components.consumable.DrainConsumable <<Ex. 11.2>> #ecdac7 {
 }
 
-class "TeleportConsumable" as game.entities.components.consumable.TeleportConsumable <<Ex. 9.3 >> #ecdac7 {
+class "TeleportConsumable" as game.entities.components.consumable.TeleportConsumable <<Ex. 11.3>> #ecdac7 {
 }
 
 class "TreasureConsumable" as game.entities.components.consumable.TreasureConsumable {
@@ -246,9 +243,7 @@ game.actions.Action <|-- game.actions.PickupAction
 game.actions.Action <|-- game.actions.TakeStairsAction
 game.actions.Action <|-- game.actions.ItemAction
 game.actions.ItemAction <|-- game.actions.DropItem
-game.actions.Action <|-- game.actions.TargetingAction
-game.actions.TargetingAction <|-- game.actions.SingleRangedTargetingAction
-game.actions.TargetingAction <|-- game.actions.AreaRangedTargetingAction
+game.actions.TargetRequest <|-- game.actions.AreaTargetRequest
 
 game.entities.entity.Entity <|-- game.entities.entity.Actor
 game.entities.entity.Entity <|-- game.entities.entity.Item
@@ -307,8 +302,7 @@ game.entities.components.base_component.ActorComponent -up-> game.entities.entit
 game.entities.components.base_component.ItemComponent -up-> game.entities.entity.Item : entity
 game.entities.components.inventory.Inventory -right-> " * " game.entities.entity.Item : items
 game.actions.ItemAction -up-> game.entities.entity.Item : item
-game.actions.SingleRangedTargetingAction -up-> game.entities.entity.Item : item
-game.actions.AreaRangedTargetingAction -up-> game.entities.entity.Item : item
+game.actions.TargetRequest -up-> game.entities.entity.Item : item
 game.entities.entity.Actor --o game.entities.components.ai.ConfusedEnemy : entity
 
 ' MessageLog contains many Message objects and creates them.
@@ -346,13 +340,11 @@ game.actions.Action -[hidden]down- game.actions.EscapeAction
 game.actions.Action -[hidden]down- game.actions.PickupAction
 game.actions.Action -[hidden]down- game.actions.TakeStairsAction
 game.actions.Action -[hidden]down- game.actions.ItemAction
-game.actions.Action -[hidden]down- game.actions.TargetingAction
+game.actions.Action -[hidden]right- game.actions.TargetRequest
 
 game.entities.entity.Item -[hidden]down- game.actions.ItemAction
 game.actions.ItemAction -[hidden]down- game.actions.DropItem
-game.actions.TargetingAction -[hidden]down- game.actions.SingleRangedTargetingAction
-game.actions.TargetingAction -[hidden]down- game.actions.AreaRangedTargetingAction
-game.actions.SingleRangedTargetingAction -[hidden]right- game.actions.AreaRangedTargetingAction
+game.actions.TargetRequest -[hidden]down- game.actions.AreaTargetRequest
 
 game.actions.ActionWithDirection -[hidden]down- game.actions.BumpAction
 game.actions.ActionWithDirection -[hidden]down- game.actions.MeleeAction

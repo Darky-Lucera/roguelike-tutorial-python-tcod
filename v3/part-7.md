@@ -258,7 +258,7 @@ class RenderOrder(Enum):
 
 Before we introduce combat entities, every entity needs to know where it belongs in the drawing order. A chest, corpse, item, actor, or future staircase may all share a tile, so render order is a general `Entity` concern, not just an `Actor` concern.
 
-Update `game/entities/entity.py`:
+Update `game/entities/entity.py`. `render_order: RenderOrder` is now the longest parameter, so realign the `=` of the others; the diff shows them already aligned:
 
 ```diff
  from game.data import colors, sprites
@@ -342,7 +342,6 @@ class Fighter(BaseComponent):
         self.entity.color           = colors.CORPSE
         self.entity.blocks_movement = False
         self.entity.ai              = None
-        self.entity.name            = f"remains of {self.entity.name}"
         self.entity.render_order    = RenderOrder.CORPSE
 ```
 
@@ -356,7 +355,7 @@ class Fighter(BaseComponent):
 With that in place, combat code can reduce HP directly and let the component handle the consequences.
 
 !!! info "Player and enemies share the same death path"
-    `die()` runs for both the player and enemies: same visual change (a red `%`), same name update, same render order. The only difference is the message (`"You died!"` vs `"The Orc is dead!"`), which we pick by checking `self.entity.ai`: the player has no AI, enemies do.
+    `die()` runs for both the player and enemies: same visual change (a red `%`), same render order. The only difference is the message (`"You died!"` vs `"The Orc is dead!"`), which we pick by checking `self.entity.ai`: the player has no AI, enemies do.
 
     In Part 8 this becomes `self.entity.ai is None`, the same idea written explicitly, and each branch gets its own message color.
 
@@ -553,7 +552,7 @@ This formula never reaches exactly `0` as long as `attack > 0`, so `melee_attack
  from typing import TYPE_CHECKING
 
 +from game.entities.entity import Actor
-
++
  if TYPE_CHECKING:
      from game.engine import Engine
 -    from game.entity import Entity
@@ -595,7 +594,8 @@ Update `game/map/game_map.py`:
 ```diff
 -from collections.abc import Iterable
 +from collections.abc import Iterable, Iterator
-
+ from typing import TYPE_CHECKING
+ ...
 +from game.entities.entity import Actor
  from game.map import tile_types
 
@@ -617,7 +617,7 @@ Update `game/map/game_map.py`:
 
 `actors` filters `self.entities` down to the `Actor` instances that are still alive (`is_alive` comes from the `Actor` class). The engine uses it right away for enemy turns, and later parts use it whenever they need the living actors on the map.
 
-Wire it into `Engine` now, so `handle_enemy_turns` gives each AI an `Actor` (the type the AI expects from the next section) instead of any entity from the raw `entities` set:
+Wire it into `Engine` now, so `handle_enemy_turns` gives each AI an `Actor` (the type the AI expects from the next section) instead of any entity from the raw `entities` list:
 
 ```diff
 -from game.entities.entity import Entity
@@ -689,6 +689,9 @@ Only actors carry AI: `Actor.__init__` is the one place that wires `ai.entity`, 
 +    def perform(self, engine: Engine, entity: Actor) -> None:
 ```
 
+!!! note "If you did Part 6 Exercise 1"
+    Your `HostileEnemy` has a different docstring and an `__init__` before `perform`. Only the `perform` signature changes: `Entity` becomes `Actor`.
+
 Nothing changes at run time. The gain is for the type checker: AI code can now read `entity.fighter` without an `isinstance` check, because every `Actor` has a `Fighter`. Exercise 3 below uses exactly that, to decide when a monster should flee.
 
 The pathfinding from Part 6 does not need to change. Corpses stop blocking movement when they die, so the `blocks_movement` check in `get_path_to` already ignores them: enemies walk over the remains of their friends.
@@ -731,8 +734,10 @@ Update `game/map/game_map.py`:
 
     If your game grows to hundreds of entities per floor, the usual fix is a dict keyed by position, or a spatial grid, updated on every move.
 
-!!! note "If you skipped Part 4 Exercise 3 (`stays_visible`)"
+!!! note "Part 4 Exercise 3 (`stays_visible`)"
     The render loop now includes `stays_visible` handling in the main path. The `stays_visible` field has been part of `Entity` since Part 5, so this compiles for everyone; if you never set `stays_visible=True` on an entity, the flag stays `False` and the extra check simply has no effect.
+
+    If you did the exercise, your `if` spans three lines; replace all three with the two `+` lines above.
 
 ---
 
@@ -743,7 +748,7 @@ When the player's HP hits zero, `Fighter.die()` already runs: the player turns i
 !!! note "A very short-lived haunting"
     Without this fix, dying does not actually stop you: `blocks_movement=False` lets your corpse walk anywhere, and nothing in `MeleeAction` checks `is_alive`, so a dead player can still attack.
 
-    If your corpse kills the enemy that killed you, that enemy's corpse also stops blocking. Both corpses share `RenderOrder.CORPSE`, so they can end up on the same tile with only one `%` drawn (which one is drawn is not guaranteed, since `entities` is a `set`). For one confusing turn, it looks like you are dragging the body of your killer around the dungeon.
+    If your corpse kills the enemy that killed you, that enemy's corpse also stops blocking. Both corpses share `RenderOrder.CORPSE`, so they can end up on the same tile with only one `%` drawn. For one confusing turn, it looks like you are dragging the body of your killer around the dungeon.
 
 Update `game/input_handlers.py`. `EventHandler` stays exactly as it is; we only add a `GameOverEventHandler` subclass below it that ignores every key except `Escape`:
 
@@ -758,7 +763,7 @@ class GameOverEventHandler(EventHandler):
         return None  # All other keys are ignored
 ```
 
-Now update `Engine` to swap the event handler after each turn if the player is no longer alive:
+Now update `Engine` to swap the event handler at the end of each turn if the player is no longer alive:
 
 ```diff
 -from game.input_handlers import EventHandler
@@ -767,17 +772,13 @@ Now update `Engine` to swap the event handler after each turn if the player is n
  class Engine:
      ...
 
-     def handle_events(self, events: Iterable[Any]) -> None:
-         for event in events:
-             action = self.event_handler.dispatch(event)
-             if action is None:
-                 continue
-             action.perform(self, self.player)
-             self.handle_enemy_turns()
-             self.update_fov()  # recompute after every action
+     def take_turn(self, action: Action) -> None:
+         action.perform(self, self.player)
+         self.handle_enemy_turns()
+         self.update_fov()  # recompute after every action
 +
-+            if not self.player.is_alive:
-+                self.event_handler = GameOverEventHandler()
++        if not self.player.is_alive:
++            self.event_handler = GameOverEventHandler()
 ```
 
 We check `is_alive` **after** `handle_enemy_turns`, so a player killed by an enemy on its turn is detected before the next event is processed. After this point, only `Escape` is accepted. The player is stuck looking at their remains.
@@ -797,7 +798,7 @@ Run the game with `uv run main.py` (or `python main.py`):
 - [ ] If you kept the chest exercise, walking into a chest blocks movement but does not print a combat message
 
 !!! info "Player HP is not displayed yet"
-    There is no health bar. You can track player HP by adding `print(f"HP: {self.player.fighter.hp}")` temporarily in `Engine.handle_events`, after the enemy turns. Part 8 adds the full UI.
+    There is no health bar. You can track player HP by adding `print(f"HP: {self.player.fighter.hp}")` temporarily in `Engine.take_turn`, after the enemy turns. Part 8 adds the full UI.
 
 ![Screenshot 1](images/part_7_screenshot_1.png)
 
@@ -1002,8 +1003,8 @@ The next parts assume you did these exercises. Try each one on your own first. I
 
     - Add a `flee_threshold: float = 0.0` parameter to `Fighter.__init__`. A value of `0.0` means the creature never flees; `0.25` means it flees when HP drops below 25% of max.
     - Add a `should_flee() -> bool` method to `Fighter` that returns `True` when `hp / max_hp` is below `flee_threshold`.
-    - In `HostileEnemy.perform()`, after the FOV check (the enemy can only decide to flee if it can see the player), call `entity.fighter.should_flee()`. If it returns `True`, create a `CowardEnemy`, assign it as the entity's AI, print a flee message, and let it act immediately this turn.
-    - In factories, give the troll `flee_threshold=0.3`. Orcs are brave and never flee (default `flee_threshold=0.0`). The troll's early retreat will pay off later when you add regeneration.
+    - In `HostileEnemy.perform()`, after the FOV check (the enemy can only decide to flee if it can see the player), call `entity.fighter.should_flee()`. If you did Part 6 Exercise 1, that is the start of the in-sight branch, right after the monster updates `target_position`. If it returns `True`, create a `CowardEnemy`, assign it as the entity's AI, print a flee message, and let it act immediately this turn.
+    - In factories, give the troll `flee_threshold=0.6`. Orcs are brave and never flee (default `flee_threshold=0.0`). The troll's early retreat will pay off later when you add regeneration.
 
     Observe how orcs and trolls behave differently at low HP.
 
@@ -1041,6 +1042,24 @@ The next parts assume you did these exercises. Try each one on your own first. I
         +            return
         +
                  target = engine.player
+        ```
+
+        If you did Part 6 Exercise 1, the check goes at the start of the in-sight branch instead:
+
+        ```diff
+                 if engine.game_map.visible[entity.x, entity.y]:
+                     # In sight: remember where the player is, then engage
+                     self.target_position = (target.x, target.y)
+
+        +            # Part-7. Exercise 3: Flee behavior
+        +            if entity.fighter.should_flee():
+        +                entity.ai = CowardEnemy()
+        +                entity.ai.entity = entity
+        +                print(f"The {entity.name} flees!")
+        +                entity.ai.perform(engine, entity)
+        +                return
+        +
+                     dx = target.x - entity.x
         ```
 
         The new AI is a component like any other, so it needs its `entity` back-reference before it acts.
@@ -1098,6 +1117,6 @@ The next parts assume you did these exercises. Try each one on your own first. I
              ai              = HostileEnemy(),
         -    fighter         = Fighter(hp=12.0, defense=0.0, attack=3.0),
         +    # Part-7. Exercise 3: Flee behavior
-        +    fighter         = Fighter(hp=12.0, defense=0.0, attack=3.0, flee_threshold=0.3),
+        +    fighter         = Fighter(hp=12.0, defense=0.0, attack=3.0, flee_threshold=0.6),
          )
         ```

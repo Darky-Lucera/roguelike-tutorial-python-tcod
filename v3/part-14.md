@@ -76,7 +76,7 @@ The challenge: `Fighter.entity` points back to the `Actor` that owns it, `Hostil
 
     - `__setstate__(self, state)`: pickle calls this once when loading, passing the saved `__dict__`. Use it when you *renamed* an attribute: rewrite the old key to the new name before updating `__dict__`; after that, every access works normally.
 
-    Exercise 2 at the end of this part tries both, one after the other.
+    Exercise 1 at the end of this part tries both, one after the other.
 
 ---
 
@@ -224,7 +224,7 @@ BaseGameState
 ```diff
  import math
 +import textwrap
- from collections.abc import Callable
+ from typing import TYPE_CHECKING
 ```
 
 It also needs its own small palette. Add to `game/data/colors.py`:
@@ -331,7 +331,7 @@ The box shows a `" Message "` title on the top frame row and a dim "Press any ke
 Add the key next to `KEY_NEW_GAME` in `game/data/keys.py`:
 
 ```python
-KEY_CONTINUE     = tcod.event.KeySym.C
+KEY_CONTINUE    = tcod.event.KeySym.C
 ```
 
 The menu now calls `load_game()` too. In `game/game_states.py`, extend the import:
@@ -524,7 +524,7 @@ The `try/except SystemExit` inside `run()` catches the quit signal raised by any
 
 The first two checks save the game, not the screen. A popup (an error message, and from Part 15 the help) is saved as the screen behind it. An `ActionModalState` (the inventory or a targeting cursor) is a temporary screen: opening it costs no turn, so it is saved as a plain `MainGameState` with the same engine. Continue then always starts on the map, with nothing half done. If the player closed the window while aiming a scroll, the scroll is still in the inventory and the turn was not used.
 
-This also keeps the cursors out of the save file, and they could not be saved anyway: a cursor holds a `callback` lambda, and `pickle` cannot serialize lambdas or closures, only named top-level functions and ordinary data. This is a general rule worth remembering: `pickle` works well with plain classes and top-level functions; lambdas, open file handles, and GUI contexts will fail. The `try/except` is still there for every other failure, such as a full disk: the save is skipped and the error is logged, instead of crashing.
+The `try/except` is there for every failure, such as a full disk or an object that `pickle` cannot store: the save is skipped and the error is logged, instead of crashing. This is a general rule worth remembering: `pickle` works well with plain classes and top-level functions; lambdas, open file handles, and GUI contexts will fail.
 
 `SAVE_DIR` and `SAVE_PATH`, staged in `config.py` in Part 13, are absolute `Path` values like `RES_DIR`. `save_game`, `MainGameState`, the menu, and `load_game` agree on the save file without any path-joining at call sites.
 
@@ -559,18 +559,18 @@ Add an `on_enter()` method to `GameOverState`:
 Then call it from `GameState.handle_events()`, where the player's death is detected:
 
 ```diff
-             if not self.engine.player.is_alive:
--                return GameOverState(self.engine)
-+                new_state = GameOverState(self.engine)
-+                new_state.on_enter()
-+                return new_state
+         if not self.engine.player.is_alive:
+-            return GameOverState(self.engine)
++            new_state = GameOverState(self.engine)
++            new_state.on_enter()
++            return new_state
 ```
 
 `missing_ok=True` makes `unlink()` do nothing when there is no save file, for example when the player dies before the first save.
 
 Deleting can still fail. On Windows, for example, `unlink()` raises a `PermissionError` (a kind of `OSError`) when another program, such as an antivirus, has the file open. Without the `try`, that error would close the game, and the save would stay on disk anyway. So we log it, as we do when saving fails, and show the game-over screen. In that rare case the player could still load the old save, but a crash would leave the same file behind.
 
-`GameOverState` keeps its own `event_keydown` so Escape still quits from the game-over screen. The save file is deleted when the state is entered, before the player has a chance to quit.
+`GameOverState` keeps its own `event_keydown` so Escape still quits from the game-over screen (or returns to the menu, if you did Part 13 Exercise 1). The save file is deleted when the state is entered, before the player has a chance to quit.
 
 ---
 
@@ -647,7 +647,7 @@ Run the game with `uv run main.py` (or `python main.py`):
 - [ ] Press `Esc` or close the window, the terminal prints where the game was saved
 - [ ] Run the game again, `C` loads the game with the same map, entities, and message log
 - [ ] Die in combat, the game-over screen appears
-- [ ] Press `Esc` to quit, no new save is written
+- [ ] Press `Esc` to quit (or return to the menu), no new save is written
 - [ ] Run the game again, `C` shows `"No saved game to load."` because death deleted it
 
 ---
@@ -694,6 +694,7 @@ res/
 game/
 ├── __init__.py
 ├── actions.py
+├── dice.py
 ├── engine.py                   ← modified
 ├── exceptions.py
 ├── hud.py
@@ -729,7 +730,7 @@ game/
 
 ## Exercises
 
-The next parts assume you did these exercises. Try each one on your own first. If one is too hard for now, do not let it stop you: where a reference solution is given, read it and type it in, and when a later part builds on an exercise, it points out the code that comes from it.
+This exercise breaks the save format on purpose, so revert it when you finish; the next parts do not use it. Try it on your own first. If it is too hard for now, do not let it stop you: read the reference solution and type it in.
 
 1. **Break and fix an old save file**:
 
@@ -751,7 +752,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
         return self._armor
     ```
 
-    Then make damage use it (the important part is that combat reads `target.fighter.armor`):
+    Then make damage use it (the important part is that combat reads `target.fighter.armor`; if you skipped the Part 7 critical hits, the variable is `damage`, not `base_damage`):
 
     ```diff
     -base_damage = (self.attack * self.attack) / (self.attack + target.fighter.defense)

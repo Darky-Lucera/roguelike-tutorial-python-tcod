@@ -49,7 +49,7 @@ Our ending mixes the first two. Grakh guards the last floor; when he dies, he dr
 ## The last floor
 
 !!! info "Where you stand"
-    This part starts from the end of Part 18. Some listings show lines from earlier exercises (marked with comments like `# Part-12. Exercise 1`). If you skipped an exercise, skip its lines too; each one is pointed out where it appears.
+    This part starts from the end of Part 18. Some listings show lines from earlier exercises (marked with comments like `# Part-11. Exercise 1`). If you skipped an exercise, skip its lines too; each one is pointed out where it appears.
 
 The dungeon needs a bottom. Add the number of floors and the size of the boss room to `game/data/config.py`, after the map generation settings:
 
@@ -93,14 +93,14 @@ Now the template, in `game/entities/factories.py`. Put it after `item_chances` a
 ```python
 # The boss lives only on the final floor, so it has no entry in monster_chances
 grakh = Actor(
-    char      = sprites.GRAKH,
-    color     = colors.GRAKH,
-    name      = "Grakh",
-    ai        = HostileEnemy(),
-    fighter   = Fighter(hp=110.0, defense=5.0, strength=10.0),
+    char            = sprites.GRAKH,
+    color           = colors.GRAKH,
+    name            = "Grakh",
+    ai              = HostileEnemy(),
+    fighter         = Fighter(hp=110.0, defense=5.0, strength=10.0),
     # Part-10. Exercise 2: Backpack growing scroll
-    inventory = Inventory(capacity=0, max_capacity=0),
-    level     = Level(xp_given=500),
+    inventory       = Inventory(capacity=0, max_capacity=0),
+    level           = Level(xp_given=500),
 )
 ```
 
@@ -138,7 +138,7 @@ def generate_final_floor(
     player: Entity,
 ) -> GameMap:
     """Generate the boss floor: one room with the up stairs and the boss."""
-    dungeon = GameMap(map_width, map_height, entities=[player])
+    dungeon = GameMap(map_width, map_height)
 
     room = RectangularRoom(
         x      = (map_width  - config.BOSS_ROOM_WIDTH)  // 2,
@@ -147,7 +147,7 @@ def generate_final_floor(
         height = config.BOSS_ROOM_HEIGHT,
     )
     dungeon.tiles[room.inner] = tile_types.floor
-    dungeon.mapped_tiles[room.outer] = True  # Part-12. Exercise 1: Scroll of mapping
+    dungeon.mapped_tiles[room.outer] = True  # Part-11. Exercise 1: Scroll of mapping
 
     _, center_y = room.center
     start = (room.x1 + 2, center_y)
@@ -167,9 +167,9 @@ A few things are missing on purpose:
 - **No down stairs.** There is nothing below.
 - **No `place_entities()` call.** No random monsters and no items. Grakh is the only thing in the room.
 - **No stairs guardian.** If you did Part 18 Exercise 1, its guardian lives inside `generate_dungeon()`, so this floor does not get one. It has no down stairs to guard anyway.
-- **No exploration XP.** If you did Part 17 Exercise 2, `explorable_tiles` keeps its default of `0` here, and `award_exploration_xp()` returns early. Without that, the player would see the whole room at once and get the XP of four milestones for free, right before the fight.
+- **No exploration XP.** If you did Part 17 Exercise 2, `explorable_tiles` keeps its default of `0` here, and `award_exploration_xp()` returns early. Without that, a few steps into the room would show all of it and give the XP of four milestones for free, right before the fight.
 
-If you skipped Part 12 Exercise 1, omit the `mapped_tiles` line.
+If you skipped Part 11 Exercise 1, omit the `mapped_tiles` line.
 
 Now `GameWorld.generate_floor()` must choose the generator. In `game/game_world.py`:
 
@@ -291,7 +291,6 @@ Now the drop itself, in `Fighter.die()` (`game/entities/components/fighter.py`).
 ```
 
 ```diff
-         self.entity.name            = f"remains of {self.entity.name}"
          self.entity.render_order    = RenderOrder.CORPSE
 
 +        self.drop_loot()
@@ -331,17 +330,19 @@ Dropping loot breaks one older piece of code: the fireball. `FireballDamageConsu
 The Durum is an item, so it needs a sprite and a color. In `game/data/sprites.py`, after the scrolls:
 
 ```diff
- TELEPORT_SCROLL  = "~"  # Part-12. Exercise 3: Teleport scroll
+ TELEPORT_SCROLL  = "~"  # Part-11. Exercise 3: Teleport scroll
 
 +DURUM = "&"
 +
  # Stairs
 ```
 
-In `game/data/colors.py`, with the other items:
+In `game/data/colors.py`, at the end of the item colors:
 
 ```diff
- CHEST               = Color(180, 128,  40)  # Part-5. Exercise 3: Passive blocking entities
+ # Item colors
+ HEALTH_POTION       = Color(127,   0, 255)
+ ...
 +DURUM               = Color(220, 170,  80)
 ```
 
@@ -360,15 +361,15 @@ Every item needs a consumable, and a durum is food, so `HealingConsumable` fits.
  # The boss lives only on the final floor, so it has no entry in monster_chances
  grakh = Actor(
      ...
-     level     = Level(xp_given=500),
-+    drops     = [durum],
+     level           = Level(xp_given=500),
++    drops           = [durum],
  )
 ```
 
 If you skipped Part 10 Exercise 3, omit the `key` line.
 
 !!! tip "Run it now"
-    To test the drop without a long fight, give Grakh `hp=1.0` for a moment. With `FINAL_FLOOR = 2`, go down, find Grakh and hit him once. The log says *The Grakh is dead!* and then *The Durum falls to the ground.*, and a golden `&` lies on a tile next to his corpse. You can pick it up like any other item. Nothing else happens yet: that is the next step.
+    To test the drop without a long fight, give Grakh `hp=1.0` for a moment. With `FINAL_FLOOR = 2`, go down, find Grakh and hit him once. The log says *The Grakh is dead!* and then *The Durum falls to the ground.*, and a golden `&` lies on a tile next to his corpse. Grakh gives 500 XP, so the XP message and the level-up screen may come too. You can pick it up like any other item. Nothing else happens yet: that is the next step.
 
     Try it a few times: the Durum can land on any free side of the corpse, never on the corpse itself.
 
@@ -376,7 +377,7 @@ If you skipped Part 10 Exercise 3, omit the `key` line.
 
 ## Picking up the Durum wins
 
-Now the important part: picking up *this* item must end the game. We could check the item's name in `PickupAction`, but then the action would need to know about every special item in the game. A more general tool is a **callback**: a function stored in the item and called when the player picks it up. You used callbacks for targeting in Part 11. Most items have none; the Durum has one that wins the game. A cursed amulet could have one that summons a monster.
+Now the important part: picking up *this* item must end the game. We could check the item's name in `PickupAction`, but then the action would need to know about every special item in the game. A more general tool is a **callback**: a function stored in the item and called when the player picks it up. Most items have none; the Durum has one that wins the game. A cursed amulet could have one that summons a monster.
 
 In `game/entities/entity.py`, add the parameter and the attribute to `Item`:
 
@@ -431,7 +432,7 @@ In `game/entities/entity.py`, add the parameter and the attribute to `Item`:
 
 The callback runs only if the item really went into the inventory. With a full inventory, the pickup fails with *Your inventory is full.* as it always did. The player drops something and tries again.
 
-What does the Durum's callback do? It cannot return a new game state: actions do not do that, `handle_events()` does. So it sets a flag on the engine, and `handle_events()` reads the flag at the end of the turn, the same way it reads `player.is_alive`. In `game/engine.py`, at the end of `Engine.__init__()`:
+What does the Durum's callback do? It cannot return a new game state: actions do not do that, `handle_events()` does. So it sets a flag on the engine, and `handle_events()` reads the flag after `engine.take_turn()`, the same way it reads `player.is_alive`. In `game/engine.py`, at the end of `Engine.__init__()`:
 
 ```diff
          # Part-1. Exercise 3: Add a wait action
@@ -482,7 +483,7 @@ Now the callback and the Durum's link to it, in `game/entities/factories.py`. Th
 !!! warning "Callbacks in a save file"
     The Durum is saved with the rest of the map when the player presses Esc on floor 10. Its `on_pickup` is saved too. pickle cannot save the *code* of a function; it saves its module and name (`game.entities.factories.win_game`) and finds the function again by that name when it loads. That works for a function defined at the top level of a module.
 
-    A lambda has no name to look up, so `on_pickup=lambda engine: ...` would make every save on floor 10 fail. The callbacks of Part 11 are lambdas, but they live in a targeting screen that is never saved. Keep this rule for anything you store in a game object: functions yes, lambdas no.
+    A lambda (a small function written inline, without a name) has no name to look up, so `on_pickup=lambda engine: ...` would make every save on floor 10 fail. Keep this rule for anything you store in a game object: functions yes, lambdas no.
 
 ---
 
@@ -535,19 +536,24 @@ That is the whole class. Everything else comes from `GameOverState`: the dimmed 
 Last, `GameState.handle_events()` checks the flag right after the death check:
 
 ```diff
-             if not self.engine.player.is_alive:
-                 new_state = GameOverState(self.engine)
-                 new_state.on_enter()
-                 return new_state
+         if not self.engine.player.is_alive:
+             new_state = GameOverState(self.engine)
+             new_state.on_enter()
+             return new_state
 
-+            if self.engine.won:
-+                new_state = VictoryState(self.engine)
-+                new_state.on_enter()
-+                return new_state
++        if self.engine.won:
++            new_state = VictoryState(self.engine)
++            new_state.on_enter()
++            return new_state
 +
-             if self.engine.player.level.requires_level_up:
-                 return LevelUpState(self.engine)
+         # Part-16. Exercise 1: Autosave on a new floor
+         if len(self.engine.game_world.floors) > floors_before:
 ```
+
+If you skipped Part 16 Exercise 1, the line after the new block is the level-up check.
+
+!!! note "pylint and long files"
+    If you did the exercises of earlier parts, `game/game_states.py` now passes 1,000 lines, and pylint reports `C0302 too-many-lines`. Add `# pylint: disable=too-many-lines` as the first line of the file. Part 24 explains [why we accept the length](part-24.md#a-file-past-1000-lines).
 
 Death comes first: if the player picks up the Durum and dies in the same turn, the run is lost. On floor 10 that cannot happen, because Grakh is already dead, but the order makes the rule clear in the code.
 
@@ -600,6 +606,7 @@ main.py
 game/
 ├── __init__.py
 ├── actions.py                  ← modified
+├── dice.py
 ├── engine.py                   ← modified
 ├── exceptions.py
 ├── game_world.py               ← modified
@@ -665,6 +672,8 @@ The next parts assume you did these exercises. Try each one on your own first. I
          LOOT                = Color(220, 170,  80)
         +FINAL_FLOOR_WARNING = Color(255, 128,  64)  # Part-19. Exercise 1: Final floor warning
         ```
+
+        The check reads `config.FINAL_FLOOR`. If you did Part 17 Exercise 2, `actions.py` already imports `config`; otherwise, add it to the `from game.data import colors` line.
 
         The message appears every time the player goes down to floor 10, not only the first time. That is a fair reminder after a trip up to heal.
 
