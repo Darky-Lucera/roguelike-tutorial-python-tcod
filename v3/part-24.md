@@ -42,7 +42,7 @@ A separate *Equipped* header also makes a per-item marker like `(E)` unnecessary
 `InventoryState` in `game/game_states.py` draws both overlays, so all the changes in this part go there: a helper that sorts the items into groups, a second one that turns the groups into rows, a new drawing loop, and key handling for numbers and letters.
 
 !!! warning "Two paths through this section"
-    The code below builds the overlay on the **base** inventory: positional letters, one flat list. If you did the Part 10 inventory exercises (Exercise 1, item stacking, and Exercise 3, persistent keys), your inventory already stacks and selects by a fixed key, so this base code will not match yours. Read the base code to see how the overlay works, but do not type it. Then go to [If you did the Part 10 inventory exercises](#if-you-did-the-part-10-inventory-exercises) at the end of this section, expand the box there, type that version, and continue with [A file past 1,000 lines](#a-file-past-1000-lines) right after it. If you did only the stacking exercise, use that version too, but give each row its key by position, as the base code does, instead of reading `Item.key`. Everyone else, read on.
+    The code below builds the overlay on the **base** inventory: positional letters, one flat list. If you did the Part 10 inventory exercises (Exercise 1, item stacking, and Exercise 3, persistent keys), your inventory already stacks and selects by a fixed key, so this base code will not match yours. Read the base code to see how the overlay works, but do not type it. Then go to [If you did the Part 10 inventory exercises](#if-you-did-the-part-10-inventory-exercises) at the end of this section, expand the box there, type that version, and continue with [A file past 1,000 lines](#a-file-past-1000-lines) right after it. If you did only the stacking exercise, use that version too, but give each row its key by position, as the base code does, instead of reading `Item.key`. For `event_keydown`, take the base code below: your groups hold stacks, so select `gear[index][0]` and `other[index][0]`. Everyone else, read on.
 
 First, a helper that sorts the inventory into the three groups, in the order they appear on screen. Add it to `InventoryState` (`game\game_states.py`):
 
@@ -209,7 +209,7 @@ Selection now has two namespaces, so `InventoryState.event_keydown` checks numbe
         return super().event_keydown(event)
 ```
 
-The two key ranges never overlap, so a number always means "equip or unequip" and a letter always means "use". An equipped item still shows its number in the *Equipped* section, and pressing it again toggles the gear back off through the `on_item_selected` routing you added in Part 23. The base class drives both the use and drop overlays, so the grouping and the new keys appear in both with no extra code.
+The two key ranges never overlap, so a number always means "equip or unequip" and a letter always means "use". An equipped item still shows its number in the *Equipped* section, and pressing it again toggles the gear back off through `use_item()`, which learned to equip in Part 23. The base class drives both the use and drop overlays, so the grouping and the new keys appear in both with no extra code.
 
 ### If you did the Part 10 inventory exercises
 
@@ -299,7 +299,7 @@ So we accept the length, and say so in the file itself. Add this line at the ver
  from __future__ import annotations
 ```
 
-The comment tells pylint, and any reader of the file, that the length is a decision and not an accident. If your file is still under the limit, the line does no harm. If you added it in Part 17, you already have it. In a larger game, the usual next step is a `game/states/` package with one module per group of screens.
+The comment tells pylint, and any reader of the file, that the length is a decision and not an accident. If your file is still under the limit, the line does no harm. If you added it in Part 19, you already have it. In a larger game, the usual next step is a `game/states/` package with one module per group of screens.
 
 ---
 
@@ -313,6 +313,7 @@ Add the command to `game/data/keys.py`:
 
 ```diff
  STAIRS    = Command([tcod.event.KeySym.RETURN, tcod.event.KeySym.KP_ENTER], "Take the stairs")
+ LOOK      = Command([tcod.event.KeySym.X],      "Look around")  # Part-21. Exercise 2: Look mode
 +CHARACTER = Command([tcod.event.KeySym.S],      "Show your stats")
  HELP      = Command([tcod.event.KeySym.F1],     "Show this help")
 ```
@@ -320,9 +321,11 @@ Add the command to `game/data/keys.py`:
 Add it to the help screen:
 
 ```diff
--    "Actions":     [PICKUP, INVENTORY, DROP, STAIRS, HELP, MAIN_MENU],
-+    "Actions":     [PICKUP, INVENTORY, DROP, STAIRS, CHARACTER, HELP, MAIN_MENU],
+-    "Actions":     [PICKUP, INVENTORY, DROP, STAIRS, LOOK, HELP, MAIN_MENU],  # Part-21. Exercise 2: Look mode
++    "Actions":     [PICKUP, INVENTORY, DROP, STAIRS, LOOK, CHARACTER, HELP, MAIN_MENU],  # Part-21. Exercise 2: Look mode
 ```
+
+If you skipped Part 21 Exercise 2, you have no `LOOK`: leave it out of both listings.
 
 !!! info "Why S and not C"
     Moria and Angband open the character sheet with `C`, and many games and tutorials do the same. Here `C` already reads a confusion scroll, if you did the item hotkeys of Part 10, so we use `S`, for *stats*.
@@ -415,12 +418,16 @@ main.py
 game/
 ├── __init__.py
 ├── actions.py
+├── camera.py
+├── dice.py
 ├── engine.py
 ├── exceptions.py
 ├── game_world.py
 ├── hud.py
 ├── game_states.py              ← modified
 ├── message_log.py
+├── morgue.py
+├── run_stats.py
 ├── setup_game.py
 ├── data/
 │   ├── __init__.py
@@ -484,7 +491,6 @@ Try each one on your own first. If one is too hard for now, do not let it stop y
         ```diff
          from game.data.colors import Color
         +from game.entities.equipment_type import EquipmentType
-         from game.exceptions import Impossible
         ```
 
         In `InventoryState.on_render`, use the helper in the two places that read `item.name`: the panel width and the drawn name.

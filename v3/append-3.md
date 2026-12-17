@@ -156,9 +156,9 @@ The jump range can be a fixed constant (e.g. 5 tiles) or scale with level as wel
 | Lightning Scroll | `LightningDamageConsumable` | Part 11 |
 | Confusion Scroll | `ConfusionConsumable` | Part 11 |
 | Fireball Scroll | `FireballDamageConsumable` | Part 12 |
-| Mapping Scroll | `MappingConsumable` | Part 12, Ex. 1 |
-| Drain Scroll | `DrainConsumable` | Part 12, Ex. 2 |
-| Teleport Scroll | `TeleportConsumable` | Part 12, Ex. 3 |
+| Mapping Scroll | `MappingConsumable` | Part 11, Ex. 1 |
+| Drain Scroll | `DrainConsumable` | Part 11, Ex. 2 |
+| Teleport Scroll | `TeleportConsumable` | Part 11, Ex. 3 |
 
 The Chest (`TreasureConsumable`) is auto-collected and has no active effect, so it is excluded from scaling considerations.
 

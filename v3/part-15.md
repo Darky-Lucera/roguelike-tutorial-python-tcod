@@ -89,7 +89,7 @@ class Command:
         return " ".join(key_label(sym) for sym in self.syms)
 ```
 
-`key_label` is the same function as in Part 13. `Command` is new, and it has four parts worth a closer look.
+`key_label` is the same function as in Part 13. `Command` is new, and it has five parts worth a closer look.
 
 **`@dataclass`** writes the `__init__` method for us from the two annotated fields. `Command([tcod.event.KeySym.G], "Pick up an item")` sets `self.syms` and `self.description`, as if we had written that `__init__` by hand.
 
@@ -198,7 +198,7 @@ The game now has to ask the commands instead of comparing keys. Most changes in 
  from game.data import colors, config, keys
  from game.data.colors import Color
 -from game.data.keys import key_label
- from game.exceptions import Impossible
+ from game.message_log import MessageLog
 ```
 
 ### The main menu
@@ -377,7 +377,6 @@ If you did Part 10 Exercise 3, the loop over the item keys at the end of this me
          key = event.sym
 +        if key in keys.EXIT:
 +            return MainGameState(self.engine)
-+
 ```
 
 ```diff
@@ -386,7 +385,7 @@ If you did Part 10 Exercise 3, the loop over the item keys at the end of this me
 -
 ```
 
-The order matters once Part 30 lets the player change the keys. If `exit` gets a letter or a number, the item keys would see it first and use an item instead of closing the overlay.
+The order matters once Part 30 lets the player change the keys. If `EXIT` gets a letter or a number and the item keys were checked first, they would see that key first and use an item instead of closing the overlay. With `EXIT` checked first, the key always closes it.
 
 `SelectIndexState.event_keydown` moves the cursor with the same movement commands as the player, so a player who changes the movement keys also changes the cursor keys:
 
@@ -416,6 +415,8 @@ The order matters once Part 30 lets the player change the keys. If `exit` gets a
              x, y = self.engine.mouse_location
              if self.engine.game_map.in_bounds(x, y):
                  return self.on_index_selected(x, y)
+ 
+             return None
  
 -        if key == keys.KEY_EXIT:
 +        if key in keys.EXIT:
@@ -738,9 +739,9 @@ Most of the work in this part is in `game/data/keys.py`. Open the box below to c
     CONFUSION_SCROLL = tcod.event.KeySym.C
     FIREBALL_SCROLL  = tcod.event.KeySym.F
     LIGHTNING_SCROLL = tcod.event.KeySym.L
-    MAPPING_SCROLL   = tcod.event.KeySym.M  # Part-12. Exercise 1: Scroll of mapping
-    DRAIN_SCROLL     = tcod.event.KeySym.R  # Part-12. Exercise 2: Drain scroll
-    TELEPORT_SCROLL  = tcod.event.KeySym.T  # Part-12. Exercise 3: Teleport scroll
+    MAPPING_SCROLL   = tcod.event.KeySym.M  # Part-11. Exercise 1: Scroll of mapping
+    DRAIN_SCROLL     = tcod.event.KeySym.R  # Part-11. Exercise 2: Drain scroll
+    TELEPORT_SCROLL  = tcod.event.KeySym.T  # Part-11. Exercise 3: Teleport scroll
     ```
 
 The other changes:
@@ -790,6 +791,7 @@ res/
 game/
 ├── __init__.py
 ├── actions.py
+├── dice.py
 ├── engine.py
 ├── exceptions.py
 ├── hud.py                      ← modified

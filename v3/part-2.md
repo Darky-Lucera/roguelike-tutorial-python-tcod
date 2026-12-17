@@ -453,9 +453,9 @@ if __name__ == "__main__":
 Notice that the map is 44 rows tall while the screen is 50: we reserve the bottom six rows for the UI (health bar, message log) which we will add in Part 8.
 
 !!! note "If you tried the sprite bonus in Part 1"
-    This listing loads the plain 8-row sheet again and draws the player as `"@"`, so the hero sprite goes away. That is on purpose: the rest of the tutorial uses characters.
+    This listing loads the plain sheet again and draws the player as `"@"`, so the hero sprite goes away. That is on purpose: the rest of the tutorial uses characters.
 
-    If you want to keep the sprite, keep three things from your Part 1 `main.py`: the `PUA` constant, the extended sheet with 13 rows, and the `tileset.remap` line. Then create the player with `char = chr(PUA)` and `color = (255, 255, 255)`. White matters here: `fg` multiplies the tile colors, and white leaves the art unchanged.
+    If you want to keep the sprite, keep three things from your Part 1 `main.py`: the `PUA` constant, the extended sheet with 24 rows, and the `tileset.remap` line. Then create the player with `char = chr(PUA)` and `color = (255, 255, 255)`. White matters here: `fg` multiplies the tile colors, and white leaves the art unchanged.
 
     [Appendix 7](append-7.md) shows the full setup for sprites.
 
@@ -530,6 +530,7 @@ class MovementAction(Action):
     If you completed Part 1, Exercise 3, your input handler already imports and returns `WaitAction`. Add this class below `MovementAction` now so that import still works:
 
     ```python
+    # Part-1. Exercise 3: Add a wait action
     class WaitAction(Action):
 
         def perform(self, engine: Engine, entity: Entity) -> None:
@@ -594,7 +595,7 @@ If you did not add the Part 1 turn counter, omit the `self.turn_count += 1` line
 The important refactor is that the old `match` block becomes
 `action.perform(self, self.player)`.
 
-`Engine` no longer imports `MovementAction` or `EscapeAction`: it does not need to know which action type it is dispatching, only that the action knows how to perform itself. When we add new action types (attack, pick up item, descend stairs), we add a new `Action` subclass and do not touch the engine. The method itself will still change for other reasons (recomputing the field of view in Part 4, running enemy turns in Part 6), but never to teach it about a new action type.
+`Engine` no longer imports `MovementAction` or `EscapeAction`: it does not need to know which action type it is dispatching, only that the action knows how to perform itself. When we add new action types (attack, pick up item, descend stairs), we add a new `Action` subclass and do not touch the engine. The method itself will still change for other reasons (recomputing the field of view in Part 4, handing the turn to a new `take_turn` method in Part 6), but never to teach it about a new action type.
 
 ---
 

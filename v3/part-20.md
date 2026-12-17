@@ -160,26 +160,24 @@ The save file needs no change. Part 14 pickles the whole engine, the player is p
 
 ## Counting turns
 
-A turn passes when the player's action succeeds. That moment already has a place in `GameState.handle_events()` (`game/game_states.py`): after `action.perform()` returns without an `Impossible`, and before the enemies move. Add the counter there:
+A turn passes when the player's action succeeds. That moment already has a place in `Engine.take_turn()` (`game/engine.py`): after `action.perform()` returns without an `Impossible`, and before the enemies move. Add the counter there:
 
 ```diff
-                 if isinstance(action, AreaRangedTargetingAction):
-                     return AreaRangedAttackState(
-                         self.engine,
-                         radius   = action.radius,
-                         color    = action.color,
-                         callback = action.callback,
-                     )
+         except Impossible as ex:
+             MessageLog.add_message(str(ex), colors.INVALID)
+             return False
 
--            # Part-1. Exercise 3: Add a wait action
--            self.engine.turn_count += 1
-+            self.engine.run_stats.turns += 1
+-        # Part-1. Exercise 3: Add a wait action
+-        self.turn_count += 1
++        self.run_stats.turns += 1
 
-             if self.engine.player.is_alive:
-                 self.engine.handle_enemy_turns()
+         if self.player.is_alive:
+             self.handle_enemy_turns()
 ```
 
-An action that fails with `Impossible`, such as a pickup where there is nothing to pick up, returns before this line, so it does not count. A bump into a wall is different: it raises nothing, so it still costs a turn, as it has since Part 6. A scroll that opens the targeting screen returns before it too: the turn is counted later, when the target is chosen and the spell really happens.
+If you skipped Part 1 Exercise 3, there is no `turn_count` line to remove: just add the `run_stats.turns` line.
+
+An action that fails with `Impossible`, such as a pickup where there is nothing to pick up, returns before this line, so it does not count. A bump into a wall is different: it raises nothing, so it still costs a turn, as it has since Part 6. A scroll that needs a target never reaches `take_turn()` when you choose it: it only opens the targeting screen. The turn is counted later, when the target is chosen and the `ItemAction` really happens.
 
 !!! note "If you did Part 1 Exercise 3"
     Your engine already counts turns in `turn_count`, and the diff above replaces your line. Now remove the old counter from `Engine.__init__()` in `game/engine.py`:
@@ -201,8 +199,6 @@ An action that fails with `Impossible`, such as a pickup where there is nothing 
 
     The line stays on screen. It is still the easiest way to see that waiting costs a turn.
 
-    If you skipped the exercise, the diff above has nothing to remove: just add the `run_stats.turns` line.
-
 !!! tip "Run it now"
     If you did Part 1 Exercise 3 and run the game now, you can watch the new counter at work. Start a new game: saves from Part 19 stop working in this part, as the next section explains. Press the pickup key a few times on an empty tile, and the `Turns:` line does not change. Wait a few turns, and it goes up by one each time. Checking a change like this right away is a good habit: it is still small, and easy to fix.
 
@@ -218,7 +214,7 @@ In `game/entities/components/fighter.py`:
 
 ```diff
          if self.hp == 0:
-+            # die() renames the actor to "remains of ...", so record the death first
++            # die() changes the glyph and color that record_kill() saves, so record the kill first
 +            if attacker.run_stats is not None and attacker is not self.entity:
 +                attacker.run_stats.record_kill(self.entity)
 +            if self.entity.run_stats is not None:
@@ -234,7 +230,7 @@ The two `if` blocks answer two questions:
 - **Does the attacker keep score?** Only the player has a record, so a kill counts only when the player made it. A confused orc that kills a troll gets nothing, and neither does the player: they did not kill it. A player who dies by their own hand does not count as their own kill either.
 - **Does the victim keep score?** Again, only the player. When the player dies, we write down who did it: `"the Troll"`, or `"your own hand"` if the player killed themselves.
 
-The order matters. `die()` turns the actor into a corpse: its name becomes `remains of Orc`, its glyph `%`, and its color red. We read the name and the look before that happens.
+The order matters. `die()` turns the actor into a corpse: its glyph becomes `%` and its color red. `record_kill()` saves the look of the monster, so it runs before that happens.
 
 !!! info "Can the player kill themselves?"
     Yes. The fireball of Part 12 burns every actor in the blast, the player too. Throw one at a monster next to you with low HP, and the panel says *Killed by your own hand*.
@@ -766,7 +762,7 @@ Run the game with `uv run main.py` (or `python main.py`). `FINAL_FLOOR = 2` and 
 The game now remembers what happened in a run. Key additions:
 
 - **`RunStats`**: a dataclass on the player (`Actor.run_stats`, `None` for monsters) with turns, kills by name, the look of each kind of monster, and what killed the player
-- **Counting at the right moment**: turns after an action succeeds in `handle_events()`, kills and the cause of death in `take_damage()`, before `die()` renames the corpse
+- **Counting at the right moment**: turns after an action succeeds in `Engine.take_turn()`, kills and the cause of death in `take_damage()`, before `die()` changes the look of the corpse
 - **`Engine.run_stats`**: a property that returns the player's record, with an `assert` for the type checker
 - **`collections.Counter`** for counting by name, with `most_common()` and `total()`
 - **`game/morgue.py`**: `describe_outcome()` and `summary_rows()` shared by the screen and the file; `morgue_text()` and `write_morgue()` for the plain text report
@@ -784,6 +780,7 @@ main.py
 game/
 ├── __init__.py
 ├── actions.py
+├── dice.py
 ├── engine.py                   ← modified
 ├── exceptions.py
 ├── game_world.py
@@ -948,7 +945,7 @@ The four exercises build on each other. The first one keeps a record of every ru
         In `game/game_states.py`, import the functions:
 
         ```diff
-         from game.exceptions import Impossible
+         from game.data.colors import Color
         +from game.graveyard import (  # Part-20. Exercise 1: Graveyard
         +    load_runs,
         +    make_record,
@@ -1278,7 +1275,7 @@ The four exercises build on each other. The first one keeps a record of every ru
 
         ```diff
                  if self.hp == 0:
-                     # die() renames the actor to "remains of ...", so record the death first
+                     # die() changes the glyph and color that record_kill() saves, so record the kill first
         +            unlocked: list[Achievement] = []  # Part-20. Exercise 4: Achievements
                      if attacker.run_stats is not None and attacker is not self.entity:
         -                attacker.run_stats.record_kill(self.entity)

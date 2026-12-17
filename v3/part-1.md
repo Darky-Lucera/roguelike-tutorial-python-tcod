@@ -255,8 +255,8 @@ A static `@` is not very interesting. Let's track the player's position and hand
 Update the drawing call to use the new variables:
 
 ```diff
--        console.print(x=1, y=1, text="@")
-+        console.print(x=player_x, y=player_y, text="@")
+-            console.print(x=1, y=1, text="@")
++            console.print(x=player_x, y=player_y, text="@")
 ```
 
 !!! tip "Run it now"

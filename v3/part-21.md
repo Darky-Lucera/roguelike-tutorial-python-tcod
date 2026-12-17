@@ -284,7 +284,8 @@ When the view stops at an edge, the player leaves the center and walks to the bo
 The camera belongs to the engine. In `game/engine.py`, import it:
 
 ```diff
- from game import hud
+ from game import dice, hud
+ from game.actions import Action
 +from game.camera import Camera
  from game.data import colors, config
 ```
@@ -491,11 +492,25 @@ To avoid it, update the camera before placing the cursor, in `SelectIndexState._
          engine.mouse_location = player.x, player.y
 ```
 
-!!! note "If you did Part 12 Exercise 3"
+### Back to the game
+
+The cursor lives in `mouse_location`, the same place as the tile under the pointer. So when the selector closes, the panel still shows the name under the cursor, until the mouse moves. Convert the pointer position again each time the game takes over, in `game/game_states.py`:
+
+```diff
+ class MainGameState(GameState):
++    def __init__(self, engine: Engine) -> None:
++        super().__init__(engine)
++        # A selector may have left its cursor in mouse_location
++        engine.update_mouse_location(engine.mouse_screen_location)
+
+     def event_keydown(self, event: tcod.event.KeyDown) -> Action | BaseGameState | None:
+```
+
+!!! note "If you did Part 11 Exercise 3"
     The teleport scroll can send you to any tile you have explored. With these limits, you can only choose a tile that is in the view. Exercise 2 of this part removes the limit.
 
 !!! tip "Run it now"
-    If you run the game now and find a scroll that asks for a target, you can check these changes. Hold an arrow key: the cursor stops at the border of the view. Move the mouse over the panel and press an arrow key: the cursor starts again next to you. Click on a monster: the spell goes to that tile.
+    If you run the game now and find a scroll that asks for a target, you can check these changes. Hold an arrow key: the cursor stops at the border of the view. Move the mouse over the panel and press an arrow key: the cursor starts again next to you. Click on a monster: the spell goes to that tile. Cancel with `Esc` while the pointer rests on the panel: no name stays in the panel.
 
     Aiming joins the keyboard, the mouse and the camera, so it is worth a minute here before we change the size of the maps again.
 
@@ -777,6 +792,7 @@ game/
 ├── __init__.py
 ├── actions.py
 ├── camera.py                   ← new
+├── dice.py
 ├── engine.py                   ← modified
 ├── exceptions.py
 ├── game_world.py               ← modified
@@ -895,7 +911,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
 
 2. **Look mode**:
 
-    A floor can now be larger than the screen, so the player cannot see all of it at once, not even after reading a mapping scroll (Part 12 Exercise 1). Add a command, on the `X` key, that moves a cursor over the whole map without moving the player and without using a turn. When the cursor comes to the border, the view follows it. `Esc` returns to the player.
+    A floor can now be larger than the screen, so the player cannot see all of it at once, not even after reading a mapping scroll (Part 11 Exercise 1). Add a command, on the `X` key, that moves a cursor over the whole map without moving the player and without using a turn. When the cursor comes to the border, the view follows it. `Esc` returns to the player.
 
     `SelectIndexState` already does most of the work. Change it so that the view follows the cursor, and the teleport scroll can also reach the whole map again.
 

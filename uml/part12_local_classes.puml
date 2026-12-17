@@ -22,13 +22,13 @@ set namespaceSeparator none
 ' Classes
 '--------------------------------------
 
-class "TargetingAction" as game.actions.TargetingAction {
+class "TargetRequest" as game.actions.TargetRequest {
 }
 
-class "SingleRangedTargetingAction" as game.actions.SingleRangedTargetingAction {
+class "AreaTargetRequest" as game.actions.AreaTargetRequest #ccc9e8 {
 }
 
-class "AreaRangedTargetingAction" as game.actions.AreaRangedTargetingAction #ccc9e8 {
+class "ItemAction" as game.actions.ItemAction {
 }
 
 class "GameState" as game.game_states.GameState #cce9c7 {
@@ -49,45 +49,27 @@ class "Consumable" as game.entities.components.consumable.Consumable {
 class "FireballDamageConsumable" as game.entities.components.consumable.FireballDamageConsumable #ccc9e8 {
 }
 
-class "MappingConsumable" as game.entities.components.consumable.MappingConsumable <<Ex. 9.1>> #ecdac7 {
-}
-
-class "DrainConsumable" as game.entities.components.consumable.DrainConsumable <<Ex. 9.2>> #ecdac7 {
-}
-
-class "TeleportConsumable" as game.entities.components.consumable.TeleportConsumable <<Ex. 9.3>> #ecdac7 {
-}
-
 '--------------------------------------
 ' Relations
 '--------------------------------------
 
 ' Inheritance: base class first, derived class second.
-game.actions.TargetingAction <|-- game.actions.SingleRangedTargetingAction
-game.actions.TargetingAction <|-- game.actions.AreaRangedTargetingAction
+game.actions.TargetRequest <|-- game.actions.AreaTargetRequest
 
 game.game_states.SelectIndexState <|-- game.game_states.AreaRangedAttackState
 
 game.entities.components.consumable.Consumable <|-- game.entities.components.consumable.FireballDamageConsumable
-game.entities.components.consumable.Consumable <|-- game.entities.components.consumable.MappingConsumable
-game.entities.components.consumable.Consumable <|-- game.entities.components.consumable.DrainConsumable
-game.entities.components.consumable.Consumable <|-- game.entities.components.consumable.TeleportConsumable
 
-' Same path as Part 11: the consumable returns data, GameState installs the cursor.
-game.entities.components.consumable.FireballDamageConsumable --> game.actions.AreaRangedTargetingAction : get_action() returns
-game.game_states.GameState --> game.game_states.AreaRangedAttackState : installs
-game.game_states.AreaRangedAttackState --> game.actions.AreaRangedTargetingAction : callback
+' Same path as Part 11: the consumable returns a request, GameState installs the cursor.
+game.entities.components.consumable.FireballDamageConsumable --> game.actions.AreaTargetRequest : get_action() returns
+game.game_states.GameState --> game.game_states.AreaRangedAttackState : use_item() installs
+game.game_states.AreaRangedAttackState --> game.actions.ItemAction : creates with target position
 
 ' Preview and damage read the same weights.
-' The longer arrows push GameMap one row below the targeting actions, so its
+' The longer arrows push GameMap one row below the requests, so its
 ' arrows do not merge with the get_action() ones.
 game.game_states.AreaRangedAttackState ---> game.map.game_map.GameMap : get_aoe_weights_in_radius()
 game.entities.components.consumable.FireballDamageConsumable ---> game.map.game_map.GameMap : get_aoe_weights_in_radius()
-
-' Exercise consumables reuse the Part 11 single-target path.
-game.entities.components.consumable.DrainConsumable --> game.actions.SingleRangedTargetingAction : get_action() returns
-game.entities.components.consumable.TeleportConsumable --> game.actions.SingleRangedTargetingAction : get_action() returns
-game.entities.components.consumable.MappingConsumable ---> game.map.game_map.GameMap : reveals mapped_tiles
 
 '--------------------------------------
 ' Layout hints
@@ -96,13 +78,10 @@ game.entities.components.consumable.MappingConsumable ---> game.map.game_map.Gam
 game.game_states.GameState -[hidden]down- game.game_states.SelectIndexState
 game.game_states.SelectIndexState -[hidden]down- game.game_states.AreaRangedAttackState
 
-game.actions.TargetingAction -[hidden]down- game.actions.SingleRangedTargetingAction
-game.actions.SingleRangedTargetingAction -[hidden]right- game.actions.AreaRangedTargetingAction
+game.actions.TargetRequest -[hidden]down- game.actions.AreaTargetRequest
+game.actions.AreaTargetRequest -[hidden]right- game.actions.ItemAction
 
 game.entities.components.consumable.Consumable -[hidden]down- game.entities.components.consumable.FireballDamageConsumable
-game.entities.components.consumable.FireballDamageConsumable -[hidden]right- game.entities.components.consumable.MappingConsumable
-game.entities.components.consumable.MappingConsumable -[hidden]right- game.entities.components.consumable.DrainConsumable
-game.entities.components.consumable.DrainConsumable -[hidden]right- game.entities.components.consumable.TeleportConsumable
 
 legend top right
 <size:11><back:#ece9e8>   </back> Unchanged - <back:#ccc9e8>   </back> New - <back:#cce9c7>   </back> Modified - <back:#ecdac7>   </back> Exercise</size>

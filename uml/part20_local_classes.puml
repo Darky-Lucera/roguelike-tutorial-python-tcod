@@ -40,7 +40,7 @@ class "RunStats" as game.run_stats.RunStats #ccc9e8 {
 class "morgue" as game.morgue <<module>> #ccc9e8 {
 }
 
-class "GameState" as game.game_states.GameState #cce9c7 {
+class "GameState" as game.game_states.GameState {
 }
 
 class "GameOverState" as game.game_states.GameOverState #cce9c7 {
@@ -60,9 +60,8 @@ game.game_states.GameOverState <|-- game.game_states.VictoryState
 
 ' New references introduced by the run summary.
 game.entities.entity.Actor o-- "0..1" game.run_stats.RunStats : run_stats
-game.engine.Engine --> game.run_stats.RunStats : run_stats (player's)
+game.engine.Engine --> game.run_stats.RunStats : run_stats (player's), turns += 1
 game.entities.components.fighter.Fighter --> game.run_stats.RunStats : record_kill(), killed_by
-game.game_states.GameState --> game.run_stats.RunStats : turns += 1
 game.game_states.GameOverState --> game.morgue : summary_rows(), write_morgue()
 game.morgue --> game.engine.Engine : reads
 

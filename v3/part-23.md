@@ -24,7 +24,7 @@ In this part we will:
 - Make the deep floors harder again, now that the player is stronger
 
 !!! info "Where you stand"
-    This part touches files that earlier exercises also modified. If you did Part 10 Exercise 3 (persistent item keys), the new equipment templates take fixed number keys instead of letters; the factories section shows them. If you did Part 12 Exercise 3 (teleport scroll), one extra guard applies to it; the section that adds it says where. If you did Part 17 Exercise 2 or Part 18 Exercise 1, the equipment placement goes in a slightly different spot; a note next to it says where. Readers without those exercises can ignore these notes.
+    This part touches files that earlier exercises also modified. If you did Part 10 Exercise 3 (persistent item keys), the new equipment templates take fixed number keys instead of letters; the factories section shows them. If you did Part 11 Exercise 3 (teleport scroll), one extra guard applies to it; the section that adds it says where. If you did Part 17 Exercise 2 or Part 18 Exercise 1, the equipment placement goes in a slightly different spot; a note next to it says where. Readers without those exercises can ignore these notes.
 
 ---
 
@@ -272,6 +272,7 @@ So far `Item` required a consumable. Now an item can be a potion, a sword, or in
 -        consumable: Consumable,
 +        consumable: Consumable | None = None,
 +        equippable: Equippable | None = None,
+         on_pickup: Callable[[Engine], None] | None = None,
      ) -> None:
          super().__init__(
              ...
@@ -295,6 +296,7 @@ So far `Item` required a consumable. Now an item can be a potion, a sword, or in
          inventory: Inventory,
          level: Level,
 +        equipment: Equipment,
+         drops: list[Item] | None = None,
      ) -> None:
 ```
 
@@ -342,7 +344,7 @@ Since Part 9, `MovementAction` lets items react when an actor steps on them; tha
 This is the usual cost of relaxing an invariant (a rule the code assumes is always true). Other code depended on "every item has a consumable", so changing `Consumable` to `Consumable | None` breaks every `.consumable.` access without a guard. The type checker is the fastest way to find them all: `mypy` flags each one as a possible `None` as soon as the annotation changes.
 
 !!! info "Same guard in the teleport scroll"
-    If you did Part 12 Exercise 3, `TeleportConsumable` runs the same auto-collect loop after teleporting. Give it the same `if item.consumable is not None:` guard.
+    If you did Part 11 Exercise 3, `TeleportConsumable` runs the same auto-collect loop after teleporting. Give it the same `if item.consumable is not None:` guard.
 
 ---
 
@@ -378,14 +380,14 @@ Dropping equipped gear should unequip it first; otherwise you would keep the bon
 
 ---
 
-## Update InventoryUseState
+## Equipping from the inventory
 
-When the selected item is equippable, return an `EquipAction` instead of asking the consumable. In `game/game_states.py`, first add `EquipAction` to the import list at the top:
+When the selected item is equippable, the game should return an `EquipAction` instead of asking the consumable. Since Part 11, every way to use an item goes through `GameState.use_item()`: the inventory, and the item keys if you did Part 10 Exercise 3. So one change covers both. In `game/game_states.py`, first add `EquipAction` to the import list at the top:
 
 ```diff
  from game.actions import (
      Action,
-     AreaRangedTargetingAction,
+     AreaTargetRequest,
      BumpAction,
      DropItem,
 +    EquipAction,
@@ -394,43 +396,20 @@ When the selected item is equippable, return an `EquipAction` instead of asking 
  )
 ```
 
-Then update `InventoryUseState.on_item_selected`:
+Then update the start of `use_item()`:
 
 ```diff
-     def on_item_selected(self, item: Item) -> Action | None:
--        return item.consumable.get_action(self.engine.player, self.engine)
+     def use_item(self, item: Item) -> Action | BaseGameState | None:
 +        if item.equippable:
 +            return EquipAction(item=item)
 +
-+        if item.consumable:
-+            return item.consumable.get_action(self.engine.player, self.engine)
++        if item.consumable is None:
++            return None
 +
-+        return None
+         request = item.consumable.get_action(self.engine.player, self.engine)
 ```
 
-The final `return None` covers an item with neither component: no such item exists today, but if one ever does, selecting it does nothing instead of crashing.
-
-!!! note "If you did the persistent-keys exercise (Part 10 Exercise 3)"
-    That exercise also added a direct item-key shortcut to `MainGameState.event_keydown` in `game/game_states.py`. It still calls `item.consumable.get_action()` unconditionally, so update that method with the same component dispatch:
-
-    ```diff
-     class MainGameState(GameState):
-         ...
-         def event_keydown(self, event: tcod.event.KeyDown) -> Action | BaseGameState | None:
-             ...
-             for item in self.engine.player.inventory.items:
-                 if item.key is not None and item.key == key:
--                    return item.consumable.get_action(self.engine.player, self.engine)
-+                    if item.equippable:
-+                        return EquipAction(item=item)
-+
-+                    if item.consumable:
-+                        return item.consumable.get_action(self.engine.player, self.engine)
-+
-+                    return None
-    ```
-
-    This makes a persistent equipment key return `EquipAction`, while consumable keys keep their existing behavior.
+The `return None` covers an item with neither component: no such item exists today, but if one ever does, selecting it does nothing instead of crashing. It also tells the type checker that `item.consumable` on the next line is not `None`.
 
 ---
 
@@ -438,7 +417,7 @@ The final `return None` covers an item with neither component: no such item exis
 
 Each piece of equipment gets its own named sprite and color, even though daggers and swords share `/` and the two armors share `[`. Per the convention from Part 5, `colors.SWORD` reads better at a call site than a reused `colors.DAGGER` or a hardcoded tuple.
 
-Add to `game/data/sprites.py`:
+Add to `game/data/sprites.py`, after the item sprites:
 
 ```diff
 +# Equipment sprites
@@ -448,14 +427,14 @@ Add to `game/data/sprites.py`:
 +CHAIN_MAIL    = "["
 ```
 
-Add to `game/data/colors.py`:
+Add to `game/data/colors.py`, after the item colors:
 
 ```diff
 +# Equipment colors
-+DAGGER        = Color(  0, 191, 255)
-+SWORD         = Color(  0, 191, 255)
-+LEATHER_ARMOR = Color(139,  69,  19)
-+CHAIN_MAIL    = Color(139,  69,  19)
++DAGGER              = Color(  0, 191, 255)
++SWORD               = Color(  0, 191, 255)
++LEATHER_ARMOR       = Color(139,  69,  19)
++CHAIN_MAIL          = Color(139,  69,  19)
 ```
 
 ---
@@ -488,8 +467,8 @@ Every actor now needs an `Equipment` component. Add the empty default to every a
 ```diff
  player = Actor(
      ...
-     level     = Level(level_up_base=config.DEFAULT_LEVEL_UP_BASE),
-+    equipment = Equipment(),
+     level           = Level(level_up_base=config.DEFAULT_LEVEL_UP_BASE),
++    equipment       = Equipment(),
  )
 ```
 
@@ -529,7 +508,7 @@ chain_mail = Item(
 ```
 
 !!! note "If you did the persistent-keys exercise (Part 10 Exercise 3)"
-    These templates take their keys by position. With persistent keys, give each piece a fixed **number** key, reserving **1-5 for weapons and 6-0 for armor** so the two ranges never collide. Numbers keep gear apart from the letters your consumables already use, and Part 24 builds the inventory sections on that split. If you did Exercise 4 too, the item keys live in `game/data/keys.py`; add these constants there. Otherwise write the raw `tcod.event.KeySym.N1` values directly in the templates, as you did for the consumables:
+    These templates take their keys by position. With persistent keys, give each piece a fixed **number** key, reserving **1-5 for weapons and 6-0 for armor** so the two ranges never collide. Numbers keep gear apart from the letters your consumables already use, and Part 24 builds the inventory sections on that split. If you did Exercise 4 too, the item keys live in `game/data/keys.py`; add these constants there:
 
     ```python
     # Part-23: equipment keys are numbers; weapons 1-5, armor 6-0.
@@ -539,7 +518,7 @@ chain_mail = Item(
     CHAIN_MAIL    = tcod.event.KeySym.N7
     ```
 
-    Then give each template its key, `key = keys.DAGGER`, `key = keys.SWORD`, `key = keys.LEATHER_ARMOR`, and `key = keys.CHAIN_MAIL`, and mark those lines `# Part-10. Exercise 3: Persistent item keys`, like the consumables. The gap between `2` and `6` leaves room to add more weapons or armor later without renumbering.
+    Then give each template its key, `key = keys.DAGGER`, `key = keys.SWORD`, `key = keys.LEATHER_ARMOR`, and `key = keys.CHAIN_MAIL`. Without Exercise 4, write the raw values directly in the templates, as you did for the consumables: `key = tcod.event.KeySym.N1`, `N2`, `N6`, and `N7`. Either way, mark those lines `# Part-10. Exercise 3: Persistent item keys`, like the consumables. The gap between `2` and `6` leaves room to add more weapons or armor later without renumbering.
 
 The whole definition of a dagger fits in one template: sprite, color, name, slot, numbers. Changing the sword's bonus is a one-line edit here, with no other file to update.
 
@@ -575,8 +554,9 @@ The bands encode the difficulty curve. The dagger is always on floor 1; the swor
 +import random
  from typing import TYPE_CHECKING
 
+ from game.data import config
 +from game.entities import factories
- from game.map.map_generator import generate_dungeon
+ from game.map.map_generator import generate_dungeon, generate_final_floor
 
  if TYPE_CHECKING:
      from game.engine import Engine
@@ -685,7 +665,7 @@ And place each piece after the stairs, just before the return:
 !!! note "If you did Part 17 Exercise 2 or Part 18 Exercise 1"
     Your `generate_dungeon` has more lines between the stairs and the `return`. Put the equipment loop after the stairs guardian call (Part 18 Exercise 1), so the guardian keeps its place next to the stairs, and before the `explorable_tiles` count (Part 17 Exercise 2).
 
-    The guardian exercise also turned the entity import into a multi-line block with `Actor`. Add `Item` to that block instead of using the one-line diff above.
+    Part 18 Exercise 4 also turned the entity import into a multi-line block with `Actor`. Add `Item` to that block instead of using the one-line diff above.
 
 The floor 1 special case is deliberate level design. Your starting room spawns no monsters (it never has, since Part 5), so the dagger sits in a safe spot. There you can practice the whole sequence with no enemy nearby: walk over it, pick it up with `g`, open the inventory, and equip it. The game teaches its own mechanic before the first fight. On deeper floors the rule changes. The arrival room holds the up stairs, and gear there would be loot without exploration, so the piece goes to a random room. That random room can still be the arrival room; Exercise 1 at the end of this part closes that gap.
 
@@ -705,8 +685,8 @@ The early floors can stay as they are, because equipment arrives little by littl
 ```diff
  ogre = Actor(
      ...
--    fighter   = Fighter(hp=30.0, defense=1.0, strength=6.0),
-+    fighter   = Fighter(hp=40.0, defense=2.0, strength=9.0),
+-    fighter         = Fighter(hp=30.0, defense=1.0, strength=6.0),
++    fighter         = Fighter(hp=40.0, defense=2.0, strength=9.0),
      ...
  )
 ```
@@ -714,8 +694,8 @@ The early floors can stay as they are, because equipment arrives little by littl
 ```diff
  grakh = Actor(
      ...
--    fighter   = Fighter(hp=110.0, defense=5.0, strength=10.0),
-+    fighter   = Fighter(hp=150.0, defense=6.0, strength=13.0),
+-    fighter         = Fighter(hp=110.0, defense=5.0, strength=10.0),
++    fighter         = Fighter(hp=150.0, defense=6.0, strength=13.0),
      ...
  )
 ```
@@ -739,7 +719,7 @@ This is what a fight against one ogre looks like, with the player's starting str
 | Sword and Chain Mail, new ogre | 5 | 5.8 |
 
 !!! note "If you did Part 18 Exercise 2"
-    The ghoul exercise already changed the ogre's line to `[(7,  15), (9,  30)]`. Replace it with the same new line, and leave the ghoul as it is.
+    The ghoul exercise already changed the ogre's line to `[(7, 15), (9, 30)]`. Replace it with the same new line, and leave the ghoul as it is.
 
 !!! tip "Reaching the end should be hard"
     Most runs should end before Grakh dies. If you win almost every time, raise these numbers; if you never get past floor 6, lower them. Change one thing at a time, so you know what made the difference.
@@ -787,12 +767,16 @@ main.py
 game/
 ├── __init__.py
 ├── actions.py                  ← modified
+├── camera.py
+├── dice.py
 ├── engine.py
 ├── exceptions.py
 ├── game_world.py               ← modified
 ├── hud.py
 ├── game_states.py              ← modified
 ├── message_log.py
+├── morgue.py
+├── run_stats.py
 ├── setup_game.py
 ├── data/
 │   ├── __init__.py
@@ -852,4 +836,6 @@ The next parts assume you did these exercises. Try each one on your own first. I
 
     Every actor already carries an `Equipment` component, so the machinery for armed monsters is mostly in place. Give one monster template (say the orc) an equipped weapon in `factories.py` (`equipment = Equipment(weapon=...)`). Python runs `factories.py` from top to bottom, so the weapon template must be defined above the orc, or the name does not exist yet. Because `Fighter.attack` reads `entity.equipment`, that orc immediately hits harder, with no other change. Each monster is deep-copied from its template on spawn (Part 5), so every orc gets its own weapon instance.
 
-    Then make the kill rewarding: in the death logic in `Fighter` (the `die` handler that turns an actor into a corpse), check whether the dying actor has anything in a slot and, if so, drop it onto the corpse's tile (set the item's `x`/`y` and add it to the map's entities) so the player can pick it up and equip it. That turns equipment from a player-only system into a general actor feature.
+    Then make the kill rewarding: in the death logic in `Fighter` (the `die` handler that turns an actor into a corpse), check whether the dying actor has anything in a slot and, if so, drop it next to the corpse, as `drop_loot()` does with `drops` since Part 19 (but with `item.place(x, y, game_map)` instead of `spawn()`, because the item in the slot is already the orc's own copy), so the player can pick it up and equip it. That turns equipment from a player-only system into a general actor feature.
+
+    The dropped weapon can be a second piece of a kind you already carry. Item stacking and persistent item keys (Part 10 Exercises 1 and 3) expect one piece of each kind: a second dagger would share the row and the key of the first. Give the monster weapons their own names, or leave those exercises out.

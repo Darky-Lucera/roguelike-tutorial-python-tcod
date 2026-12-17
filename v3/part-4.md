@@ -329,7 +329,7 @@ Key points:
 - `explored |= visible` is an element-wise OR: a tile becomes explored the first time it is visible, and it stays explored after that
 
 !!! note "If you kept the Part 1 turn counter"
-    This listing replaces the whole `engine.py`, so copy your three `# Part-1. Exercise 3` lines into it: `self.turn_count    = 0` at the end of `__init__`, `self.turn_count += 1` after the `if action is None:` block in `handle_events`, and the `console.print(x=0, y=44, text=f"Turns: {self.turn_count}")` in `render()`, before `context.present(console)`. Part 13 will build on this counter.
+    This listing replaces the whole `engine.py`, so copy your three `# Part-1. Exercise 3` lines into it: `self.turn_count    = 0` at the end of `__init__`, `self.turn_count += 1` after the `if action is None:` block in `handle_events`, and the `console.print(x=0, y=44, text=f"Turns: {self.turn_count}")` in `render()`, before `context.present(console)`. [Part 20](part-20.md) will build on this counter.
 
 !!! note "What does `[:]` mean?"
     `visible[:] = ...` updates the contents of the existing array in-place. Without `[:]`, the assignment would replace the array with a new one, and any other code holding a reference to the original would still see the old data.

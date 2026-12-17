@@ -57,15 +57,15 @@ Open `game/entities/components/fighter.py`. Add `dexterity` to the constructor, 
 
 ```diff
      def __init__(
-             self,
-             hp: float,
-             defense: float,
-             strength: float,
-+            dexterity: float           = 0.0,
-             # Part-7. Exercise 2: Combat effect: critical hits
-             critical_chance: float     = config.DEFAULT_CRITICAL_CHANCE,
-             ...
-         ) -> None:
+         self,
+         hp: float,
+         defense: float,
+         strength: float,
++        dexterity: float           = 0.0,
+         # Part-7. Exercise 2: Combat effect: critical hits
+         critical_chance: float     = config.DEFAULT_CRITICAL_CHANCE,
+         ...
+     ) -> None:
          self.max_hp              = float(hp)
          self._hp: float          = float(hp)
          self.base_defense        = float(defense)
@@ -182,8 +182,8 @@ In `game/data/colors.py`, add a color for each, and two for the arrow at the end
 ```
 
 ```diff
- CHAIN_MAIL    = Color(139,  69,  19)
-+BOW           = Color(160, 110,  60)
+ CHAIN_MAIL          = Color(139,  69,  19)
++BOW                 = Color(160, 110,  60)
 ```
 
 ```diff
@@ -231,15 +231,15 @@ bow = Item(
         ranged          = True,
     ),
     # Part-10. Exercise 3: Persistent item keys
-    key        = keys.BOW,  # Part-10. Exercise 4: Item hotkey constants and key_label
+    key        = keys.BOW,
 )
 ```
 
 Give the player a little dexterity, so the bow is useful from the first floor where it appears:
 
 ```diff
--    fighter   = Fighter(hp=30.0, defense=2.0, strength=6.0),
-+    fighter   = Fighter(hp=30.0, defense=2.0, strength=6.0, dexterity=3.0),
+-    fighter         = Fighter(hp=30.0, defense=2.0, strength=6.0),
++    fighter         = Fighter(hp=30.0, defense=2.0, strength=6.0, dexterity=3.0),
 ```
 
 And make it a guaranteed spawn, in the same band as the leather armor:
@@ -363,6 +363,17 @@ The other two are in `AnimationState`:
 -            Animations.finish_all()
 +            Animations.finish_all(self.engine.game_map)
              state = state.on_done()
+```
+
+`Engine.take_turn()` (Part 25) calls `finish_all()` twice. In `game/engine.py`:
+
+```diff
+-        Animations.finish_all()
++        Animations.finish_all(self.game_map)
+         self.handle_enemy_turns()
+-        Animations.finish_all()
++        Animations.finish_all(self.game_map)
+         self.end_turn()
 ```
 
 Now `Projectile` can stop at the first actor on its line. Back in `game/animations.py`:
@@ -503,7 +514,7 @@ The arrow walks the same line again in `prepare()`, so it ends at the first acto
 
 `get_actor_at()` only returns living actors. So an arrow flies over the remains of an orc, and `flash()` finds no one if its actor died before the arrow landed: two archers shoot the same target in one turn, and the first arrow kills it. The `is_alive` guard in `strike()` covers the same case when the target dies during the flash.
 
-An arrow can also land after its archer died, killed by another archer's arrow in the same turn. The arrow still hits. But a dead monster has no `ai` either, so the player test in `Fighter.die()` (Part 17) would give the dead archer the XP for its kill. Check that the attacker is alive too, in `game/entities/components/fighter.py`:
+An arrow can also land after its archer died, killed by another archer's arrow in the same turn. The arrow still hits. But a dead monster has no `ai` either, so the player test would give the dead archer the XP for its kill in `Fighter.die()` (Part 17), and the player's color for its message in `ranged_attack()`. Check that the attacker is alive too, in both places of `game/entities/components/fighter.py`:
 
 ```diff
 -            if attacker is not None and attacker.ai is None:
@@ -511,7 +522,18 @@ An arrow can also land after its archer died, killed by another archer's arrow i
                  leveled_up = attacker.level.add_xp(self.entity.level.xp_given)
 ```
 
-One odd case is left. In an enemy turn, a monster that takes a deadly arrow has already had its own turn when the arrow lands, so it can still hit you before it falls. It is rare, and Exercise 7 removes it.
+```diff
+     def ranged_attack(self, target: Actor) -> None:
+         damage = (self.dexterity * self.dexterity) / (self.dexterity + target.fighter.defense)
+
+-        attack_color = colors.PLAYER_ATTACK if self.entity.ai is None else colors.ENEMY_ATTACK
++        is_player    = self.entity.ai is None and self.entity.is_alive
++        attack_color = colors.PLAYER_ATTACK if is_player else colors.ENEMY_ATTACK
+```
+
+The message keeps the archer's name: `die()` does not rename the actor, only the screen shows it as `remains of Archer`.
+
+One odd case is left. In an enemy turn, a monster that takes a deadly arrow has already had its own turn when the arrow lands, so it can still hit you before it falls. It is rare, and Exercise 2 removes it.
 
 `FireAction` does not raise `Impossible` from inside the callbacks. By the time the arrow lands, the turn is spent; there is no one to tell "no".
 
@@ -537,9 +559,11 @@ Add the two commands to `game/data/keys.py`, after `DROP`:
 Put them in the help screen:
 
 ```diff
--    "Actions":     [PICKUP, INVENTORY, DROP, STAIRS, CHARACTER, HELP, MAIN_MENU],
-+    "Actions":     [PICKUP, INVENTORY, DROP, FIRE, AIM, STAIRS, CHARACTER, HELP, MAIN_MENU],
+-    "Actions":     [PICKUP, INVENTORY, DROP, STAIRS, LOOK, CHARACTER, HELP, MAIN_MENU],  # Part-21. Exercise 2: Look mode
++    "Actions":     [PICKUP, INVENTORY, DROP, FIRE, AIM, STAIRS, LOOK, CHARACTER, HELP, MAIN_MENU],  # Part-21. Exercise 2: Look mode
 ```
+
+If you skipped Part 21 Exercise 2, leave out `LOOK`.
 
 No default key used the space bar or Tab until now. `key_label()` would show the space bar as an empty `[   ]`, because the space is a printable character, and Tab as `TAB`, the name of the key in `KeySym`. Give both a name in `_SPECIAL_KEY_NAMES`:
 
@@ -555,7 +579,7 @@ In `game/game_states.py`, import the action:
 ```diff
      EscapeAction,
 +    FireAction,
-     PickupAction,
+     ItemAction,
 ```
 
 Then, in `MainGameState.event_keydown()`, after the drop key:
@@ -605,15 +629,22 @@ And add three methods to `MainGameState`, after `event_keydown()`:
             return None
 
         MessageLog.add_message("Select a target.", colors.NEEDS_TARGET)
-        return SingleRangedAttackState(
-            self.engine,
-            callback=lambda position: FireAction(*position),
-        )
+        return AimState(self.engine)
+```
+
+`aim()` opens a new state. Add it after `SingleRangedAttackState`:
+
+```python
+class AimState(SelectIndexState):
+    """Asks the player to pick the tile to shoot at."""
+
+    def on_index_selected(self, x: int, y: int) -> Action | None:
+        return FireAction(x, y)
 ```
 
 `shoot_nearest_enemy()` looks for its target like the lightning scroll of Part 11: the nearest visible actor. It also asks for a line of sight. The field of view and the Bresenham line do not always agree at the edge of a wall, and an enemy that you see but cannot hit would only waste the key press. `min()` with a `key` function returns the item with the smallest key, here the distance to the player.
 
-`aim()` uses the targeting state that the confusion scroll uses since Part 11: a cursor, the same keys, and a callback that turns the chosen tile into an action.
+`AimState` is a `SelectIndexState`, like the cursors of the scrolls since Part 11: the same cursor and the same keys. It only says what the chosen tile becomes: a `FireAction`. When the shot is done, the turn ends in `MainGameState`, as after any action from a targeting state.
 
 Both check the bow first, so a player with a sword in hand gets the message at once, not after picking a target. `FireAction` checks it again, because the archer does not go through these keys. None of these messages costs a turn: the methods return `None`, and no action runs.
 
@@ -665,15 +696,15 @@ Then the archer and the moved table:
 ```python
 # The archer carries a bow, so it is defined after the weapons
 archer = Actor(
-    char      = sprites.ARCHER,
-    color     = colors.ARCHER,
-    name      = "Archer",
-    ai        = ArcherEnemy(),
-    fighter   = Fighter(hp=10.0, defense=0.0, strength=2.0, dexterity=2.0),
+    char            = sprites.ARCHER,
+    color           = colors.ARCHER,
+    name            = "Archer",
+    ai              = ArcherEnemy(),
+    fighter         = Fighter(hp=10.0, defense=0.0, strength=2.0, dexterity=2.0),
     # Part-10. Exercise 2: Backpack growing scroll
-    inventory = Inventory(capacity=0, max_capacity=0),
-    level     = Level(xp_given=60),
-    equipment = Equipment(weapon=bow),
+    inventory       = Inventory(capacity=0, max_capacity=0),
+    level           = Level(xp_given=60),
+    equipment       = Equipment(weapon=bow),
 )
 
 # Spawn weights by floor: (floor_minimum, weight), sorted by floor
@@ -753,6 +784,8 @@ The character screen of Part 24 needs the new stat too. In `_character_text()`:
 +        ("Dexterity", _stat_text(fighter.base_dexterity, equipment.dexterity_bonus)),
 ```
 
+If you did Part 24 Exercise 2, put the new row before the `Weapon` and `Armor` rows, so that the stats stay together.
+
 ---
 
 ## Testing Part 27
@@ -785,7 +818,7 @@ The player can now fight from a distance, and so can the monsters. Key additions
 - **A ranged weapon**: `Equippable` has `dexterity_bonus` and a `ranged` flag; the bow takes the weapon slot, so it competes with the sword
 - **`FireAction`**: one action for the player and the monsters; it checks at once, hits the first actor on the line, and applies the damage when the arrow lands
 - **`prepare()`**: an animation hook that runs once before the first update; the arrow uses it to find its actor where the turn left everyone
-- **Two keys**: Space shoots the nearest visible enemy, Tab reuses the targeting state of Part 11 to aim
+- **Two keys**: Space shoots the nearest visible enemy, Tab opens `AimState`, a targeting cursor like the one of the scrolls (Part 11)
 - **`ArcherEnemy`**: a turret AI that lets `FireAction` decide when it can shoot
 
 **Local Class Diagram**:
@@ -804,12 +837,16 @@ game/
 ├── __init__.py
 ├── actions.py                  ← modified
 ├── animations.py               ← modified
-├── engine.py
+├── camera.py
+├── dice.py
+├── engine.py                   ← modified
 ├── exceptions.py
 ├── game_world.py
 ├── hud.py
 ├── game_states.py              ← modified
 ├── message_log.py
+├── morgue.py
+├── run_stats.py
 ├── setup_game.py
 ├── data/
 │   ├── __init__.py
@@ -906,25 +943,47 @@ Try each one on your own first. If one is too hard for now, do not let it stop y
         +ONE_ENEMY_AT_A_TIME      = False   # True plays each monster's animations before the next one acts
         ```
 
-        `handle_enemy_turns()` (`game/engine.py`) takes the list of monsters that have not acted yet. With the option on, it stops as soon as one of them starts an animation. Import `Animations` at the top of the file:
+        `handle_enemy_turns()` (`game/engine.py`) takes the list of monsters that have not acted yet. With the option on, it stops as soon as one of them starts an animation. First, a method that builds that list, after `end_turn()`:
 
         ```python
-        from game.animations import Animations
+            # Part-27. Exercise 2: One enemy at a time
+            def enemies(self) -> list[Actor]:
+                return [actor for actor in self.game_map.actors if actor is not self.player]
         ```
 
-        Then change the start of the method. The rest of it stays the same:
+        Then change the start of `handle_enemy_turns()`. The rest of it stays the same:
 
         ```diff
         -    def handle_enemy_turns(self) -> None:
-        -        for actor in list(self.game_map.actors):
         +    # Part-27. Exercise 2: One enemy at a time
         +    def handle_enemy_turns(self, waiting: list[Actor]) -> None:
+                 if not self.player.is_alive:
+                     return
+
+        -        for actor in list(self.game_map.actors):
         +        while waiting:
         +            if config.ONE_ENEMY_AT_A_TIME and Animations.playing:
         +                return
         +
-        +            actor = waiting.pop()
+        +            actor = waiting.pop(0)
                      if actor.ai:
+        ```
+
+        `pop(0)` takes the first monster of the list, so they act in the same order as before.
+
+        `take_turn()` plays the whole turn at once, so it repeats the call until nobody is waiting:
+
+        ```diff
+                 Animations.finish_all(self.game_map)
+        -        self.handle_enemy_turns()
+        -        Animations.finish_all(self.game_map)
+        +        # Part-27. Exercise 2: One enemy at a time
+        +        waiting = self.enemies()
+        +        while waiting and self.player.is_alive:
+        +            self.handle_enemy_turns(waiting)
+        +            Animations.finish_all(self.game_map)
+        +
+                 self.end_turn()
         ```
 
         In `game/game_states.py`, `run_enemy_turns()` builds the list, and calls itself again after each pause. It needs `Actor` for the type hint:
@@ -938,20 +997,16 @@ Try each one on your own first. If one is too hard for now, do not let it stop y
 
         ```diff
         -    def run_enemy_turns(self) -> BaseGameState:
-        -        if self.engine.player.is_alive:
-        -            self.engine.handle_enemy_turns()
+        -        self.engine.handle_enemy_turns()
         +    # Part-27. Exercise 2: One enemy at a time
         +    def run_enemy_turns(self, waiting: list[Actor] | None = None) -> BaseGameState:
-        +        player = self.engine.player
         +        if waiting is None:
-        +            waiting = [actor for actor in self.engine.game_map.actors if actor is not player]
+        +            waiting = self.engine.enemies()
         +
-        +        if player.is_alive:
-        +            self.engine.handle_enemy_turns(waiting)
-        +
-        +        if waiting and player.is_alive:
+        +        self.engine.handle_enemy_turns(waiting)
+        +        if waiting and self.engine.player.is_alive:
         +            return self.play_animations(then=lambda: self.run_enemy_turns(waiting))
-
+        +
                  return self.play_animations(then=self.finish_turn)
         ```
 
