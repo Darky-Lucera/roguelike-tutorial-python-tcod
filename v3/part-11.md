@@ -59,8 +59,8 @@ The spell code needs a reusable way to measure the distance from an entity to a 
 Then add the method to `Entity`:
 
 ```python
-def distance(self, x: int, y: int) -> float:
-    return math.hypot(self.x - x, self.y - y)
+    def distance(self, x: int, y: int) -> float:
+        return math.hypot(self.x - x, self.y - y)
 ```
 
 !!! tip "`math.hypot` vs manual sqrt"
@@ -274,11 +274,11 @@ Extend `game/data/colors.py`:
 The most direct approach to targeting is to override `get_action()`, install the cursor state as a side effect, and return nothing:
 
 ```python
-# naive approach: side effect, no return value
-def get_action(self, _consumer, engine):
-    from game.game_states import SingleRangedAttackState
-    engine.game_state = SingleRangedAttackState(...)
-    # returns None implicitly; the method appears to do nothing
+    # naive approach: side effect, no return value
+    def get_action(self, _consumer, engine):
+        from game.game_states import SingleRangedAttackState
+        engine.game_state = SingleRangedAttackState(...)
+        # returns None implicitly; the method appears to do nothing
 ```
 
 It runs, but it has two problems:
@@ -640,8 +640,8 @@ The targeting states respond to mouse clicks. Add the `MouseButtonDown` case to 
 The new line needs the same pylint comment as the `event_keydown` line below it: the base `event_mousebuttondown` always returns `None`, and pylint cannot see that subclasses override it.
 
 ```python
-def event_mousebuttondown(self, _event: tcod.event.MouseButtonDown) -> Action | None:
-    return None
+    def event_mousebuttondown(self, _event: tcod.event.MouseButtonDown) -> Action | None:
+        return None
 ```
 
 ---

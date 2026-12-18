@@ -104,24 +104,24 @@ class AreaRangedAttackState(SelectIndexState):
 The `on_render` method draws the preview, and we will rewrite it in each step. The simplest version draws a rectangular frame around the cursor. Add it to the class:
 
 ```python
-def on_render(self, console: tcod.console.Console) -> None:
-    super().on_render(console)
+    def on_render(self, console: tcod.console.Console) -> None:
+        super().on_render(console)
 
-    x, y = self.engine.mouse_location
-    game_map = self.engine.game_map
-    if not game_map.in_bounds(x, y) or not game_map.visible[x, y]:
-        return
+        x, y = self.engine.mouse_location
+        game_map = self.engine.game_map
+        if not game_map.in_bounds(x, y) or not game_map.visible[x, y]:
+            return
 
-    diameter = self.radius * 2 + 1
-    console.draw_frame(
-        x      = x - self.radius,
-        y      = y - self.radius,
-        width  = diameter,
-        height = diameter,
-        fg     = self.color,
-        bg     = None,
-        clear  = False,
-    )
+        diameter = self.radius * 2 + 1
+        console.draw_frame(
+            x      = x - self.radius,
+            y      = y - self.radius,
+            width  = diameter,
+            height = diameter,
+            fg     = self.color,
+            bg     = None,
+            clear  = False,
+        )
 ```
 
 `draw_frame` draws a rectangle outline. `clear=False` leaves the tiles inside untouched.
@@ -247,18 +247,18 @@ The fireball deals 20 damage over radius 3. That is less than the 30 of the ligh
 `GameState.use_item()` from Part 11 opens the single-target cursor for every request. Teach it the area case:
 
 ```diff
-     MessageLog.add_message(request.prompt, colors.NEEDS_TARGET)
--    self.engine.game_state = SingleRangedAttackState(self.engine, request.item)
-+    if isinstance(request, AreaTargetRequest):
-+        self.engine.game_state = AreaRangedAttackState(
-+            self.engine,
-+            item   = request.item,
-+            radius = request.radius,
-+            color  = request.color,
-+        )
-+    else:
-+        self.engine.game_state = SingleRangedAttackState(self.engine, request.item)
-     return None
+         MessageLog.add_message(request.prompt, colors.NEEDS_TARGET)
+-        self.engine.game_state = SingleRangedAttackState(self.engine, request.item)
++        if isinstance(request, AreaTargetRequest):
++            self.engine.game_state = AreaRangedAttackState(
++                self.engine,
++                item   = request.item,
++                radius = request.radius,
++                color  = request.color,
++            )
++        else:
++            self.engine.game_state = SingleRangedAttackState(self.engine, request.item)
+         return None
 ```
 
 The area check comes first, because an `AreaTargetRequest` is also a `TargetRequest`.
@@ -288,23 +288,23 @@ To make the preview and the damage agree, we need one answer to the question "wh
 First add small tile-query helpers. They keep the AoE code readable and give us one place to define what counts as blocking:
 
 ```python
-def is_transparent(self, x: int, y: int) -> bool:
-    if not self.in_bounds(x, y):
-        return False
+    def is_transparent(self, x: int, y: int) -> bool:
+        if not self.in_bounds(x, y):
+            return False
 
-    return bool(self.tiles["transparent"][x, y])
+        return bool(self.tiles["transparent"][x, y])
 
-def is_opaque(self, x: int, y: int) -> bool:
-    return not self.is_transparent(x, y)
+    def is_opaque(self, x: int, y: int) -> bool:
+        return not self.is_transparent(x, y)
 
-def is_walkable(self, x: int, y: int) -> bool:
-    if not self.in_bounds(x, y):
-        return False
+    def is_walkable(self, x: int, y: int) -> bool:
+        if not self.in_bounds(x, y):
+            return False
 
-    return bool(self.tiles["walkable"][x, y])
+        return bool(self.tiles["walkable"][x, y])
 
-def is_blocking(self, x: int, y: int) -> bool:
-    return not self.is_walkable(x, y)
+    def is_blocking(self, x: int, y: int) -> bool:
+        return not self.is_walkable(x, y)
 ```
 
 Now add two straight-line checks. They share the same shape, but answer different gameplay questions:
@@ -331,39 +331,39 @@ Both use `tcod.los`, and the AoE helpers below use `math`, so update the imports
 ```
 
 ```python
-def has_line_of_sight(self, origin_x: int, origin_y: int, target_x: int, target_y: int) -> bool:
-    if not self.in_bounds(origin_x, origin_y) or not self.in_bounds(target_x, target_y):
-        return False
-
-    if self.is_opaque(origin_x, origin_y):
-        return False
-
-    if self.is_opaque(target_x, target_y):
-        return False
-
-    path = tcod.los.bresenham((origin_x, origin_y), (target_x, target_y))
-    for x, y in path[1:-1]:
-        if self.is_opaque(x, y):
+    def has_line_of_sight(self, origin_x: int, origin_y: int, target_x: int, target_y: int) -> bool:
+        if not self.in_bounds(origin_x, origin_y) or not self.in_bounds(target_x, target_y):
             return False
 
-    return True
-
-def has_line_of_movement(self, origin_x: int, origin_y: int, target_x: int, target_y: int) -> bool:
-    if not self.in_bounds(origin_x, origin_y) or not self.in_bounds(target_x, target_y):
-        return False
-
-    if self.is_blocking(origin_x, origin_y):
-        return False
-
-    if self.is_blocking(target_x, target_y):
-        return False
-
-    path = tcod.los.bresenham((origin_x, origin_y), (target_x, target_y))
-    for x, y in path[1:-1]:
-        if self.is_blocking(x, y):
+        if self.is_opaque(origin_x, origin_y):
             return False
 
-    return True
+        if self.is_opaque(target_x, target_y):
+            return False
+
+        path = tcod.los.bresenham((origin_x, origin_y), (target_x, target_y))
+        for x, y in path[1:-1]:
+            if self.is_opaque(x, y):
+                return False
+
+        return True
+
+    def has_line_of_movement(self, origin_x: int, origin_y: int, target_x: int, target_y: int) -> bool:
+        if not self.in_bounds(origin_x, origin_y) or not self.in_bounds(target_x, target_y):
+            return False
+
+        if self.is_blocking(origin_x, origin_y):
+            return False
+
+        if self.is_blocking(target_x, target_y):
+            return False
+
+        path = tcod.los.bresenham((origin_x, origin_y), (target_x, target_y))
+        for x, y in path[1:-1]:
+            if self.is_blocking(x, y):
+                return False
+
+        return True
 ```
 
 !!! info "`tcod.los.bresenham`"
@@ -372,36 +372,36 @@ def has_line_of_movement(self, origin_x: int, origin_y: int, target_x: int, targ
 **`get_aoe_tiles_in_radius`** returns a boolean numpy mask of every tile within radius that has line of sight to the center:
 
 ```python
-def get_aoe_tiles_in_radius(self, center_x: int, center_y: int, radius: float) -> np.ndarray:
-    area = np.zeros((self.width, self.height), dtype=bool, order="F")
+    def get_aoe_tiles_in_radius(self, center_x: int, center_y: int, radius: float) -> np.ndarray:
+        area = np.zeros((self.width, self.height), dtype=bool, order="F")
 
-    if not self.in_bounds(center_x, center_y):
+        if not self.in_bounds(center_x, center_y):
+            return area
+
+        if radius < 0:
+            return area
+
+        if self.is_blocking(center_x, center_y):
+            return area
+
+        min_x = max(0,           math.floor(center_x - radius))
+        max_x = min(self.width,  math.ceil( center_x + radius) + 1)
+        min_y = max(0,           math.floor(center_y - radius))
+        max_y = min(self.height, math.ceil( center_y + radius) + 1)
+
+        radius_sqr = radius * radius + radius
+        for y in range(min_y, max_y):
+            dy = y - center_y
+            dy_sqr = dy * dy
+            for x in range(min_x, max_x):
+                dx = x - center_x
+                if dx * dx + dy_sqr > radius_sqr:
+                    continue
+
+                if self.has_line_of_sight(center_x, center_y, x, y):
+                    area[x, y] = True
+
         return area
-
-    if radius < 0:
-        return area
-
-    if self.is_blocking(center_x, center_y):
-        return area
-
-    min_x = max(0,           math.floor(center_x - radius))
-    max_x = min(self.width,  math.ceil( center_x + radius) + 1)
-    min_y = max(0,           math.floor(center_y - radius))
-    max_y = min(self.height, math.ceil( center_y + radius) + 1)
-
-    radius_sqr = radius * radius + radius
-    for y in range(min_y, max_y):
-        dy = y - center_y
-        dy_sqr = dy * dy
-        for x in range(min_x, max_x):
-            dx = x - center_x
-            if dx * dx + dy_sqr > radius_sqr:
-                continue
-
-            if self.has_line_of_sight(center_x, center_y, x, y):
-                area[x, y] = True
-
-    return area
 ```
 
 The circle test compares squared distances, which is mathematically equivalent to comparing distances but avoids `math.sqrt` entirely. The line-of-sight check then cuts out tiles that an opaque wall would shield.
@@ -415,16 +415,16 @@ Only this yes/no helper uses `r² + r`. The weighted version in Step 3 already f
 Now use the mask in both places. Rewrite `on_render` to highlight the matching tiles:
 
 ```python
-def on_render(self, console: tcod.console.Console) -> None:
-    super().on_render(console)
+    def on_render(self, console: tcod.console.Console) -> None:
+        super().on_render(console)
 
-    x, y = self.engine.mouse_location
-    game_map = self.engine.game_map
-    if not game_map.in_bounds(x, y) or not game_map.visible[x, y]:
-        return
+        x, y = self.engine.mouse_location
+        game_map = self.engine.game_map
+        if not game_map.in_bounds(x, y) or not game_map.visible[x, y]:
+            return
 
-    aoe = game_map.get_aoe_tiles_in_radius(x, y, self.radius)
-    console.bg[0 : game_map.width, 0 : game_map.height][aoe] = self.color
+        aoe = game_map.get_aoe_tiles_in_radius(x, y, self.radius)
+        console.bg[0 : game_map.width, 0 : game_map.height][aoe] = self.color
 ```
 
 `console.bg` is a numpy array of shape `(width, height, 3)`. Indexing it with a boolean mask sets the background color of every `True` tile in one operation.
@@ -467,43 +467,43 @@ The circle above has a hard edge: each tile is either fully highlighted or not. 
 Add `get_aoe_weights_in_radius` to `GameMap`. It returns a `float32` array where interior tiles carry `1.0` and edge tiles carry a value between `0.0` and `1.0`:
 
 ```python
-def get_aoe_weights_in_radius(self, center_x: int, center_y: int, radius: float) -> np.ndarray:
-    weights = np.zeros((self.width, self.height), dtype=np.float32, order="F")
+    def get_aoe_weights_in_radius(self, center_x: int, center_y: int, radius: float) -> np.ndarray:
+        weights = np.zeros((self.width, self.height), dtype=np.float32, order="F")
 
-    if not self.in_bounds(center_x, center_y):
+        if not self.in_bounds(center_x, center_y):
+            return weights
+
+        if radius < 0:
+            return weights
+
+        if self.is_blocking(center_x, center_y):
+            return weights
+
+        min_x = max(0,           math.floor(center_x - radius - 1.0))
+        max_x = min(self.width,  math.ceil( center_x + radius + 1.0) + 1)
+        min_y = max(0,           math.floor(center_y - radius - 1.0))
+        max_y = min(self.height, math.ceil( center_y + radius + 1.0) + 1)
+
+        for y in range(min_y, max_y):
+            dy = y - center_y
+            for x in range(min_x, max_x):
+                dx = x - center_x
+                dist = math.hypot(dx, dy)
+
+                if dist > radius + 1.0:
+                    continue
+
+                if not self.has_line_of_sight(center_x, center_y, x, y):
+                    continue
+
+                if dist <= radius:
+                    alpha = 1.0
+                else:
+                    alpha = max(0.0, 1.0 - (dist - radius))
+
+                weights[x, y] = alpha
+
         return weights
-
-    if radius < 0:
-        return weights
-
-    if self.is_blocking(center_x, center_y):
-        return weights
-
-    min_x = max(0,           math.floor(center_x - radius - 1.0))
-    max_x = min(self.width,  math.ceil( center_x + radius + 1.0) + 1)
-    min_y = max(0,           math.floor(center_y - radius - 1.0))
-    max_y = min(self.height, math.ceil( center_y + radius + 1.0) + 1)
-
-    for y in range(min_y, max_y):
-        dy = y - center_y
-        for x in range(min_x, max_x):
-            dx = x - center_x
-            dist = math.hypot(dx, dy)
-
-            if dist > radius + 1.0:
-                continue
-
-            if not self.has_line_of_sight(center_x, center_y, x, y):
-                continue
-
-            if dist <= radius:
-                alpha = 1.0
-            else:
-                alpha = max(0.0, 1.0 - (dist - radius))
-
-            weights[x, y] = alpha
-
-    return weights
 ```
 
 Unlike Step 2's `get_aoe_tiles_in_radius`, which only needed a yes/no threshold and so compared squared distances to avoid `math.sqrt`, here we need the *actual* fractional distance to compute the edge fade, so `math.hypot(dx, dy)` is the right tool (the same one we used in `Entity.distance`). Tiles within `radius` get `alpha = 1.0`. Tiles in the one-unit border zone get a linear fade down to `0.0`. Tiles beyond `radius + 1` are skipped.
@@ -520,27 +520,27 @@ Update `on_render` to scale the highlight color by each tile's weight. Add this 
 Then the final `on_render`:
 
 ```python
-def on_render(self, console: tcod.console.Console) -> None:
-    super().on_render(console)
+    def on_render(self, console: tcod.console.Console) -> None:
+        super().on_render(console)
 
-    x, y = self.engine.mouse_location
-    game_map = self.engine.game_map
-    if not game_map.in_bounds(x, y) or not game_map.visible[x, y]:
-        return
+        x, y = self.engine.mouse_location
+        game_map = self.engine.game_map
+        if not game_map.in_bounds(x, y) or not game_map.visible[x, y]:
+            return
 
-    weights = game_map.get_aoe_weights_in_radius(x, y, self.radius)
-    width  = game_map.width
-    height = game_map.height
-    min_x = max(0,      math.floor(x - self.radius - 1.0))
-    max_x = min(width,  math.ceil( x + self.radius + 1.0) + 1)
-    min_y = max(0,      math.floor(y - self.radius - 1.0))
-    max_y = min(height, math.ceil( y + self.radius + 1.0) + 1)
+        weights = game_map.get_aoe_weights_in_radius(x, y, self.radius)
+        width  = game_map.width
+        height = game_map.height
+        min_x = max(0,      math.floor(x - self.radius - 1.0))
+        max_x = min(width,  math.ceil( x + self.radius + 1.0) + 1)
+        min_y = max(0,      math.floor(y - self.radius - 1.0))
+        max_y = min(height, math.ceil( y + self.radius + 1.0) + 1)
 
-    for grid_y in range(min_y, max_y):
-        for grid_x in range(min_x, max_x):
-            alpha = weights[grid_x, grid_y]
-            if alpha > 0:
-                console.bg[grid_x, grid_y] = self.color.scale(alpha)
+        for grid_y in range(min_y, max_y):
+            for grid_x in range(min_x, max_x):
+                alpha = weights[grid_x, grid_y]
+                if alpha > 0:
+                    console.bg[grid_x, grid_y] = self.color.scale(alpha)
 ```
 
 The bounds `min_x/max_x/min_y/max_y` are precomputed to avoid iterating the entire map on every render frame. `Color.scale(factor)` multiplies each RGB channel by `factor` and rounds to the nearest integer; it is the method we added to `Color` back in Part 5. At `factor = 1.0` the color is unchanged; at `factor = 0.5` it is half as bright.
