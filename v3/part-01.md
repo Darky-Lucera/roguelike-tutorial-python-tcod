@@ -540,7 +540,7 @@ The only rule is that everything stays on the grid: one tile per cell, all the s
 
 ![extended tileset](images/curses_12x12_ex.png)
 
-That is the same Curses sheet with eight rows of art added below the original sixteen: a few sprites (hero, orc, dagger, and so on), plus directional art. This part only uses the hero tile; the rest waits for the [graphics appendix](append-3.md).
+That is the same Curses sheet with ten rows of art added below the original sixteen: a few sprites (hero, orc, dagger, and so on), plus directional art. This part only uses the hero tile; the rest waits for the [graphics appendix](append-3.md).
 
 [Download curses_12x12_ex.png](images/curses_12x12_ex.png){ download }
 
@@ -587,7 +587,7 @@ Next, load the extended sheet and point that codepoint at the hero tile:
 +        Path(__file__).parent / "res" / "curses_12x12_ex.png",
          16,
 -        16,
-+        24,  # the extended sheet adds 8 rows below the original 16
++        26,  # the extended sheet adds 10 rows below the original 16
          tcod.tileset.CHARMAP_CP437,
      )
 +
@@ -612,7 +612,7 @@ Then draw that codepoint instead of `"@"`:
     `0xE000` is simply the first slot of the Private Use Area: easy to remember, easy to type. That is enough for one sprite. Once a sheet grows to dozens of tiles, picking a codepoint by hand for each one gets tedious and easy to get wrong. The fix is to give each sprite a name, keep all the names in one module, and number them up from `0xE000`. This chapter only needs one sprite, so we are not there yet: the [graphics appendix](append-3.md) builds that module.
 
 !!! note "About the sheet layout"
-    CP437 uses all 256 cells of the original sheet, so there is no free cell for art: the sprites go in new rows below. The `16` and `24` we pass to `load_tilesheet` are how many tiles the image holds across and down, and they must match the image or tcod cannot cut it into tiles. The original sheet is `16 × 16 = 256` cells; the extended one adds eight rows of art below, for `16 × 24`.
+    CP437 uses all 256 cells of the original sheet, so there is no free cell for art: the sprites go in new rows below. The `16` and `26` we pass to `load_tilesheet` are how many tiles the image holds across and down, and they must match the image or tcod cannot cut it into tiles. The original sheet is `16 × 16 = 256` cells; the extended one adds ten rows of art below, for `16 × 26`.
 
     Growing *downward* is the safe direction. Tiles are numbered left to right, top to bottom, and `CHARMAP_CP437` assigns its 256 codepoints in that same order, exactly the sixteen original rows. Tiles numbered past the end of the list get no character, so new rows at the bottom leave the whole font intact, and the new tiles just wait for `remap`. Widening the sheet instead would shift the numbering, and every character past the first row would land on the wrong cell.
 

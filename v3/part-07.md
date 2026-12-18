@@ -473,7 +473,7 @@ We wire both back-references the same way: `self.fighter.entity = self` and `sel
  )
 ```
 
-Orcs are harder to kill (more HP, some defense) and hit harder than trolls, yet the troll is the common spawn (80% in Part 5's `place_entities`). That is deliberate, not a mismatch: the troll is the weak enemy you meet all the time. Its real tricks come later: fleeing at low HP in the exercises below, and regeneration in Part 18.
+Orcs are harder to kill (more HP, some defense) and hit harder than trolls, yet the troll is the common spawn (80% in Part 5's `place_entities`). That is deliberate, not a mismatch: the troll is the weak enemy you meet all the time. Its real tricks come later: fleeing at low HP in the exercises below, and regeneration in the Part 18 exercises.
 
 These starting numbers are simple on purpose, so we can check that the combat system works. Part 18 controls how often each monster appears with its procedural difficulty tables.
 

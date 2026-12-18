@@ -750,7 +750,7 @@ Post the welcome message after creating the engine:
 
 ## Replace print() with message_log in fighter.py
 
-All the `print()` calls from Parts 5 and 7 now go through `MessageLog.add_message()`. Because `MessageLog` is a static class, `melee_attack()` and `die()` can call it directly, with no extra parameters. `die()` is still called from the `hp` setter, as in Part 7.
+All the `print()` calls from Part 7 now go through `MessageLog.add_message()`. Because `MessageLog` is a static class, `melee_attack()` and `die()` can call it directly, with no extra parameters. `die()` is still called from the `hp` setter, as in Part 7.
 
 Add the import at the top of `game/entities/components/fighter.py`:
 

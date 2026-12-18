@@ -343,6 +343,18 @@ The box shows a `" Message "` title on the top frame row and a dim "Press any ke
 
 ## Continue in the main menu
 
+The menu needs to know where the save file is. Add its path to the `# Paths` block of `game/data/config.py`:
+
+```diff
+ # Paths
+ _ROOT     = Path(__file__).parent.parent.parent
+ RES_DIR   = _ROOT / "res"
++SAVE_DIR  = _ROOT / "savegames"
++SAVE_PATH = SAVE_DIR / "savegame.sav"
+```
+
+`SAVE_DIR` and `SAVE_PATH` are absolute `Path` values like `RES_DIR`. The menu, saving and loading all agree on the save file without joining paths at each call site.
+
 Add the key next to `KEY_NEW_GAME` in `game/data/keys.py`:
 
 ```python
@@ -541,8 +553,6 @@ The first two checks save the game, not the screen. A popup (an error message, a
 
 The `try/except` is there for every failure, such as a full disk or an object that `pickle` cannot store: the save is skipped and the error is logged, instead of crashing. This is a general rule worth remembering: `pickle` works well with plain classes and top-level functions; lambdas, open file handles, and GUI contexts will fail.
 
-`SAVE_DIR` and `SAVE_PATH`, staged in `config.py` in Part 13, are absolute `Path` values like `RES_DIR`. `save_game`, `MainGameState`, the menu, and `load_game` agree on the save file without any path-joining at call sites.
-
 !!! tip "Run it now"
     If you run `uv run main.py` now, you can check the whole save cycle before we handle death. The main menu appears, with Continue dimmed. Press `N`, walk a few steps, and press `Esc`: the terminal prints where the game was saved, and you are back at the menu with Continue enabled. Press `C` and you are back in the same spot, with the same message log.
 
@@ -589,7 +599,7 @@ Deleting can still fail. On Windows, for example, `unlink()` raises a `Permissio
 
 ---
 
-## Complete file listing for Part 14
+## The save and load code in engine.py
 
 After this part, the save and load code in `game/engine.py` looks like this:
 
@@ -659,11 +669,11 @@ Run the game with `uv run main.py` (or `python main.py`):
 - [ ] Pressing `C` with no save shows `"No saved game to load."`
 - [ ] `N` starts a new game
 - [ ] Play for a few turns (pick up items, fight enemies)
-- [ ] Press `Esc` or close the window, the terminal prints where the game was saved
-- [ ] Run the game again, `C` loads the game with the same map, entities, and message log
-- [ ] Die in combat, the game-over screen appears
-- [ ] Press `Esc` to quit (or return to the menu), no new save is written
-- [ ] Run the game again, `C` shows `"No saved game to load."` because death deleted it
+- [ ] Press `Esc` or close the window: the terminal prints where the game was saved
+- [ ] Run the game again: `C` loads the game with the same map, entities, and message log
+- [ ] Die in combat: the game-over screen appears
+- [ ] Press `Esc` to quit (or return to the menu): no new save is written
+- [ ] Run the game again: `C` shows `"No saved game to load."` because death deleted it
 
 ---
 
@@ -719,7 +729,7 @@ game/
 ├── data/
 │   ├── __init__.py
 │   ├── colors.py               ← modified
-│   ├── config.py
+│   ├── config.py               ← modified
 │   ├── keys.py                 ← modified
 │   └── sprites.py
 ├── entities/

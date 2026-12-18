@@ -7,7 +7,9 @@ This appendix explains the most common effects, what they represent, how they ar
 !!! info "Before reading"
     These effects extend `Fighter.melee_attack()` in `game/entities/components/fighter.py`. [Appendix 1](append-1.md) already mentions critical hits and hit chance separation (dodge, parry, block) briefly in its "Other Adjustments" section. This appendix develops those ideas in full.
 
-    Only melee attacks go through `melee_attack()`. The lightning scroll ([Part 11](part-11.md)) and the fireball scroll ([Part 12](part-12.md)) call `take_damage()` directly, so none of these effects apply to them. If you want a fire resistance to protect against the fireball, apply it in that consumable too, or move the shared steps into one function that every damage source calls.
+    Only melee attacks go through `melee_attack()`. The lightning scroll ([Part 11](part-11.md)) and the fireball scroll ([Part 12](part-12.md)) call `take_damage()` directly, and the arrows of [Part 27](part-27.md) use `Fighter.ranged_attack()`, so none of these effects apply to them. For arrows, copy the effect into `ranged_attack()` too, as Part 27 suggests for critical hits. If you want a fire resistance to protect against the fireball, apply it in that consumable too, or move the shared steps into one function that every damage source calls.
+
+    The snippets roll with `dice.rng`, the generator from Part 7, Exercise 2, so a run stays reproducible from its seed.
 
 !!! note "The snippets below are design sketches"
     Most attribute names used here, such as `accuracy`, `evasion`, `block_chance`, or `status_resistance`, are illustrative. They do not exist on the tutorial's `Fighter` yet; add the ones you need to your own components before using the code. The parry and counterattack section is the exception: it integrates concretely with the tutorial's API.
@@ -29,7 +31,7 @@ A critical hit represents a strike that lands especially well: a precise blow to
 The most common approach is a probability check on the attacker's side, followed by a multiplier on the damage:
 
 ```python
-if random() < attacker.critical_chance:
+if dice.rng.random() < attacker.critical_chance:
     damage = base_damage * attacker.critical_multiplier
 
 else:
@@ -57,7 +59,7 @@ The other side of this is that critical hits are exciting because they are **rar
 An attack can fail not because the defender did anything, but because the attacker missed. The sword swung wide, or the arrow hit the wall.
 
 ```python
-if random() < attacker.miss_chance:
+if dice.rng.random() < attacker.miss_chance:
     damage = 0.0  # miss
 else:
     damage = base_damage
@@ -77,7 +79,7 @@ total = attacker.accuracy + defender.evasion
 hit_chance = attacker.accuracy / total if total > 0 else 1.0
 hit_chance = clamp(hit_chance, min_hit_chance, max_hit_chance)
 
-if random() > hit_chance:
+if dice.rng.random() > hit_chance:
     damage = 0.0  # miss
 else:
     damage = base_damage
@@ -94,7 +96,7 @@ The difference from miss matters mostly in context. When an attacker misses, som
 Dodge is usually calculated on the defender's side:
 
 ```python
-if random() < defender.dodge_chance:
+if dice.rng.random() < defender.dodge_chance:
     damage = 0.0  # dodged
 else:
     damage = base_damage
@@ -106,7 +108,7 @@ The attacker's accuracy appears here too, now as a penalty to the dodge chance r
 dodge_chance = defender.evasion - attacker.accuracy
 dodge_chance = clamp(dodge_chance, min_dodge_chance, max_dodge_chance)
 
-if random() < dodge_chance:
+if dice.rng.random() < dodge_chance:
     damage = 0.0  # dodged
 else:
     damage = base_damage
@@ -136,7 +138,7 @@ Unlike dodge, parry usually means interfering with the attack directly. That is 
 ```python
 def melee_attack(self, target: Actor, is_counterattack: bool = False) -> None:
     ...
-    if not is_counterattack and random() < target.fighter.parry_chance:
+    if not is_counterattack and dice.rng.random() < target.fighter.parry_chance:
         damage = 0.0
         target.fighter.can_counterattack = True
     else:
@@ -171,7 +173,7 @@ def melee_attack(
         critical_bonus: float = 0.0,
 ) -> None:
     ...
-    if random() < self.critical_chance + critical_bonus:
+    if dice.rng.random() < self.critical_chance + critical_bonus:
         ...
 ```
 
@@ -190,7 +192,7 @@ Unlike parry, block does not need to represent a precise, skillful response. Tha
 - **Probabilistic block with percentage reduction**:
 
     ```python
-    if random() < defender.block_chance:
+    if dice.rng.random() < defender.block_chance:
         damage = base_damage * (1.0 - defender.block_reduction)
     else:
         damage = base_damage
@@ -207,7 +209,7 @@ Unlike parry, block does not need to represent a precise, skillful response. Tha
 - **Mixed approach**:
 
     ```python
-    if random() < defender.block_chance:
+    if dice.rng.random() < defender.block_chance:
         damage = max(0.0, base_damage - defender.block_value)
         damage = damage * (1.0 - defender.block_reduction)
     else:
@@ -288,7 +290,7 @@ These are status effects, and they follow a common pattern:
 status_chance = attacker.status_chance * (1.0 - defender.status_resistance)
 status_chance = clamp(status_chance, 0.0, 1.0)
 
-if attack_hit and random() < status_chance:
+if attack_hit and dice.rng.random() < status_chance:
     defender.apply_status(status_effect)
 ```
 
@@ -349,13 +351,13 @@ When several defensive effects are active at once (dodge, parry, block), there a
 **Independent rolls**:
 
 ```python
-if random() < dodge_chance:
+if dice.rng.random() < dodge_chance:
     result = "dodge"
 
-elif random() < parry_chance:
+elif dice.rng.random() < parry_chance:
     result = "parry"
 
-elif random() < block_chance:
+elif dice.rng.random() < block_chance:
     result = "block"
 
 else:
@@ -367,7 +369,7 @@ Easy to read and easy to write, but the real probabilities are not the ones you 
 **Single table roll**:
 
 ```python
-roll = random()
+roll = dice.rng.random()
 
 if roll < dodge_chance:
     result = "dodge"

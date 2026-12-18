@@ -174,7 +174,7 @@ Add the bow and the archer to `game/data/sprites.py`:
 +BOW           = "}"
 ```
 
-In `game/data/colors.py`, add a color for each, and two for the arrow at the end of the animation colors:
+In `game/data/colors.py`, add a color for each, and one for the arrow at the end of the animation colors:
 
 ```diff
  OGRE                = Color(130, 110,  70)
@@ -801,7 +801,7 @@ Run the game with `uv run main.py` (or `python main.py`):
 - [ ] Targeting your own tile, a tile out of sight, or an empty tile with no actor anywhere on the line shows a message and costs no turn
 - [ ] With a wall between you and your target, the game says "You have no clear shot."; with a monster between you and your target, the first monster takes the arrow
 - [ ] Archers appear from floor 3, never move, and shoot you every turn they can see you
-- [ ] An archer stops shooting once you are out of its sight. On the turn you step out, it can still shoot once: enemies see with the field of view from the start of the turn (Part 6)
+- [ ] An archer stops shooting once you are out of its sight. Behind a wall it stops at once, because the arrow needs a clear line. If you leave its sight by walking away in the open, it can still shoot once on that turn: enemies see with the field of view from the start of the turn (Part 6)
 - [ ] The level-up menu shows four options, and `d` raises your dexterity
 - [ ] The character screen (`S`) shows your dexterity, with 2 points from equipment while the bow is equipped
 - [ ] A new game saves and loads with an archer on the map

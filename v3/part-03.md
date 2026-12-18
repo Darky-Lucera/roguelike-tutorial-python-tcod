@@ -332,7 +332,7 @@ Before:          After:
 # # . # #        # # . # #
 ```
 
-On the left, the corridor and the room look separated by a wall. But from Part 5 on the player moves diagonally, and from Part 6 the monsters do too, so an orc could slip through that corner and seem to walk through the wall. We dig one more tile to turn the gap into a normal opening, as on the right.
+On the left, the corridor and the room look separated by a wall. But the player already moves diagonally (Part 1, Exercise 1), and from Part 6 the monsters do too, so an orc could slip through that corner and seem to walk through the wall. We dig one more tile to turn the gap into a normal opening, as on the right.
 
 Add this function above `generate_dungeon`:
 

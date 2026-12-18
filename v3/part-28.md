@@ -40,7 +40,7 @@ So the rules are:
 - **No file**: use the default keys. Most players never write one.
 - **A file that cannot be read**: warn, and use the default keys.
 - **A bad entry** (an unknown command or key name): warn, ignore that entry, and keep reading the rest.
-- **Two commands with the same key on one screen**: say which ones, and ignore the whole file. Only one of the two commands could ever see that key, and we cannot know which one the player wanted to move. The default keys are easier to understand than a file applied by halves.
+- **Two commands with the same key on one screen**: say which ones, and ignore the whole file. Only one of the two commands could ever see that key, and we cannot know which one the player wanted to move. The default keys are easier to understand than a file that is only partly applied.
 
 The warnings go to the terminal through `logging`, as the save errors did in Part 14.
 
@@ -518,7 +518,8 @@ The keys must be loaded once, before the first screen appears. `main.py` already
     DRAIN_SCROLL     = tcod.event.KeySym.R  # Part-11. Exercise 2: Drain scroll
     TELEPORT_SCROLL  = tcod.event.KeySym.T  # Part-11. Exercise 3: Teleport scroll
 
-    # Part-23: equipment keys are numbers; weapons 1-5, armor 6-0.
+    # Part-10. Exercise 4: Item hotkey constants and key_label
+    # Equipment keys are numbers: weapons 1-5, armor 6-0.
     DAGGER        = tcod.event.KeySym.N1
     SWORD         = tcod.event.KeySym.N2
     BOW           = tcod.event.KeySym.N3

@@ -307,16 +307,9 @@ First add small tile-query helpers. They keep the AoE code readable and give us 
         return not self.is_walkable(x, y)
 ```
 
-Now add two straight-line checks. They share the same shape, but answer different gameplay questions:
+Now add a straight-line check. **`has_line_of_sight`** asks whether vision can pass along the line, so it uses `is_opaque`. The fireball AoE uses it, so the blast follows the same rule as vision: opaque tiles stop it, transparent tiles do not.
 
-- **`has_line_of_sight`** asks whether vision can pass along the line, so it uses `is_opaque`.
-- **`has_line_of_movement`** asks whether a straight-line path can be traversed, so it uses `is_blocking`.
-
-The fireball AoE uses `has_line_of_sight`, so the blast follows the same rule as vision: opaque tiles stop it, transparent tiles do not.
-
-`has_line_of_movement` has the same shape but answers a different question: can something travel along this straight line, or does a non-walkable tile block it? This part never calls it. We write it now, next to its twin, because it is what a straight-line movement effect needs, such as a charge or dash spell that must stop at the first wall.
-
-Both use `tcod.los`, and the AoE helpers below use `math`, so update the imports at the top of `game/map/game_map.py`:
+It uses `tcod.los`, and the AoE helpers below use `math`, so update the imports at the top of `game/map/game_map.py`:
 
 ```diff
  from __future__ import annotations
@@ -347,27 +340,10 @@ Both use `tcod.los`, and the AoE helpers below use `math`, so update the imports
                 return False
 
         return True
-
-    def has_line_of_movement(self, origin_x: int, origin_y: int, target_x: int, target_y: int) -> bool:
-        if not self.in_bounds(origin_x, origin_y) or not self.in_bounds(target_x, target_y):
-            return False
-
-        if self.is_blocking(origin_x, origin_y):
-            return False
-
-        if self.is_blocking(target_x, target_y):
-            return False
-
-        path = tcod.los.bresenham((origin_x, origin_y), (target_x, target_y))
-        for x, y in path[1:-1]:
-            if self.is_blocking(x, y):
-                return False
-
-        return True
 ```
 
 !!! info "`tcod.los.bresenham`"
-    `tcod.los.bresenham((x0, y0), (x1, y1))` returns a numpy array of `(x, y)` integer pairs tracing the straight line from `(x0, y0)` to `(x1, y1)`, endpoints included. It uses the [Bresenham line algorithm](https://en.wikipedia.org/wiki/Bresenham%27s_line_algorithm): integer arithmetic only, no floating-point rounding. We slice `path[1:-1]` to skip origin and target since both line helpers already verified those tiles above; only the intermediate cells determine whether the line is clear.
+    `tcod.los.bresenham((x0, y0), (x1, y1))` returns a numpy array of `(x, y)` integer pairs tracing the straight line from `(x0, y0)` to `(x1, y1)`, endpoints included. It uses the [Bresenham line algorithm](https://en.wikipedia.org/wiki/Bresenham%27s_line_algorithm): integer arithmetic only, no floating-point rounding. We slice `path[1:-1]` to skip origin and target since the function already verified those tiles above; only the intermediate cells determine whether the line is clear.
 
 **`get_aoe_tiles_in_radius`** returns a boolean numpy mask of every tile within radius that has line of sight to the center:
 
@@ -591,7 +567,7 @@ Run the game with `uv run main.py` (or `python main.py`):
 - [ ] Lightning and confusion still work as in Part 11
 
 !!! danger "Fireball can hit you"
-    The fireball does not exempt the player from its AoE, this is intentional. Don't stand in the blast radius.
+    The fireball does not exempt the player from its AoE. This is intentional. Don't stand in the blast radius.
 
 ---
 
@@ -602,7 +578,7 @@ The targeting system now handles areas too. Key additions:
 - **`AreaTargetRequest`**: a `TargetRequest` that also carries `radius` and `color`
 - **`AreaRangedAttackState`**: previews the area under the cursor
 - **`GameMap` tile queries**: `is_transparent`, `is_opaque`, `is_walkable`, `is_blocking`
-- **Line checks**: `has_line_of_sight` and `has_line_of_movement`, built on `tcod.los.bresenham`
+- **Line check**: `has_line_of_sight`, built on `tcod.los.bresenham`
 - **AoE helpers**: `get_aoe_tiles_in_radius` (a yes/no mask) and `get_aoe_weights_in_radius` (weights for a soft edge)
 - **`FireballDamageConsumable`**: damage scaled by the same weights the preview draws
 

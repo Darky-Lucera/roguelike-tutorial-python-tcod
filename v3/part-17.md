@@ -4,7 +4,7 @@ In **Part 16** the dungeon got deeper: stairs lead to new floors, and every floo
 
 ## What You Will Build
 
-By the end of Part 17, the player gains experience from defeating enemies. When the XP bar fills, a level-up screen appears and the player chooses a bonus: more HP, more attack, or more defense. Each level-up also heals the player to full HP.
+By the end of Part 17, the player gains experience from defeating enemies. When the XP bar fills, a level-up screen appears and the player chooses a bonus: more HP, more strength, or more defense. Each level-up also heals the player to full HP.
 
 ## Learning goals
 
@@ -788,7 +788,12 @@ The next parts assume you did these exercises. Try each one on your own first. I
 
     The HUD already renders an XP bar via `render_xp_bar` (added in the main tutorial). Extend it with the full color gradient and the level number embedded on the left.
 
-    `XP_LEVEL_WIDTH = 4` is already defined in `game/data/config.py` (added in Part 13). `hud.py` reads it as `config.XP_LEVEL_WIDTH`.
+    Add the width of the level prefix to the HUD layout block of `game/data/config.py`, and read it in `hud.py` as `config.XP_LEVEL_WIDTH`:
+
+    ```diff
+     BAR_WIDTH      = 24
+    +XP_LEVEL_WIDTH = 4  # Part-17. Exercise 1: XP display
+    ```
 
     Add `current_level` to the `render_xp_bar` parameters and pass `self.player.level.current_level` from `Engine.render()`.
 

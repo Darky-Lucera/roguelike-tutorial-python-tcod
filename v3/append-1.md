@@ -297,14 +297,14 @@ Adding variance makes repeated attacks feel less mechanical. The same attacker a
 - **Multiplicative variance** scales with the result:
 
     ```python
-    variance = random.uniform(0.85, 1.15)
+    variance = dice.rng.uniform(0.85, 1.15)
     damage = max(MIN_DAMAGE, formula_result * variance)
     ```
 
 - **Additive spread** uses a fixed range:
 
     ```python
-    spread = random.uniform(-SPREAD, SPREAD)
+    spread = dice.rng.uniform(-SPREAD, SPREAD)
     damage = max(MIN_DAMAGE, formula_result + spread)
     ```
 
@@ -384,7 +384,7 @@ The formula is part of the game's progression model. Revisit it whenever you cha
 
 ### What This Tutorial Uses
 
-It helps to see the three formulas side by side with the numbers this tutorial actually uses. These are the base stats of the player and the main-path monsters (Parts 7 and 18). Level-ups (Part 17) and equipment (Part 23) change them, Part 23 makes the ogre stronger, and so can you: if you change a stat, the tables below change with it.
+It helps to see the three formulas side by side with the numbers this tutorial actually uses. These are the base stats of the player and the main-path melee monsters (Parts 7 and 18). Level-ups (Part 17) and equipment (Part 23) change them, Part 23 makes the ogre stronger, and so can you: if you change a stat, the tables below change with it. The archer of Part 27 is left out, because it fights from a distance.
 
 **Initial stats**:
 

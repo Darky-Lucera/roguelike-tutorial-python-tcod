@@ -814,10 +814,10 @@ The next parts assume you did these exercises. Try each one on your own first. I
 
     If you make the duration configurable in `Engine`, name that setting `memory_duration` so it is not confused with the `game_map.memory` array.
 
-    To test it, look into a side corridor, then take one step so you no longer see it. With `memory_duration=10`, and counting that step, the corridor goes dark on the tenth turn. With `fading_memory=False`, it stays.
-
     !!! tip "Keep it, or turn it off?"
         Decide whether you want fading memory for the rest of the tutorial. The following parts assume permanent memory, the default before this exercise. If you prefer that, make fading memory easy to switch off. The reference implementation uses a `fading_memory` flag on `Engine` for this; with `fading_memory=False`, the game behaves as before.
+
+    To test it, look into a side corridor, then take one step so you no longer see it. With `memory_duration=10`, and counting that step, the corridor goes dark on the tenth turn. With `fading_memory=False`, it stays.
 
     ??? note "Reference implementation"
         In `GameMap.__init__()` (`game/map/game_map.py`):

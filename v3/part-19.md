@@ -65,13 +65,13 @@ The dungeon needs a bottom. Add the number of floors and the size of the boss ro
  # Limits by floor: (floor_minimum, value), sorted by floor
 ```
 
-Nine normal floors and the boss floor are enough for a full run that does not take an evening. If you want a longer game later, this is the only number to change, together with the spawn tables of Part 18 (they say what appears on each floor).
+Nine normal floors and the boss floor are enough for a full run that does not take an evening. If you want a longer game later, change this number, and extend the spawn tables of Part 18 so the new floors have something to spawn.
 
 ---
 
 ## Grakh
 
-The boss is a normal `Actor`, like the orc and the troll. Only his numbers are different. First his sprite and color.
+Grakh is a demon, the lord of the last floor. In the code he is a normal `Actor`, like the orc and the troll: only his numbers are different. First his sprite and color.
 
 In `game/data/sprites.py`:
 
@@ -121,7 +121,7 @@ Grakh has no entry in `monster_chances`, so the random spawns of Part 18 never p
     In every row, Grakh needs fewer hits than the player does. A player who only uses melee loses. The way to win is the one the Background talks about: keep a few lightning, fireball or confusion scrolls for this fight.
 
 !!! question "Isn't this the boring kind of enemy?"
-    Yes. Part 18 ended by warning about enemies that are only bigger numbers, and Grakh is exactly that: an orc with more of everything. For now that is fine, because this part is about the ending, not about the boss. Giving him a personality is up to you: try the question that ends [Part 18](part-18.md#a-cast-not-a-difficulty-curve), "this enemy makes the player...", on him.
+    Yes. Part 18 ended by warning about enemies that are only bigger numbers, and Grakh is exactly that: a demon on the outside, but in the numbers an orc with more of everything. For now that is fine, because this part is about the ending, not about the boss. Giving him a personality is up to you: try the question that ends [Part 18](part-18.md#a-cast-not-a-difficulty-curve), "this enemy makes the player...", on him.
 
 ---
 

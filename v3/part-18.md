@@ -475,6 +475,11 @@ Finally, remove the five arguments from `new_game()` in `game/setup_game.py`, an
 
     As a general rule: *adding* required state breaks old saves, *removing* reads does not.
 
+!!! tip "Run it now"
+    If you run the game now with `uv run main.py` (or `python main.py`), you can check the new tables on the first floors. Floor 1 is small, six rooms at most, and holds only health potions and chests. Take the stairs down: confusion scrolls start to appear on floor 2, and the floors grow as you go deeper.
+
+    Running the game after a change that touches several files is a good habit: if something broke, you know it was one of the last few changes.
+
 ---
 
 ## Visualizing the difficulty curve

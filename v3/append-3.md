@@ -28,7 +28,7 @@ Rather than hunt for gaps, take the sprite ids from the Unicode **Private Use Ar
 
     Taller, never wider. `load_tilesheet` numbers tiles left to right, top to bottom, and assigns the codepoints in `CHARMAP_CP437` to the tiles in that same order. `CHARMAP_CP437` has 256 entries, exactly the sixteen rows of a 16-column sheet. Any tile numbered past the end of the list gets no character, so rows added at the bottom leave the whole font intact, and the new tiles sit unassigned until `remap` points something at them. Widen the sheet instead and the numbering shifts under the charmap: with 20 columns, tile 16 is no longer the first cell of the second row but the 17th cell of the first, so every character past the first row lands on the wrong art.
 
-    The tutorial's sheet has eight extra rows below the original sixteen, 24 in total. Rows 16 to 18 hold the actors, their mirrored art and the items; rows 19 to 23 hold the directional art that the facing sections at the end of this appendix put to work.
+    The tutorial's sheet has ten extra rows below the original sixteen, 26 in total. Rows 16 to 18 hold the actors, their mirrored art and the items; rows 19 to 25 hold the directional art that the facing sections at the end of this appendix put to work.
 
 ---
 
@@ -85,7 +85,6 @@ SCROLL = PUA + 6
 
 # One tile, many names: every scroll reuses the same SCROLL sprite.
 HEALTH_POTION    = POTION
-MANA_POTION      = POTION
 
 BACKPACK_SCROLL  = SCROLL
 CONFUSION_SCROLL = SCROLL
@@ -132,6 +131,8 @@ class SpriteGlyphs:
 CurrentGlyphs: type[SpriteGlyphs] | type[CharGlyphs] = SpriteGlyphs if USE_SPRITES else CharGlyphs
 ```
 
+Three names are enough to show the idea. The [complete `sprites.py`](#the-complete-sprites-module) at the end of the facing sections lists every one.
+
 !!! question "Why doesn't `SpriteGlyphs` inherit from `CharGlyphs`?"
     A natural first instinct is to make `SpriteGlyphs` a subclass of `CharGlyphs`, overriding only the names that have art, so anything without a sprite falls back to its character automatically:
 
@@ -176,14 +177,14 @@ Load the right sheet for the current mode, with its matching row count, and call
 +        config.RES_DIR / ("curses_12x12_ex.png" if sprites.USE_SPRITES else "curses_12x12.png"),
          16,
 -        16,
-+        (24 if sprites.USE_SPRITES else 16), # 8 sprite rows
++        (26 if sprites.USE_SPRITES else 16), # 10 sprite rows
          tcod.tileset.CHARMAP_CP437,
      )
 +    if sprites.USE_SPRITES:
 +        sprites.init_sprites(tileset)
 ```
 
-The row count follows the same flag as the filename: the original sheet is 16 rows tall, the extended one is 24, and passing a count that does not match the image leaves tcod unable to cut it into tiles. `init_sprites` follows the flag too: every sprite lives in rows 16 and later, which the plain sheet does not have, and `tileset.remap` raises `IndexError` for a tile that does not exist. Character mode never draws a sprite codepoint, so it has nothing to remap.
+The row count follows the same flag as the filename: the original sheet is 16 rows tall, the extended one is 26, and passing a count that does not match the image leaves tcod unable to cut it into tiles. `init_sprites` follows the flag too: every sprite lives in rows 16 and later, which the plain sheet does not have, and `tileset.remap` raises `IndexError` for a tile that does not exist. Character mode never draws a sprite codepoint, so it has nothing to remap.
 
 !!! warning "Parenthesize the ternary"
     `/` binds tighter than `if ... else`. Without the inner parentheses, `RES_DIR / "a" if flag else "b"` parses as `(RES_DIR / "a") if flag else "b"`: the `False` branch would return the bare string `"b"`, never joined to `RES_DIR`. Wrap the whole conditional before joining it to the path.
@@ -432,7 +433,7 @@ A flipping actor declares its two tiles instead of a single `char`, but only whe
 
 (This is where Option A stops needing a translation note: there is only one glyph set, so skip `_directional2` below and build `DirectionalGraphic2(sprites.PLAYER, sprites.PLAYER_FLIPPED)` directly, with no flag and no fallback to consider.)
 
-A per-actor `if sprites.USE_SPRITES else None` would work, but five monsters mean five chances to forget it. Centralize the decision instead, in `game/entities/factories.py`:
+A per-actor `if sprites.USE_SPRITES else None` would work, but six monsters mean six chances to forget it. Centralize the decision instead, in `game/entities/factories.py`:
 
 ```diff
 -from game.entities.components.graphic import DirectionalGraphic2
@@ -642,9 +643,9 @@ class SpriteGlyphs:
     # repeat the same +10 .. +17 offsets inside their own blocks.
 ```
 
-In the full game the corpse moves to `PUA + 1000`, the chest and consumables to the 2000s, weapons and armor to the 3000s, and the stairs to the 4000s. The direction offsets follow the `GraphicDirection` order, and renumbering ids changes nothing on screen: the ids are the game's names for tiles, the cells of the sheet have not moved, and `init_sprites` remains the only bridge between the two.
+The other actors take the next blocks in sheet order: the ghoul at `PUA + 300`, the ogre at `400`, the archer at `500`, and Grakh at `600`. The corpse moves to `PUA + 1000`, the chest, the consumables and the Durum to the 2000s, weapons and armor to the 3000s, and the stairs to the 4000s. The direction offsets follow the `GraphicDirection` order, and renumbering ids changes nothing on screen: the ids are the game's names for tiles, the cells of the sheet have not moved, and `init_sprites` remains the only bridge between the two.
 
-This art fills rows 19 through 23 of the sheet: one row per actor (player, orc, troll, ghoul, ogre in the full game), eight columns in `GraphicDirection` order. `init_sprites` gains one line per tile; the player's row shows the pattern, and each other actor repeats it one row further down:
+This art fills rows 19 through 25 of the sheet: one row per actor (player, orc, troll, ghoul, ogre, archer, Grakh), eight columns in `GraphicDirection` order. `init_sprites` gains one line per tile; the player's row shows the pattern, and each other actor repeats it one row further down:
 
 ```python
     tileset.remap(SpriteGlyphs.PLAYER_DOWN,       0, 19)
@@ -656,6 +657,214 @@ This art fills rows 19 through 23 of the sheet: one row per actor (player, orc, 
     tileset.remap(SpriteGlyphs.PLAYER_LEFT,       6, 19)
     tileset.remap(SpriteGlyphs.PLAYER_DOWN_LEFT,  7, 19)
 ```
+
+### The complete sprites module
+
+With every block decided, here is the whole of `game/data/sprites.py`. Each actor and item of the game has its own tile, and every scroll shares the `SCROLL` tile. The map tiles and the animation effects stay characters in both modes, so they live outside the two classes. The eight direction ids of an actor are consecutive and match the columns of its row, so `init_sprites` remaps them in a loop instead of 56 separate lines.
+
+??? example "game/data/sprites.py"
+    ```python
+    from __future__ import annotations
+
+    import tcod
+
+    USE_SPRITES: bool = True
+
+    # Sprite ids live in the Unicode Private Use Area (PUA), so they never collide with
+    # a real character. PUA marks its start; each sprite is a small offset from it.
+    PUA = 0xE000
+
+    # Map tiles and effects stay characters in both modes.
+    UNKNOWN = "?"
+    UNSEEN  = " "
+    FLOOR   = " "
+    WALL    = "#"
+    WATER   = "~" # Part-2. Exercise 3: Add a new tile type
+
+    FIREBALL  = "*"
+    CONFUSION = "."
+
+    PROJECTILE_HORIZONTAL = "-"
+    PROJECTILE_VERTICAL   = "|"
+    PROJECTILE_RISING     = "/"
+    PROJECTILE_FALLING    = "\\"
+
+
+    class CharGlyphs:
+        PLAYER = "@"
+        ORC    = "o"
+        TROLL  = "T"
+        GHOUL  = "g" # Part-18. Exercise 2: New monster: Ghoul
+        OGRE   = "O"
+        ARCHER = "a"
+        GRAKH  = "G"
+
+        CORPSE = "%"
+        CHEST  = "$" # Part-5. Exercise 3: Passive blocking entities
+
+        HEALTH_POTION    = "!"
+        BACKPACK_SCROLL  = "?" # Part-10. Exercise 2: Backpack growing scroll
+        CONFUSION_SCROLL = "~"
+        FIREBALL_SCROLL  = "~"
+        LIGHTNING_SCROLL = "~"
+        MAPPING_SCROLL   = "~" # Part-11. Exercise 1: Scroll of mapping
+        DRAIN_SCROLL     = "~" # Part-11. Exercise 2: Drain scroll
+        TELEPORT_SCROLL  = "~" # Part-11. Exercise 3: Teleport scroll
+        DURUM            = "&"
+
+        DAGGER        = "/"
+        SWORD         = "/"
+        BOW           = "}"
+        LEATHER_ARMOR = "["
+        CHAIN_MAIL    = "["
+
+        DOWN_STAIRS = ">"
+        UP_STAIRS   = "<"
+
+
+    class SpriteGlyphs:
+
+        # One block of 100 ids per actor:
+        # +0 the base tile, +1 its mirror, +10..+17 the eight directions.
+        PLAYER = PUA + 0
+        ORC    = PUA + 100
+        TROLL  = PUA + 200
+        GHOUL  = PUA + 300 # Part-18. Exercise 2: New monster: Ghoul
+        OGRE   = PUA + 400
+        ARCHER = PUA + 500
+        GRAKH  = PUA + 600
+
+        PLAYER_FLIPPED = PLAYER + 1
+        ORC_FLIPPED    = ORC    + 1
+        TROLL_FLIPPED  = TROLL  + 1
+        GHOUL_FLIPPED  = GHOUL  + 1 # Part-18. Exercise 2: New monster: Ghoul
+        OGRE_FLIPPED   = OGRE   + 1
+        ARCHER_FLIPPED = ARCHER + 1
+        GRAKH_FLIPPED  = GRAKH  + 1
+
+        PLAYER_DOWN       = PLAYER + 10
+        PLAYER_DOWN_RIGHT = PLAYER + 11
+        PLAYER_RIGHT      = PLAYER + 12
+        PLAYER_UP_RIGHT   = PLAYER + 13
+        PLAYER_UP         = PLAYER + 14
+        PLAYER_UP_LEFT    = PLAYER + 15
+        PLAYER_LEFT       = PLAYER + 16
+        PLAYER_DOWN_LEFT  = PLAYER + 17
+
+        ORC_DOWN       = ORC + 10
+        ORC_DOWN_RIGHT = ORC + 11
+        ORC_RIGHT      = ORC + 12
+        ORC_UP_RIGHT   = ORC + 13
+        ORC_UP         = ORC + 14
+        ORC_UP_LEFT    = ORC + 15
+        ORC_LEFT       = ORC + 16
+        ORC_DOWN_LEFT  = ORC + 17
+
+        TROLL_DOWN       = TROLL + 10
+        TROLL_DOWN_RIGHT = TROLL + 11
+        TROLL_RIGHT      = TROLL + 12
+        TROLL_UP_RIGHT   = TROLL + 13
+        TROLL_UP         = TROLL + 14
+        TROLL_UP_LEFT    = TROLL + 15
+        TROLL_LEFT       = TROLL + 16
+        TROLL_DOWN_LEFT  = TROLL + 17
+
+        # Part-18. Exercise 2: New monster: Ghoul
+        GHOUL_DOWN       = GHOUL + 10
+        GHOUL_DOWN_RIGHT = GHOUL + 11
+        GHOUL_RIGHT      = GHOUL + 12
+        GHOUL_UP_RIGHT   = GHOUL + 13
+        GHOUL_UP         = GHOUL + 14
+        GHOUL_UP_LEFT    = GHOUL + 15
+        GHOUL_LEFT       = GHOUL + 16
+        GHOUL_DOWN_LEFT  = GHOUL + 17
+
+        OGRE_DOWN       = OGRE + 10
+        OGRE_DOWN_RIGHT = OGRE + 11
+        OGRE_RIGHT      = OGRE + 12
+        OGRE_UP_RIGHT   = OGRE + 13
+        OGRE_UP         = OGRE + 14
+        OGRE_UP_LEFT    = OGRE + 15
+        OGRE_LEFT       = OGRE + 16
+        OGRE_DOWN_LEFT  = OGRE + 17
+
+        ARCHER_DOWN       = ARCHER + 10
+        ARCHER_DOWN_RIGHT = ARCHER + 11
+        ARCHER_RIGHT      = ARCHER + 12
+        ARCHER_UP_RIGHT   = ARCHER + 13
+        ARCHER_UP         = ARCHER + 14
+        ARCHER_UP_LEFT    = ARCHER + 15
+        ARCHER_LEFT       = ARCHER + 16
+        ARCHER_DOWN_LEFT  = ARCHER + 17
+
+        GRAKH_DOWN       = GRAKH + 10
+        GRAKH_DOWN_RIGHT = GRAKH + 11
+        GRAKH_RIGHT      = GRAKH + 12
+        GRAKH_UP_RIGHT   = GRAKH + 13
+        GRAKH_UP         = GRAKH + 14
+        GRAKH_UP_LEFT    = GRAKH + 15
+        GRAKH_LEFT       = GRAKH + 16
+        GRAKH_DOWN_LEFT  = GRAKH + 17
+
+        CORPSE = PUA + 1000
+
+        CHEST         = PUA + 2000 # Part-5. Exercise 3: Passive blocking entities
+        HEALTH_POTION = PUA + 2001
+        SCROLL        = PUA + 2002
+        DURUM         = PUA + 2003
+
+        BACKPACK_SCROLL  = SCROLL # Part-10. Exercise 2: Backpack growing scroll
+        CONFUSION_SCROLL = SCROLL
+        FIREBALL_SCROLL  = SCROLL
+        LIGHTNING_SCROLL = SCROLL
+        MAPPING_SCROLL   = SCROLL # Part-11. Exercise 1: Scroll of mapping
+        DRAIN_SCROLL     = SCROLL # Part-11. Exercise 2: Drain scroll
+        TELEPORT_SCROLL  = SCROLL # Part-11. Exercise 3: Teleport scroll
+
+        DAGGER        = PUA + 3000
+        SWORD         = PUA + 3001
+        BOW           = PUA + 3002
+        LEATHER_ARMOR = PUA + 3003
+        CHAIN_MAIL    = PUA + 3004
+
+        DOWN_STAIRS = PUA + 4000
+        UP_STAIRS   = PUA + 4001
+
+
+    CurrentGlyphs: type[SpriteGlyphs] | type[CharGlyphs] = SpriteGlyphs if USE_SPRITES else CharGlyphs
+
+
+    def init_sprites(tileset: tcod.tileset.Tileset) -> None:
+        """Point each sprite codepoint at its tile (column, row) in the sheet."""
+        actors = [
+            SpriteGlyphs.PLAYER,
+            SpriteGlyphs.ORC,
+            SpriteGlyphs.TROLL,
+            SpriteGlyphs.GHOUL, # Part-18. Exercise 2: New monster: Ghoul
+            SpriteGlyphs.OGRE,
+            SpriteGlyphs.ARCHER,
+            SpriteGlyphs.GRAKH,
+        ]
+        # Column i of rows 16 and 17 holds actor i; row 19 + i holds its eight directions.
+        for i, actor in enumerate(actors):
+            tileset.remap(actor,     i, 16)
+            tileset.remap(actor + 1, i, 17)
+            for column in range(8):
+                tileset.remap(actor + 10 + column, column, 19 + i)
+
+        tileset.remap(SpriteGlyphs.DAGGER,        0, 18)
+        tileset.remap(SpriteGlyphs.SWORD,         1, 18)
+        tileset.remap(SpriteGlyphs.HEALTH_POTION, 2, 18)
+        tileset.remap(SpriteGlyphs.CHEST,         3, 18)
+        tileset.remap(SpriteGlyphs.SCROLL,        4, 18)
+        tileset.remap(SpriteGlyphs.LEATHER_ARMOR, 5, 18)
+        tileset.remap(SpriteGlyphs.CHAIN_MAIL,    6, 18)
+        tileset.remap(SpriteGlyphs.CORPSE,        7, 18)
+        tileset.remap(SpriteGlyphs.DOWN_STAIRS,   8, 18)
+        tileset.remap(SpriteGlyphs.UP_STAIRS,     9, 18)
+        tileset.remap(SpriteGlyphs.BOW,          10, 18)
+        tileset.remap(SpriteGlyphs.DURUM,        11, 18)
+    ```
 
 ### Wiring the factories
 

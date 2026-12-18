@@ -439,11 +439,15 @@ The constructor parameter is `GameMap | None`: entities start on the map or unow
 
 ```diff
      def spawn(self, game_map: GameMap, x: int, y: int) -> Entity:
+         """Create a deep copy of this entity and place it on the map."""
          clone = copy.deepcopy(self)
-         clone.x     = x
-         clone.y     = y
+-        clone.x = x
+-        clone.y = y
++        clone.x     = x
++        clone.y     = y
 +        clone.owner = game_map
          game_map.entities.append(clone)
+
          return clone
 ```
 
@@ -545,7 +549,7 @@ Update `Actor.__init__`:
 +        self.consumable.entity = self
 ```
 
-Items do not usually block movement (you can stand on top of a potion) and render at `RenderOrder.ITEM`, below actors and above the floor.
+Items do not usually block movement (you can stand on top of a potion) and render at `RenderOrder.ITEM`, below actors and above corpses.
 
 ---
 
@@ -968,14 +972,14 @@ Call it from `Engine.render()`:
 
 ## Testing Part 9
 
-Run the game and verify the following:
+Run the game with `uv run main.py` (or `python main.py`):
 
-- Health potions (`!`) and chests (`$`) appear on the dungeon floor.
-- Moving the mouse over a potion shows "Health Potion" on the panel's top row; moving it over a chest shows "Chest".
-- Walking over a chest shows "You found 10 gold!" and the `$` symbol disappears.
-- A monster that steps on a chest leaves it in place; only the player collects it.
-- The gold counter above the HP bar increments each time a chest is collected.
-- No keyboard interactions with items exist yet. The `G`, `I`, and `D` keys will be added in Part 10.
+- [ ] Health potions (`!`) and chests (`$`) appear on the dungeon floor
+- [ ] Moving the mouse over a potion shows "Health Potion" on the panel's top row; moving it over a chest shows "Chest"
+- [ ] Walking over a chest shows "You found 10 gold!" and the `$` symbol disappears
+- [ ] A monster that steps on a chest leaves it in place; only the player collects it
+- [ ] The gold counter above the HP bar increments each time a chest is collected
+- [ ] No keyboard interactions with items exist yet: the `G`, `I`, and `D` keys come in Part 10
 
 As with monsters in Part 5, occupied positions are skipped rather than retried, so `max_items_per_room` is an upper bound, not a guarantee. If your first few rooms only show one item type, that is normal randomness, not a bug. To check both types reliably while testing, you can temporarily raise the floor with `min_items_per_room = max_items_per_room = 2`, then restore the tutorial values once you have confirmed both appear.
 
