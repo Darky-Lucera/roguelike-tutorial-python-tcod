@@ -98,7 +98,7 @@ Then add `ranged_attack()` after `melee_attack()`:
             f"{self.entity.name.capitalize()} shoots {target.name} for {damage:.1f} hit points.",
             attack_color,
         )
-        target.fighter.take_damage(damage, attacker=self.entity)
+        target.fighter.take_damage(damage, source=self.entity)
 ```
 
 It is `melee_attack()` with another stat and another verb. Only an actor with a bow calls it, and the bow gives dexterity, so the division never sees zero.
@@ -514,12 +514,12 @@ The arrow walks the same line again in `prepare()`, so it ends at the first acto
 
 `get_actor_at()` only returns living actors. So an arrow flies over the remains of an orc, and `flash()` finds no one if its actor died before the arrow landed: two archers shoot the same target in one turn, and the first arrow kills it. The `is_alive` guard in `strike()` covers the same case when the target dies during the flash.
 
-An arrow can also land after its archer died, killed by another archer's arrow in the same turn. The arrow still hits. But a dead monster has no `ai` either, so the player test would give the dead archer the XP for its kill in `Fighter.die()` (Part 17), and the player's color for its message in `ranged_attack()`. Check that the attacker is alive too, in both places of `game/entities/components/fighter.py`:
+An arrow can also land after its archer died, killed by another archer's arrow in the same turn. The arrow still hits. But a dead monster has no `ai` either, so the player test would give the dead archer the XP for its kill in `Fighter.die()` (Part 17), and the player's color for its message in `ranged_attack()`. Check that the source is alive too, in both places of `game/entities/components/fighter.py`:
 
 ```diff
--            if attacker is not None and attacker.ai is None:
-+            if attacker is not None and attacker.ai is None and attacker.is_alive:
-                 leveled_up = attacker.level.add_xp(self.entity.level.xp_given)
+-            if isinstance(source, Actor) and source.ai is None:
++            if isinstance(source, Actor) and source.ai is None and source.is_alive:
+                 leveled_up = source.level.add_xp(self.entity.level.xp_given)
 ```
 
 ```diff

@@ -1032,6 +1032,89 @@ game/
     └── map_generator.py        ← modified
 ```
 
-Continue to [Part 10: Inventory](part-10.md) to pick up, use, and drop these items.
-
 ---
+
+## Exercises
+
+The next parts assume you did these exercises. Try each one on your own first. If one is too hard for now, do not let it stop you: where a reference solution is given, read it and type it in, and when a later part builds on an exercise, it points out the code that comes from it.
+
+1. **Chests with surprises**:
+
+    Every chest holds exactly 10 gold, so stepping on one is never a decision. Make chests less predictable: each chest holds a random amount between 5 and 20 gold, and one chest in ten is trapped. A trapped chest explodes when the player opens it, and deals 5 damage instead of giving gold.
+
+    Give `TreasureConsumable` four parameters (`min_value`, `max_value`, `trap_chance`, `trap_damage`) and roll with `dice.rng`, the generator from Part 7, Exercise 2. Think about *when* to roll: if you roll in the wrong place, every chest in the game holds the same amount.
+
+    ??? note "Reference implementation"
+        Roll when the chest is opened, in `activate()`, not when the template is defined. `spawn()` copies the template, so a number rolled in `factories.py` would be copied into every chest of the run. The template holds the *rules* (the range and the chance); each roll happens for one chest, at the moment it matters.
+
+        In `game/entities/components/consumable.py`, import the generator and replace `TreasureConsumable.__init__()` and `activate()`:
+
+        ```python
+        from game import dice
+        ```
+
+        ```python
+        class TreasureConsumable(Consumable):
+            auto_activate = True
+
+            # Part-9. Exercise 1: Chests with surprises
+            def __init__(
+                self,
+                min_value: int,
+                max_value: int,
+                trap_chance: float,
+                trap_damage: float,
+            ) -> None:
+                self.min_value   = min_value
+                self.max_value   = max_value
+                self.trap_chance = trap_chance
+                self.trap_damage = trap_damage
+
+            def on_contact(self, engine: Engine, consumer: Actor) -> None:
+                if consumer is engine.player:
+                    super().on_contact(engine, consumer)
+
+            # Part-9. Exercise 1: Chests with surprises
+            def activate(self, _action: ItemAction, engine: Engine, consumer: Actor) -> None:
+                engine.game_map.entities.remove(self.entity)
+                self.entity.owner = None
+
+                if dice.rng.random() < self.trap_chance:
+                    MessageLog.add_message(
+                        f"The {self.entity.name} explodes, dealing {self.trap_damage:.1f} damage!",
+                        colors.ENEMY_ATTACK,
+                    )
+                    consumer.fighter.take_damage(self.trap_damage)
+                    return
+
+                value = dice.rng.randint(self.min_value, self.max_value)
+                consumer.inventory.gold += value
+                MessageLog.add_message(
+                    f"You found {value} gold!",
+                    colors.GOLD,
+                )
+        ```
+
+        The chest leaves the map first, so a trapped chest is gone even if the explosion kills the player. The message comes before `take_damage()`, so "You died!" appears after it, in the order things happened.
+
+        Then update the chest in `game/entities/factories.py`:
+
+        ```diff
+         chest = Item(
+             char       = sprites.CHEST,
+             color      = colors.CHEST,
+             name       = "Chest",
+        -    consumable = TreasureConsumable(value=10),
+        +    # Part-9. Exercise 1: Chests with surprises
+        +    consumable = TreasureConsumable(
+        +        min_value   = 5,
+        +        max_value   = 20,
+        +        trap_chance = 0.1,
+        +        trap_damage = 5.0,
+        +    ),
+         )
+        ```
+
+        On average a chest now gives about 11 gold, a little more than before, because nine chests in ten pay out an average of 12.5. The extra gold is the reward for the risk.
+
+Continue to [Part 10: Inventory](part-10.md) to pick up, use, and drop these items.

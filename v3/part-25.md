@@ -683,7 +683,7 @@ Then change `LightningDamageConsumable.activate()`. The search for a target stay
 -                f"A lightning bolt strikes the {target.name} for {self.damage:.1f} damage!",
 -                colors.PLAYER_ATTACK,
 -            )
--            target.fighter.take_damage(self.damage, attacker=consumer)
+-            target.fighter.take_damage(self.damage, source=consumer)
 -            self.consume()
 -
 -        else:
@@ -711,7 +711,7 @@ Then change `LightningDamageConsumable.activate()`. The search for a target stay
 +            f"A lightning bolt strikes the {target.name} for {self.damage:.1f} damage!",
 +            colors.PLAYER_ATTACK,
 +        )
-+        target.fighter.take_damage(self.damage, attacker=consumer)
++        target.fighter.take_damage(self.damage, source=consumer)
 ```
 
 `activate()` now follows the rule from the Background. It checks (no target raises `Impossible`), it consumes the scroll, and it adds the bolt. The damage and its message move to `strike()`, which the bolt calls when it reaches the target. The lambda remembers `target` and `consumer` after `activate()` returns. A function that keeps the variables of the place where it was created is called a *closure*.

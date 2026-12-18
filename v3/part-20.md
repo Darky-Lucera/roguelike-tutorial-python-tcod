@@ -208,27 +208,31 @@ An action that fails with `Impossible`, such as a pickup where there is nothing 
 
 ## Counting kills
 
-A monster dies in exactly one place: `Fighter.take_damage()`, when its hit points reach zero. Melee, lightning, fireball and drain all end there, and since Part 17 they all pass the `attacker`. So that is where we count kills, and where we learn what killed the player.
+A monster dies in exactly one place: `Fighter.take_damage()`, when its hit points reach zero. Melee, lightning, fireball, drain and the trapped chest all end there, and since Part 17 they all pass the `source` of the damage. So that is where we count kills, and where we learn what killed the player.
 
 In `game/entities/components/fighter.py`:
 
 ```diff
          if self.hp == 0:
 +            # die() changes the glyph and color that record_kill() saves, so record the kill first
-+            if attacker.run_stats is not None and attacker is not self.entity:
-+                attacker.run_stats.record_kill(self.entity)
++            if (
++                isinstance(source, Actor)
++                and source is not self.entity
++                and source.run_stats is not None
++            ):
++                source.run_stats.record_kill(self.entity)
 +            if self.entity.run_stats is not None:
-+                if attacker is self.entity:
++                if source is self.entity:
 +                    self.entity.run_stats.killed_by = "your own hand"
 +                else:
-+                    self.entity.run_stats.killed_by = f"the {attacker.name}"
-             self.die(attacker)
++                    self.entity.run_stats.killed_by = f"the {source.name}"
+             self.die(source)
 ```
 
 The two `if` blocks answer two questions:
 
-- **Does the attacker keep score?** Only the player has a record, so a kill counts only when the player made it. A confused orc that kills a troll gets nothing, and neither does the player: they did not kill it. A player who dies by their own hand does not count as their own kill either.
-- **Does the victim keep score?** Again, only the player. When the player dies, we write down who did it: `"the Troll"`, or `"your own hand"` if the player killed themselves.
+- **Does the source keep score?** Only the player has a record, so a kill counts only when the player made it. A chest is not an actor and has no record at all, so `isinstance(source, Actor)` is checked first. Each condition goes on its own line, inside parentheses, so the three checks read as a list. A confused orc that kills a troll gets nothing, and neither does the player: they did not kill it. A player who dies by their own hand does not count as their own kill either.
+- **Does the victim keep score?** Again, only the player. When the player dies, we write down who or what did it: `"the Troll"`, `"the Chest"`, or `"your own hand"` if the player killed themselves.
 
 The order matters. `die()` turns the actor into a corpse: its glyph becomes `%` and its color red. `record_kill()` saves the look of the monster, so it runs before that happens.
 
@@ -1270,19 +1274,23 @@ The four exercises build on each other. The first one keeps a record of every ru
         ```diff
          if TYPE_CHECKING:
         +    from game.data.achievements import Achievement  # Part-20. Exercise 4: Achievements
-             from game.entities.entity import Actor
+             from game.entities.entity import Entity
         ```
 
         ```diff
                  if self.hp == 0:
                      # die() changes the glyph and color that record_kill() saves, so record the kill first
         +            unlocked: list[Achievement] = []  # Part-20. Exercise 4: Achievements
-                     if attacker.run_stats is not None and attacker is not self.entity:
-        -                attacker.run_stats.record_kill(self.entity)
-        +                unlocked = attacker.run_stats.record_kill(self.entity)
+                     if (
+                         isinstance(source, Actor)
+                         and source is not self.entity
+                         and source.run_stats is not None
+                     ):
+        -                source.run_stats.record_kill(self.entity)
+        +                unlocked = source.run_stats.record_kill(self.entity)
                      if self.entity.run_stats is not None:
                          ...
-                     self.die(attacker)
+                     self.die(source)
         +
         +            # Part-20. Exercise 4: Achievements
         +            for achievement in unlocked:
