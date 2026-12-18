@@ -735,12 +735,15 @@ Add the imports:
 Post the welcome message after creating the engine:
 
 ```diff
- engine = Engine(game_map=game_map, player=player)
+         memory_duration = 10,
+     )
 +
-+MessageLog.add_message(
-+    "Hello and welcome, adventurer, to yet another dungeon!",
-+    colors.WELCOME_TEXT,
-+)
++    MessageLog.add_message(
++        "Hello and welcome, adventurer, to yet another dungeon!",
++        colors.WELCOME_TEXT,
++    )
+ 
+     title   = "Roguelike Tutorial"
 ```
 
 ---

@@ -84,21 +84,36 @@ The challenge: `Fighter.entity` points back to the `Actor` that owns it, `Hostil
 
 A save file is the current state turned into bytes with `pickle` (see [JSON or pickle](#json-or-pickle)) and compressed with `lzma`. A save from a fresh game is about 125 KB as raw pickle data, mostly the map arrays, which repeat the same few values many times. `lzma` shrinks it to 2 or 3 KB.
 
-Add to `game/engine.py`:
+Add the new imports at the top of `game/engine.py`:
+
+```diff
+ from __future__ import annotations
+
++import lzma
++import pickle
++from pathlib import Path
++from typing import TYPE_CHECKING
++
+ import tcod.constants
+ import tcod.map
+ from tcod.console import Console
+
+-from game import hud
++from game import dice, hud
+ from game.actions import Action
+ from game.data import colors, config
+ from game.entities.entity import Actor
+ from game.exceptions import Impossible
+ from game.map.game_map import GameMap
+ from game.message_log import MessageLog
++
++if TYPE_CHECKING:
++    from game.game_states import BaseGameState
+```
+
+Then add the method to `Engine`:
 
 ```python
-import lzma
-import pickle
-from pathlib import Path
-from typing import TYPE_CHECKING
-
-from game import dice
-from game.message_log import MessageLog
-
-if TYPE_CHECKING:
-    from game.game_states import BaseGameState
-
-
 class Engine:
     ...
 

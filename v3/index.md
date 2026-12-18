@@ -129,7 +129,7 @@ Lines starting with `-` are removed. Lines starting with `+` are added.
 
 - [Part 28: Custom Keys](part-28.md): Let the player change any key from a small TOML file, and warn about mistakes in it.
 
-- [Part 29: Packaging](part-29.md) (not written yet): Turn the game into a program you can share.
+- [Part 29: Packaging](part-29.md): Build a folder that runs without Python, with saves and keys next to the executable.
 
 ---
 
