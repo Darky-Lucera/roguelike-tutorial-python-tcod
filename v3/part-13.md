@@ -41,7 +41,7 @@ This is a common shape for state machines in games: each state knows its own tra
 
 ## game/data/config.py
 
-The `game/data/` package already holds `colors.py`, `sprites.py`, and `keys.py`. This is a good moment to add a fourth member: a home for numeric and text constants that are currently scattered across `main.py` and component defaults (plus a few staged here for later chapters).
+The `game/data/` package already holds `colors.py`, `sprites.py`, and `keys.py`. This is a good moment to add a fourth member: a home for numeric and text constants that are currently scattered across `main.py` and component defaults.
 
 Create `game/data/config.py`:
 
@@ -53,8 +53,6 @@ from pathlib import Path
 # Paths
 _ROOT     = Path(__file__).parent.parent.parent
 RES_DIR   = _ROOT / "res"
-SAVE_DIR  = _ROOT / "savegames"
-SAVE_PATH = SAVE_DIR / "savegame.sav"
 
 # Screen / window
 SCREEN_WIDTH  = 80
@@ -66,8 +64,6 @@ APP_ID        = "com.tutorial.roguelike"
 # HUD layout
 HUD_HEIGHT     = 6
 HUD_Y          = SCREEN_HEIGHT - HUD_HEIGHT  # the first row of the panel
-BAR_WIDTH      = 24
-XP_LEVEL_WIDTH = 4
 
 # Map generation
 MAP_WIDTH             = 80
@@ -92,11 +88,11 @@ DEFAULT_CRITICAL_CHANCE     = 0.1
 DEFAULT_CRITICAL_MULTIPLIER = 2.0
 ```
 
-`_ROOT` is a private helper: the underscore signals it is not meant to be imported. It walks three `parent` steps from `game/data/config.py` to reach the project root, where `res/` and `savegames/` live.
+`_ROOT` is a private helper: the underscore signals it is not meant to be imported. It walks three `parent` steps from `game/data/config.py` to reach the project root, where `res/` lives.
 
-`RES_DIR` lives here rather than in `setup_game.py` because two unrelated modules need it: `main.py` for the tileset and `MainMenuState` for the background image. With a single definition, the two can never point to different folders. `SAVE_DIR` and `SAVE_PATH` are staged here for Part 14, where the game starts saving; nothing in this part reads them yet.
+`RES_DIR` lives here rather than in `setup_game.py` because two unrelated modules need it: `main.py` for the tileset and `MainMenuState` for the background image. With a single definition, the two can never point to different folders.
 
-`FOV_RADIUS` replaces the hardcoded `8` in `Engine.__init__`. `FADING_MEMORY` and `MEMORY_DURATION` hold the Part 4 fading memory settings that `main.py` used to pass to `Engine` as literals. `BAR_WIDTH` (widened from the old `20` to `24`) and `XP_LEVEL_WIDTH` are staged here for the Part 17 HUD rework; nothing reads them yet. `DEFAULT_CRITICAL_CHANCE` and `DEFAULT_CRITICAL_MULTIPLIER` name the `0.1` and `2.0` values that the Part 7 critical-hit exercise added to `Fighter.__init__`.
+`FOV_RADIUS` replaces the hardcoded `8` in `Engine.__init__`. `FADING_MEMORY` and `MEMORY_DURATION` hold the Part 4 fading memory settings that `main.py` used to pass to `Engine` as literals. `DEFAULT_CRITICAL_CHANCE` and `DEFAULT_CRITICAL_MULTIPLIER` name the `0.1` and `2.0` values that the Part 7 critical-hit exercise added to `Fighter.__init__`.
 
 `HUD_HEIGHT` and `HUD_Y` move here from `hud.py`. `HUD_Y` now comes from `SCREEN_HEIGHT`, so the screen height is written in one place, and the panel stays at the bottom if it changes.
 

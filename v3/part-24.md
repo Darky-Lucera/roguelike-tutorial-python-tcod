@@ -16,7 +16,7 @@ In this part we will:
 - Add a character screen by reusing the popup of the help screen
 
 !!! info "Where you stand"
-    If you did the Part 10 inventory exercises (item stacking and persistent keys), your overlay differs from the base code in this part. The inventory section says where your path splits and gives you a version to type. Readers without those exercises can ignore it.
+    The inventory code in this part builds on the Part 10 inventory exercises (item stacking and persistent keys), like the rest of the tutorial. If you skipped them, the inventory section ends with a box that has the version for a plain inventory, with letters given by position.
 
 ---
 
@@ -39,186 +39,13 @@ A separate *Equipped* header also makes a per-item marker like `(E)` unnecessary
 
 ## Group the inventory: numbers for gear, letters for the rest
 
-`InventoryState` in `game/game_states.py` draws both overlays, so all the changes in this part go there: a helper that sorts the items into groups, a second one that turns the groups into rows, a new drawing loop, and key handling for numbers and letters.
+`InventoryState` in `game/game_states.py` draws both overlays, so all the changes in this part go there: a helper that sorts the stacks into groups, a second one that turns the groups into rows, a new drawing loop, and a wider check for invalid keys.
 
-!!! warning "Two paths through this section"
-    The code below builds the overlay on the **base** inventory: positional letters, one flat list. If you did the Part 10 inventory exercises (Exercise 1, item stacking, and Exercise 3, persistent keys), your inventory already stacks and selects by a fixed key, so this base code will not match yours. Read the base code to see how the overlay works, but do not type it. Then go to [If you did the Part 10 inventory exercises](#if-you-did-the-part-10-inventory-exercises) at the end of this section, expand the box there, type that version, and continue with [A file past 1,000 lines](#a-file-past-1000-lines) right after it. If you did only the stacking exercise, use that version too, but give each row its key by position, as the base code does, instead of reading `Item.key`. For `event_keydown`, take the base code below: your groups hold stacks, so select `gear[index][0]` and `other[index][0]`. Everyone else, read on.
+Your inventory already stacks identical items and selects them by a fixed key (Part 10, Exercises 1 and 3), and the equipment templates carry number keys since Part 23. So every row already knows its label: `chr(stack[0].key)`. The new code only has to sort the stacks into groups and add the headers.
 
-First, a helper that sorts the inventory into the three groups, in the order they appear on screen. Add it to `InventoryState` (`game\game_states.py`):
-
-```python
-    def _grouped_items(self) -> tuple[list[Item], list[Item], list[Item]]:
-        """Equipped gear, carried equippables, and everything else."""
-        equipment = self.engine.player.equipment
-
-        equipped:   list[Item] = []
-        equippable: list[Item] = []
-        other:      list[Item] = []
-        for item in self.engine.player.inventory.items:
-            if equipment.item_is_equipped(item):
-                equipped.append(item)
-
-            elif item.equippable is not None:
-                equippable.append(item)
-
-            else:
-                other.append(item)
-
-        return equipped, equippable, other
-```
-
-A second helper turns those groups into the rows the overlay draws: a section header, a blank line between groups, and one row per item carrying the key that selects it. Equipment is numbered with a single sequence that runs across *both* gear sections, so an equipped dagger and a spare sword read as `1` and `2`, not `1` and `1`. Consumables keep letters.
+First, a helper that sorts the stacks into the three groups, in the order they appear on screen. Add it to `InventoryState`:
 
 ```python
-    def _inventory_rows(self) -> list[tuple[str, str, Item | None]]:
-        """Display rows as (kind, label, item); kind is header, blank or item."""
-        equipped, equippable, other = self._grouped_items()
-
-        rows: list[tuple[str, str, Item | None]] = []
-
-        number = 1
-        for header, gear in (("Equipped", equipped), ("Equippable", equippable)):
-            if not gear:
-                continue
-
-            if rows:
-                rows.append(("blank", "", None))
-
-            rows.append(("header", header, None))
-            for item in gear:
-                rows.append(("item", str(number), item))
-                number += 1
-
-        if other:
-            if rows:
-                rows.append(("blank", "", None))
-
-            rows.append(("header", "Items", None))
-            for offset, item in enumerate(other):
-                rows.append(("item", chr(ord("a") + offset), item))
-
-        return rows
-```
-
-Now `InventoryState.on_render` draws from that list instead of walking `inventory.items` directly. The height is driven by the number of rows, headers and blanks included, so change the count near the top of the method:
-
-```diff
--        number_of_items_in_inventory = len(inventory.items)
-+        rows           = self._inventory_rows()
-+        number_of_rows = len(rows)
-
-         slot_count   = f"({len(inventory.items)} / {inventory.capacity} slots)"
-         max_height   = console.height - 4
--        height       = min(max(8, number_of_items_in_inventory + 7), max_height)
--        visible_rows = min(number_of_items_in_inventory, max(0, height - 7))
-+        height       = min(max(8, number_of_rows + 7), max_height)
-+        visible_rows = min(number_of_rows, max(0, height - 7))
-```
-
-Then replace the drawing loop itself. Keep the surrounding `if visible_rows > 0:` guard, its `else` branch that prints `EMPTY_TEXT`, and the `name_width` line just above the loop exactly as they are; only the loop body changes. The old loop walked items and built a letter from the index; the new one walks `rows` and branches on the row kind, printing a header, skipping a blank, or drawing an item with its precomputed label:
-
-```python
-            for i, (kind, label, item) in enumerate(rows[:visible_rows]):
-                row_y = y + 4 + i
-
-                # A blank row is a true gap: draw nothing, not even a background
-                if kind == "blank":
-                    continue
-
-                # Draw the background for one row
-                console.draw_rect(
-                    x      = row_x,
-                    y      = row_y,
-                    width  = row_width,
-                    height = 1,
-                    ch     = ord(" "),
-                    bg     = self.ROW_BG_COLOR,
-                )
-
-                if kind == "header":
-                    console.print(
-                        row_x,
-                        row_y,
-                        label,
-                        fg = colors.INVENTORY_MENU_DIM,
-                        bg = self.ROW_BG_COLOR,
-                    )
-                    continue
-
-                assert item is not None
-
-                # Draw the key that selects this item
-                console.print(
-                    row_x + 2,
-                    row_y,
-                    f"[ {label} ]",
-                    fg = colors.INVENTORY_MENU_KEY,
-                    bg = self.ACCENT_COLOR,
-                )
-
-                # Draw the item glyph using its own color
-                console.print(
-                    row_x + 8,
-                    row_y,
-                    item.char,
-                    fg = item.color,
-                    bg = self.ROW_BG_COLOR,
-                )
-
-                # Draw the item name, trimmed if it does not fit
-                console.print(
-                    row_x + 10,
-                    row_y,
-                    _trim_text(item.name, name_width),
-                    fg = colors.INVENTORY_MENU_TEXT,
-                    bg = self.ROW_BG_COLOR,
-                )
-```
-
-Selection now has two namespaces, so `InventoryState.event_keydown` checks numbers and letters separately. Numbers index into the gear (the two equipment sections joined, in display order); letters index into everything else:
-
-```python
-    def event_keydown(self, event: tcod.event.KeyDown) -> Action | BaseGameState | None:
-        key = event.sym
-        if key in keys.EXIT:
-            return MainGameState(self.engine)
-
-        equipped, equippable, other = self._grouped_items()
-
-        # Numbers select equipment, one sequence across both gear sections
-        if tcod.event.KeySym.N1 <= key <= tcod.event.KeySym.N9:
-            gear  = equipped + equippable
-            index = int(key) - int(tcod.event.KeySym.N1)
-            if index < len(gear):
-                return self.on_item_selected(gear[index])
-
-            MessageLog.add_message("Invalid entry.", colors.INVALID)
-            return None
-
-        # Letters select consumables and anything else
-        index = key - tcod.event.KeySym.A
-        if 0 <= index <= 25:
-            try:
-                selected_item = other[index]
-            except IndexError:
-                MessageLog.add_message("Invalid entry.", colors.INVALID)
-                return None
-
-            return self.on_item_selected(selected_item)
-
-        return super().event_keydown(event)
-```
-
-The two key ranges never overlap, so a number always means "equip or unequip" and a letter always means "use". An equipped item still shows its number in the *Equipped* section, and pressing it again toggles the gear back off through `use_item()`, which learned to equip in Part 23. The base class drives both the use and drop overlays, so the grouping and the new keys appear in both with no extra code.
-
-### If you did the Part 10 inventory exercises
-
-??? note "Adapted overlay: stacking and persistent keys"
-    Your overlay already stacks identical items and selects them by a fixed `key` (Part 10 Exercises 1 and 3). The grouped overlay builds on that, and it ends up *simpler* than the positional code above: equipment carries number keys and consumables carry letter keys, so every label is just `chr(stack[0].key)` and the number/letter split disappears.
-
-    `_grouped_items` classifies stacks instead of loose items:
-
-    ```python
     def _grouped_items(self) -> tuple[list[list[Item]], list[list[Item]], list[list[Item]]]:
         """Equipped, carried equippable, and other, as stacks."""
         equipment = self.engine.player.equipment
@@ -236,11 +63,11 @@ The two key ranges never overlap, so a number always means "equip or unequip" an
                 other.append(stack)
 
         return equipped, equippable, other
-    ```
+```
 
-    `_inventory_rows` carries each stack and labels it with its key, so all three groups share one loop:
+A second helper turns those groups into the rows the overlay draws: a section header, a blank line between groups, and one row per stack, labeled with its key. All three groups share one loop:
 
-    ```python
+```python
     def _inventory_rows(self) -> list[tuple[str, str, list[Item] | None]]:
         """Display rows as (kind, label, stack); kind is header, blank or item."""
         equipped, equippable, other = self._grouped_items()
@@ -265,26 +92,260 @@ The two key ranges never overlap, so a number always means "equip or unequip" an
                 rows.append(("item", label, stack))
 
         return rows
+```
+
+Now `InventoryState.on_render` draws from that list. The height is driven by the number of rows, headers and blanks included, so change the count near the top of the method. Keep `item_stacks`: the `item_width` line below still reads it.
+
+```diff
+         # Part-10. Exercise 1: Item stacking
+         item_stacks = self.stack_items(inventory.items)
+-        number_of_items_in_inventory = len(item_stacks)
++        rows           = self._inventory_rows()
++        number_of_rows = len(rows)
+
+         slot_count   = f"({len(inventory.items)} / {inventory.capacity} slots)"
+         max_height   = console.height - 4
+-        height       = min(max(8, number_of_items_in_inventory + 7), max_height)
+-        visible_rows = min(number_of_items_in_inventory, max(0, height - 7))
++        height       = min(max(8, number_of_rows + 7), max_height)
++        visible_rows = min(number_of_rows, max(0, height - 7))
+```
+
+Then change the drawing loop. It walks `rows` instead of the stacks and branches on the row kind: it skips a blank, prints a header, or draws a stack with its label. The old `item_key` line goes away, because `label` already holds the key:
+
+```diff
+             # Part-10. Exercise 1: Item stacking
+-            for i, stack in enumerate(item_stacks[:visible_rows]):
+-                item = stack[0]
+-
+-                # Part-10. Exercise 3: Persistent item keys
+-                item_key = chr(item.key) if item.key is not None else "-"
++            for i, (kind, label, stack) in enumerate(rows[:visible_rows]):
+                 row_y = y + 4 + i
+
+-                # Draw the background for one item row
++                # A blank row is a true gap: draw nothing, not even a background
++                if kind == "blank":
++                    continue
++
++                # Draw the background for one row
+                 console.draw_rect(
+                     x      = row_x,
+                     y      = row_y,
+                     width  = row_width,
+                     height = 1,
+                     ch     = ord(" "),
+                     bg     = self.ROW_BG_COLOR,
+                 )
+
++                if kind == "header":
++                    console.print(
++                        row_x,
++                        row_y,
++                        label,
++                        fg = colors.INVENTORY_MENU_DIM,
++                        bg = self.ROW_BG_COLOR,
++                    )
++                    continue
++
++                assert stack is not None
++                item = stack[0]
++
+                 # Draw the key that selects this item
+                 console.print(
+                     row_x + 2,
+                     row_y,
+-                    f"[ {item_key} ]",
++                    f"[ {label} ]",
+                     fg = colors.INVENTORY_MENU_KEY,
+                     bg = self.ACCENT_COLOR,
+                 )
+```
+
+The glyph and the name are drawn as before: the name still comes from `self.stack_name(stack)`, so a stacked row reads `Health Potion (x3)`.
+
+`event_keydown` already selects a stack by its key, so numbers work with no change. Only the check for keys that select nothing must reject stray digits too:
+
+```diff
+                 return self.on_item_selected(stack[0])
+
+         # Part-10. Exercise 3: Persistent item keys
+-        if ord("a") <= int(key) <= ord("z"):
++        # Equipment uses number keys, so reject stray digits too.
++        if ord("a") <= int(key) <= ord("z") or ord("0") <= int(key) <= ord("9"):
+             MessageLog.add_message("Invalid entry.", colors.INVALID)
+             return None
+```
+
+The two key ranges never overlap, so a number always means "equip or unequip" and a letter always means "use". An equipped item still shows its number in the *Equipped* section, and pressing it again toggles the gear back off through `use_item()`, which learned to equip in Part 23. The base class drives both the use and drop overlays, so the grouping and the new keys appear in both with no extra code.
+
+??? note "If you skipped the Part 10 inventory exercises"
+    Without stacking and persistent keys, your inventory is one flat list with letters given by position. The grouped overlay then has to number the gear itself, in one sequence across *both* gear sections, so an equipped dagger and a spare sword read as `1` and `2`, not `1` and `1`. Consumables keep their positional letters. If you did only the stacking exercise, use this version too, but select `gear[index][0]` and `other[index][0]` in `event_keydown`, because your groups hold stacks.
+
+    First, a helper that sorts the inventory into the three groups, in the order they appear on screen:
+
+    ```python
+        def _grouped_items(self) -> tuple[list[Item], list[Item], list[Item]]:
+            """Equipped gear, carried equippables, and everything else."""
+            equipment = self.engine.player.equipment
+
+            equipped:   list[Item] = []
+            equippable: list[Item] = []
+            other:      list[Item] = []
+            for item in self.engine.player.inventory.items:
+                if equipment.item_is_equipped(item):
+                    equipped.append(item)
+
+                elif item.equippable is not None:
+                    equippable.append(item)
+
+                else:
+                    other.append(item)
+
+            return equipped, equippable, other
     ```
 
-    `on_render` then follows the base code above, read for reference. Size the panel from the rows: replace your `number_of_items_in_inventory = len(item_stacks)` line with `rows = self._inventory_rows()` and `number_of_rows = len(rows)`, and use `number_of_rows` in the `height` and `visible_rows` lines, as in the base diff. Keep `item_stacks` for the `item_width` line.
+    A second helper turns those groups into the rows the overlay draws: a section header, a blank line between groups, and one row per item carrying the key that selects it. Equipment is numbered with a single sequence that runs across *both* gear sections, so an equipped dagger and a spare sword read as `1` and `2`, not `1` and `1`. Consumables keep letters.
 
-    The drawing loop is the base loop above, with two changes. Unpack each row as `(kind, label, stack)`. In the item branch, after the header branch, write `assert stack is not None` and take `item = stack[0]` for the key badge and the glyph. Draw the name with `self.stack_name(stack)` instead of `item.name`, so a stacked row still reads `Health Potion (x3)`. Your old `item_key` line goes away: `label` already holds the key.
+    ```python
+        def _inventory_rows(self) -> list[tuple[str, str, Item | None]]:
+            """Display rows as (kind, label, item); kind is header, blank or item."""
+            equipped, equippable, other = self._grouped_items()
 
-    `event_keydown` keeps your persistent loop (it already matches `stack[0].key`); the only change is widening the invalid-entry guard to reject stray digits too:
+            rows: list[tuple[str, str, Item | None]] = []
+
+            number = 1
+            for header, gear in (("Equipped", equipped), ("Equippable", equippable)):
+                if not gear:
+                    continue
+
+                if rows:
+                    rows.append(("blank", "", None))
+
+                rows.append(("header", header, None))
+                for item in gear:
+                    rows.append(("item", str(number), item))
+                    number += 1
+
+            if other:
+                if rows:
+                    rows.append(("blank", "", None))
+
+                rows.append(("header", "Items", None))
+                for offset, item in enumerate(other):
+                    rows.append(("item", chr(ord("a") + offset), item))
+
+            return rows
+    ```
+
+    Now `InventoryState.on_render` draws from that list instead of walking `inventory.items` directly. The height is driven by the number of rows, headers and blanks included, so change the count near the top of the method:
 
     ```diff
-                     return self.on_item_selected(stack[0])
+    -        number_of_items_in_inventory = len(inventory.items)
+    +        rows           = self._inventory_rows()
+    +        number_of_rows = len(rows)
 
-             # Part-10. Exercise 3: Persistent item keys
-    -        if ord("a") <= int(key) <= ord("z"):
-    +        # Part-23: equipment uses number keys, so reject stray digits too.
-    +        if ord("a") <= int(key) <= ord("z") or ord("0") <= int(key) <= ord("9"):
-                 MessageLog.add_message("Invalid entry.", colors.INVALID)
-                 return None
+             slot_count   = f"({len(inventory.items)} / {inventory.capacity} slots)"
+             max_height   = console.height - 4
+    -        height       = min(max(8, number_of_items_in_inventory + 7), max_height)
+    -        visible_rows = min(number_of_items_in_inventory, max(0, height - 7))
+    +        height       = min(max(8, number_of_rows + 7), max_height)
+    +        visible_rows = min(number_of_rows, max(0, height - 7))
     ```
 
-    The equipment templates already carry their number keys from Part 23, so nothing else changes.
+    Then replace the drawing loop itself. Keep the surrounding `if visible_rows > 0:` guard, its `else` branch that prints `EMPTY_TEXT`, and the `name_width` line just above the loop exactly as they are; only the loop body changes. The old loop walked items and built a letter from the index; the new one walks `rows` and branches on the row kind, printing a header, skipping a blank, or drawing an item with its precomputed label:
+
+    ```python
+                for i, (kind, label, item) in enumerate(rows[:visible_rows]):
+                    row_y = y + 4 + i
+
+                    # A blank row is a true gap: draw nothing, not even a background
+                    if kind == "blank":
+                        continue
+
+                    # Draw the background for one row
+                    console.draw_rect(
+                        x      = row_x,
+                        y      = row_y,
+                        width  = row_width,
+                        height = 1,
+                        ch     = ord(" "),
+                        bg     = self.ROW_BG_COLOR,
+                    )
+
+                    if kind == "header":
+                        console.print(
+                            row_x,
+                            row_y,
+                            label,
+                            fg = colors.INVENTORY_MENU_DIM,
+                            bg = self.ROW_BG_COLOR,
+                        )
+                        continue
+
+                    assert item is not None
+
+                    # Draw the key that selects this item
+                    console.print(
+                        row_x + 2,
+                        row_y,
+                        f"[ {label} ]",
+                        fg = colors.INVENTORY_MENU_KEY,
+                        bg = self.ACCENT_COLOR,
+                    )
+
+                    # Draw the item glyph using its own color
+                    console.print(
+                        row_x + 8,
+                        row_y,
+                        item.char,
+                        fg = item.color,
+                        bg = self.ROW_BG_COLOR,
+                    )
+
+                    # Draw the item name, trimmed if it does not fit
+                    console.print(
+                        row_x + 10,
+                        row_y,
+                        _trim_text(item.name, name_width),
+                        fg = colors.INVENTORY_MENU_TEXT,
+                        bg = self.ROW_BG_COLOR,
+                    )
+    ```
+
+    Selection now has two namespaces, so `InventoryState.event_keydown` checks numbers and letters separately. Numbers index into the gear (the two equipment sections joined, in display order); letters index into everything else:
+
+    ```python
+        def event_keydown(self, event: tcod.event.KeyDown) -> Action | BaseGameState | None:
+            key = event.sym
+            if key in keys.EXIT:
+                return MainGameState(self.engine)
+
+            equipped, equippable, other = self._grouped_items()
+
+            # Numbers select equipment, one sequence across both gear sections
+            if tcod.event.KeySym.N1 <= key <= tcod.event.KeySym.N9:
+                gear  = equipped + equippable
+                index = int(key) - int(tcod.event.KeySym.N1)
+                if index < len(gear):
+                    return self.on_item_selected(gear[index])
+
+                MessageLog.add_message("Invalid entry.", colors.INVALID)
+                return None
+
+            # Letters select consumables and anything else
+            index = key - tcod.event.KeySym.A
+            if 0 <= index <= 25:
+                try:
+                    selected_item = other[index]
+                except IndexError:
+                    MessageLog.add_message("Invalid entry.", colors.INVALID)
+                    return None
+
+                return self.on_item_selected(selected_item)
+
+            return super().event_keydown(event)
+    ```
 
 ### A file past 1,000 lines
 
@@ -404,7 +465,7 @@ Equipment is complete. Key additions in this part:
 
 - **`_grouped_items`**: sorts the inventory into equipped gear, carried gear, and everything else
 - **`_inventory_rows`**: turns the groups into display rows (headers, blank lines, and items with their keys); `on_render` and its height both come from those rows
-- **Two key ranges**: numbers select gear, in one sequence across both gear sections, and letters select everything else; the use and drop overlays share both through `InventoryState`
+- **Two key ranges**: gear keeps the number key of its template, and everything else keeps its letter; the use and drop overlays share both through `InventoryState`
 - **The character screen**: `_character_text()` builds the lines, and `PopupMessageState` draws them; each stat shows its total and the part that comes from equipment
 
 **Local Class Diagram**:
@@ -462,7 +523,7 @@ game/
 
 ## Exercises
 
-Try each one on your own first. If one is too hard for now, do not let it stop you: where a reference solution is given, read it and type it in.
+The next parts assume you did these exercises. Try each one on your own first. If one is too hard for now, do not let it stop you: where a reference solution is given, read it and type it in, and when a later part builds on an exercise, it points out the code that comes from it.
 
 1. **Show equipment bonuses in the inventory**:
 

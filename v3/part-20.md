@@ -742,8 +742,6 @@ Writing a file can fail: the disk is full, or the folder is read-only. The morgu
 
     Play two more runs. Each one leaves its own file, and none replaces another. Two lines of the file make it worth sharing: the seed, so a friend can play the same dungeon, and the inventory, so they can tell you which potion you forgot to drink.
 
-When it all works, set `FINAL_FLOOR = 10` again and give Grakh back his `hp=110.0`.
-
 ---
 
 ## Testing your work
@@ -758,6 +756,8 @@ Run the game with `uv run main.py` (or `python main.py`). `FINAL_FLOOR = 2` and 
 - [ ] Saving, quitting and continuing keeps the turns and the kills
 - [ ] Winning shows *Won on floor 10* (or 2, with the shortcut) and the cards in gold
 - [ ] Each run writes a new file in `savegames/morgue/`, and its numbers match the panel
+
+When it all works, set `FINAL_FLOOR = 10` again and give Grakh back his `hp=110.0`.
 
 ---
 

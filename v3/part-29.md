@@ -325,7 +325,7 @@ Try each one on your own first. If one is too hard for now, do not let it stop y
                 return
         ```
 
-        Call it first in `main()`, before the keys are loaded, so the key file warnings reach the file:
+        Call it first in `main()`, before the keys are loaded, so the key file warnings reach the file. If you did Part 28 Exercise 1, the next line is `problems = keys.load_bindings(...)` with its comment; put the call above both:
 
         ```diff
          def main() -> None:
@@ -342,12 +342,15 @@ Try each one on your own first. If one is too hard for now, do not let it stop y
     SDL, the library under tcod, knows that folder for each system. Change `_USER_DIR` so that the built game uses it. tcod gives access to SDL's C functions through `tcod.cffi`: `lib.SDL_GetPrefPath(org, app)` takes two byte strings, creates the folder if needed, and returns its path as a C string, which must be released with `lib.SDL_free()`. Think about the cost too: where will the player look for `keys.toml` now?
 
     ??? note "Reference implementation"
-        In `game/data/config.py`, replace the `if` block with a function:
+        In `game/data/config.py`, add the import at the top of the file, with the other imports:
 
         ```python
         from tcod.cffi import ffi, lib
+        ```
 
+        Then replace the `if` block with a function:
 
+        ```python
         # Part-29. Exercise 4: The player's data folder
         def _user_dir() -> Path:
             """Return the folder for the files the player writes."""

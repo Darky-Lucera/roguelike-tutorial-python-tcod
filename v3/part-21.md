@@ -232,7 +232,7 @@ This is the rule of the whole part: **what is in the world is drawn on the world
 First, a name for the size of the view, and a check that the view and the panel fit on the screen. In `game/data/config.py`, after the HUD layout:
 
 ```diff
- XP_LEVEL_WIDTH = 4
+ XP_LEVEL_WIDTH = 4  # Part-17. Exercise 1: XP display
 
 +# Camera: the part of the screen that shows the map
 +VIEW_WIDTH  = SCREEN_WIDTH

@@ -327,7 +327,7 @@ The first frame gives it one. A game saved in Part 21 still loads: its camera ha
 The view constants and the `assert` of Part 21 have nothing left to check. `new_console()` never returns fewer than 80x50 tiles, so the view and the panel always fit. In `game/data/config.py`, remove them:
 
 ```diff
- XP_LEVEL_WIDTH = 4
+ XP_LEVEL_WIDTH = 4  # Part-17. Exercise 1: XP display
 
 -# Camera: the part of the screen that shows the map
 -VIEW_WIDTH  = SCREEN_WIDTH

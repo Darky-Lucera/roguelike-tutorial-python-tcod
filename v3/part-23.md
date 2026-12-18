@@ -511,7 +511,8 @@ chain_mail = Item(
     These templates take their keys by position. With persistent keys, give each piece a fixed **number** key, reserving **1-5 for weapons and 6-0 for armor** so the two ranges never collide. Numbers keep gear apart from the letters your consumables already use, and Part 24 builds the inventory sections on that split. If you did Exercise 4 too, the item keys live in `game/data/keys.py`; add these constants there:
 
     ```python
-    # Part-23: equipment keys are numbers; weapons 1-5, armor 6-0.
+    # Part-10. Exercise 4: Item hotkey constants and key_label
+    # Equipment keys are numbers: weapons 1-5, armor 6-0.
     DAGGER        = tcod.event.KeySym.N1
     SWORD         = tcod.event.KeySym.N2
     LEATHER_ARMOR = tcod.event.KeySym.N6
@@ -815,9 +816,9 @@ The next parts assume you did these exercises. Try each one on your own first. I
 
 1. **Place guaranteed equipment away from the arrival room**:
 
-    On floors after the first, the guaranteed piece can currently land in `rooms[0]`, the room you arrive in, which also holds the up stairs, so the reward appears with no exploration. In the placement loop in `generate_dungeon` (`game/map/map_generator.py`), the deeper-floor branch is `rng.choice(rooms)`; restrict it to `rooms[1:]` so the arrival room is excluded.
+    On floors after the first, the guaranteed piece can currently land in `rooms[0]`, the room you arrive in, which also holds the up stairs, so the reward appears with no exploration. In the placement loop in `generate_dungeon` (`game/map/map_generator.py`), the deeper-floor branch is `rng.choice(rooms)`; change it so the arrival room is excluded.
 
-    Fall back safely when the dungeon has only one room (so `rooms[1:]` is empty): `rooms[1:] or rooms` gives you the candidate list in a single expression. Leave the floor-1 special case (`rooms[0]`) untouched, since placing the dagger in the safe starting room is deliberate.
+    Make sure it still works when the dungeon has only one room. Leave the floor-1 special case (`rooms[0]`) untouched, since placing the dagger in the safe starting room is deliberate.
 
     ??? note "Reference implementation"
         One line changes in the placement loop at the end of `generate_dungeon`:

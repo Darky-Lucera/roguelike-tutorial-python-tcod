@@ -483,7 +483,15 @@ Floor: 1             $ 0
 
 **Step 1.** Add the `Color` import and a contrast-aware text helper to `game/hud.py`.
 
-Part 13 already set `config.BAR_WIDTH` to 24 (wider than the old 20). The wider bar leaves room for the XP bar that Part 17 adds below the HP bar, with the level number inside it. `BAR_TEXT_DARK` (added in Step 2) is used when the bar's fill color is so light that white text would be hard to read.
+Add the bar width to the HUD layout block of `game/data/config.py`:
+
+```diff
+ HUD_HEIGHT     = 6
+ HUD_Y          = SCREEN_HEIGHT - HUD_HEIGHT  # the first row of the panel
++BAR_WIDTH      = 24
+```
+
+It is 24, wider than the old 20. The wider bar leaves room for the XP bar that Part 17 adds below the HP bar, with the level number inside it. `BAR_TEXT_DARK` (added in Step 2) is used when the bar's fill color is so light that white text would be hard to read.
 
 `_print_bar_text` draws a string one character at a time. For each character it checks whether that column is inside the filled part of the bar, picks the matching fill or empty color, and then chooses a light or dark text color by contrast. The text stays readable wherever the edge of the bar is:
 
@@ -704,7 +712,7 @@ game/
 ├── data/
 │   ├── __init__.py
 │   ├── colors.py               ← modified
-│   ├── config.py
+│   ├── config.py               ← modified
 │   ├── keys.py                 ← modified
 │   └── sprites.py              ← modified
 ├── entities/

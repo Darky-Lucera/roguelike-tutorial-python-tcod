@@ -503,7 +503,7 @@ class BumpAction(ActionWithDirection):
 
 ## Updating the input handler
 
-Replace the individual key checks with two lookup tables and add support for wait, numpad, and vi keys. `MOVE_KEYS` is a dictionary that maps each movement key to a `(dx, dy)` offset; `WAIT_KEYS` is a `set`, because for a wait key we only need to check membership, not retrieve a value.
+Replace the individual key checks with two lookup tables. They hold the keys you already have: the arrows, the numpad and the vi keys, plus the diagonals and the wait keys from the Part 1 exercises. The only new key is `CLEAR`, which some keyboards send for numpad `5` when Num Lock is off. `MOVE_KEYS` is a dictionary that maps each movement key to a `(dx, dy)` offset; `WAIT_KEYS` is a `set`, because for a wait key we only need to check membership, not retrieve a value.
 
 These two tables are data, not logic, so they belong in the `game/data/` package we just created: the same argument that centralized sprites and colors applies to key bindings. With every binding in one module, remapping any control is a one-line edit, and the input handler stays focused on turning events into actions. This also delivers the key maps promised in the naming note at the start of this part. We also give the `Escape` key a named constant: `KEY_QUIT_GAME` says *what the key does*, where `KeySym.ESCAPE` only says which key it is.
 
@@ -588,7 +588,7 @@ Then replace the whole `event_keydown` method with:
 One honest note about the vi keys: they are temporary. Part 10 starts using letter keys for items and actions, several of those letters collide with the vi block, and that chapter removes it (with the full reasoning there). Arrow keys and the numpad work unchanged for the rest of the tutorial.
 
 !!! tip "Run it now"
-    If you run the game now, you can try the new movement keys: the numpad and the vi keys move you diagonally, and the wait keys are accepted too (waiting will start to matter once enemies take their turns, in Part 6). Checking each change while it is still small is much easier than debugging all of them together at the end.
+    If you run the game now, you can check that every key still works: the arrows, the numpad and the vi keys move you in all eight directions, and the wait keys are accepted too (waiting will start to matter once enemies take their turns, in Part 6). Checking each change while it is still small is much easier than debugging all of them together at the end.
 
 ---
 

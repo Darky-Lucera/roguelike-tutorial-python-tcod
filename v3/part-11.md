@@ -905,7 +905,7 @@ Each exercise adds a new scroll. Register it the same way this part registered t
 
     Add a `DrainConsumable(damage: float)` that returns a `TargetRequest` from `get_action()` with prompt `"Select a target to drain."`. The scroll drains HP from the target and transfers the same amount to the player. Compute the actual amount once, capped at what the target has left so a dying enemy cannot over-heal you, and reuse it on both sides: read the target's HP before the hit and set `amount_drained = min(self.damage, target.fighter.hp)`. Apply it with `target.fighter.take_damage(amount_drained)` and `consumer.fighter.heal(amount_drained)` (heal is itself capped at max HP). Show two messages: one for the damage dealt and one for the HP recovered.
 
-    In `activate()`, first check that the target tile is visible, as the confusion scroll does. Then combine target validation into a single guard (this also prevents targeting corpses with `ai is None`):
+    In `activate()`, first check that the target tile is visible, as the confusion scroll does. Then combine target validation into a single guard:
 
     ```python
     if not target or target is consumer or target.ai is None:
@@ -1013,16 +1013,4 @@ Each exercise adds a new scroll. Register it the same way this part registered t
                 self.consume()
         ```
 
-        The loop after `place()` is the auto-collect step explained in the tip below.
-
-!!! tip "Auto-collect and teleport"
-    `TeleportConsumable` calls `consumer.place()` directly, which bypasses the `on_contact` check in `MovementAction`. A player who teleports onto a chest will not pick it up automatically unless you add the same call after `consumer.place()`:
-
-    ```diff
-         consumer.place(x, y, game_map)
-    +    for item in engine.game_map.get_items_at(consumer.x, consumer.y):
-    +        item.consumable.on_contact(engine=engine, consumer=consumer)
-         MessageLog.add_message("You teleport!", ...)
-    ```
-
-    The message is logged *after* the contact loop so that "You found X gold!" appears before "You teleport!" in the log.
+        `consumer.place()` does not go through `MovementAction`, so it skips the `on_contact` check there. The loop after `place()` does the same check, so a player who teleports onto a chest still collects it. The message is logged *after* the loop, so "You found X gold!" appears before "You teleport!" in the log.
