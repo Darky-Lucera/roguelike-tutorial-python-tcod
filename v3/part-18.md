@@ -666,7 +666,7 @@ The next parts assume you did these exercises. Try each one on your own first. I
         ```diff
          MessageLog.add_message(f"{attack_msg} for {damage:.1f} hit points.", attack_color)
         +target_hp = target.fighter.hp  # Part-18. Exercise 2: New monster: Ghoul
-         target.fighter.take_damage(damage, attacker=self.entity)
+         target.fighter.take_damage(damage, source=self.entity)
         +
         +# Part-18. Exercise 2: New monster: Ghoul
         +if self.lifesteal > 0:

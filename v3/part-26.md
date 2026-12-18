@@ -233,7 +233,7 @@ First, the checks. Today the fireball finds out that it hit nobody only at the e
 -                    f" taking {damage:.1f} damage!",
 -                    colors.PLAYER_ATTACK,
 -                )
--                actor.fighter.take_damage(damage, attacker=consumer)
+-                actor.fighter.take_damage(damage, source=consumer)
 -                targets_hit = True
 -
 -        if not targets_hit:
@@ -292,7 +292,7 @@ Then add the two steps after `activate()`:
                     f" taking {damage:.1f} damage!",
                     colors.PLAYER_ATTACK,
                 )
-                actor.fighter.take_damage(damage, attacker=consumer)
+                actor.fighter.take_damage(damage, source=consumer)
 ```
 
 `burn()` is the old damage loop, unchanged, including the `list()` copy from Part 19 that lets a dying monster drop its loot. It needs no `is_alive` guard of its own: `game_map.actors` only lists living actors, and it reads the map when the explosion ends, not when the scroll was read.

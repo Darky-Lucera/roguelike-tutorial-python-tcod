@@ -54,7 +54,9 @@ The first level-up costs `level_up_base + current_level * level_up_factor` XP (3
 
 ### Who earns the XP, and when
 
-When an enemy dies, someone has to receive its XP. One option is to give `die()` access to the `Engine` and always reward the player. We do something else: `take_damage()` receives the `attacker`, and `die()` gives the XP to that actor. `Fighter` does not need to know about `Engine`, and XP works for any actor that deals damage: melee attacks, spells, or summoned allies added later.
+When an enemy dies, someone has to receive its XP. One option is to give `die()` access to the `Engine` and always reward the player. We do something else: `take_damage()` receives the `source` of the damage, and `die()` gives the XP to it. `Fighter` does not need to know about `Engine`, and XP works for any actor that deals damage: melee attacks, spells, or summoned allies added later.
+
+The source is not always an actor. The trapped chest of Part 9, Exercise 1 deals damage too, and so would fire, lava or any other trap. So the source is an `Entity`, the most general type, and only an `Actor` source can earn XP.
 
 A level-up heals the player to full HP. In a difficult roguelike, this makes a level-up a real survival tool: a player with low health has a reason to fight one more enemy instead of retreating.
 
@@ -285,13 +287,28 @@ Update `Actor.__init__` in `game/entities/entity.py` to accept and wire up the `
 
 ## Award XP on kill
 
-We add an `attacker` parameter to `take_damage()`, and `die()` gives the XP to that actor (the Background explains why).
+We add a `source` parameter to `take_damage()`: the entity that dealt the damage. `die()` gives the XP to it when it is an actor (the Background explains why).
 
 We also clean up how `_hp` is accessed. The `hp` setter existed only to clamp the value and call `die()`. Now `take_damage` calls `die()`, so the setter has no job left. Without it, after `__init__` only two methods write `_hp`: `heal` and `take_damage`. A comment on each one says so, so future readers know exactly where to look.
 
 All reads, including the ones inside `heal` and `take_damage`, go through the `self.hp` property. If you search the code for `_hp =`, you find every place that changes HP.
 
-Update `game/entities/components/fighter.py`. Remove the `hp` setter entirely, then update `heal` and `take_damage`:
+Update `game/entities/components/fighter.py`. `die()` will check at run time whether the source is an `Actor`, so `Actor` moves out of the `TYPE_CHECKING` block. `Entity` is only used in annotations, so it stays inside:
+
+```diff
+ from game.entities.components.base_component import ActorComponent
++from game.entities.entity import Actor
+ from game.entities.render_order import RenderOrder
+ from game.message_log import MessageLog
+
+ if TYPE_CHECKING:
+-    from game.entities.entity import Actor
++    from game.entities.entity import Entity
+```
+
+The import is safe: `entity.py` imports the components only inside its own `TYPE_CHECKING` block, so there is no import cycle.
+
+Remove the `hp` setter entirely, then update `heal` and `take_damage`:
 
 ```python
     # only heal and take_damage can write to self._hp
@@ -308,29 +325,29 @@ Update `game/entities/components/fighter.py`. Remove the `hp` setter entirely, t
         return recovered
 
     # only heal and take_damage can write to self._hp
-    def take_damage(self, amount: float, attacker: Actor) -> None:
+    def take_damage(self, amount: float, source: Entity) -> None:
         self._hp = max(0.0, min(self.hp - amount, self.max_hp))
 
         if self.hp == 0:
-            self.die(attacker)
+            self.die(source)
 ```
 
-Because `take_damage()` now requires an attacker, update every damage call site that can kill an enemy.
+Because `take_damage()` now requires a source, update every damage call site.
 
 In `Fighter.melee_attack()`, pass the actor that is making the attack:
 
 ```diff
 -        target.fighter.take_damage(damage)
-+        target.fighter.take_damage(damage, attacker=self.entity)
++        target.fighter.take_damage(damage, source=self.entity)
 ```
 
-Update the spell damage in `game/entities/components/consumable.py` too. The player is the `consumer`, so they are the attacker for lightning, fireball, and drain. `FireballDamageConsumable.activate` did not use its consumer until now, so its parameter was named `_consumer`; rename it to `consumer`:
+Update the spell damage in `game/entities/components/consumable.py` too. The player is the `consumer`, so they are the source for lightning, fireball, and drain. The trapped chest is its own source. `FireballDamageConsumable.activate` did not use its consumer until now, so its parameter was named `_consumer`; rename it to `consumer`:
 
 ```diff
  class LightningDamageConsumable(Consumable):
      ...
 -            target.fighter.take_damage(self.damage)
-+            target.fighter.take_damage(self.damage, attacker=consumer)
++            target.fighter.take_damage(self.damage, source=consumer)
 
  class FireballDamageConsumable(Consumable):
      ...
@@ -338,15 +355,20 @@ Update the spell damage in `game/entities/components/consumable.py` too. The pla
 +    def activate(self, action: ItemAction, engine: Engine, consumer: Actor) -> None:
          ...
 -                actor.fighter.take_damage(damage)
-+                actor.fighter.take_damage(damage, attacker=consumer)
++                actor.fighter.take_damage(damage, source=consumer)
 
  class DrainConsumable(Consumable):
      ...
 -        target.fighter.take_damage(amount_drained)
-+        target.fighter.take_damage(amount_drained, attacker=consumer)
++        target.fighter.take_damage(amount_drained, source=consumer)
+
+ class TreasureConsumable(Consumable):
+     ...
+-            consumer.fighter.take_damage(self.trap_damage)
++            consumer.fighter.take_damage(self.trap_damage, source=self.entity)
 ```
 
-`DrainConsumable` comes from Part 11 Exercise 2; if you skipped that exercise, ignore its lines.
+`DrainConsumable` comes from Part 11 Exercise 2, and the trap from Part 9 Exercise 1; if you skipped one of those exercises, ignore its lines.
 
 Add the color for the XP message to `game/data/colors.py`:
 
@@ -357,7 +379,7 @@ LEVEL_UP = Color(0xFF, 0xFF, 0x00)
 Then replace the existing `die()` method:
 
 ```python
-    def die(self, attacker: Actor | None) -> None:
+    def die(self, source: Entity | None) -> None:
         leveled_up = False
         if self.entity.ai is None:
             death_message = "You died!"
@@ -365,8 +387,8 @@ Then replace the existing `die()` method:
         else:
             death_message = f"The {self.entity.name} is dead!"
             death_message_color = colors.ENEMY_DEATH
-            if attacker is not None and attacker.ai is None:
-                leveled_up = attacker.level.add_xp(self.entity.level.xp_given)
+            if isinstance(source, Actor) and source.ai is None:
+                leveled_up = source.level.add_xp(self.entity.level.xp_given)
 
         MessageLog.add_message(death_message, death_message_color)
         if leveled_up:
@@ -379,7 +401,7 @@ Then replace the existing `die()` method:
         self.entity.render_order    = RenderOrder.CORPSE
 ```
 
-Only enemies award XP, and only the player earns it. `attacker.ai is None` is the same player test that chooses the death message: a confused orc can kill another monster, and that kill must not level up the orc or print the XP message. When the player dies, nobody gains anything. `leveled_up` remembers whether this kill crossed the threshold, so the XP message can come after the death message and the log reads in order: first the enemy dies, then you feel your experience grow.
+Only enemies award XP, and only the player earns it. `isinstance(source, Actor)` comes first: a chest has no `ai` and no `level`, so it can never earn XP. The check is also false for `None`, and it tells the type checker that `source.level` exists. `source.ai is None` is the same player test that chooses the death message: a confused orc can kill another monster, and that kill must not level up the orc or print the XP message. When the player dies, nobody gains anything. `leveled_up` remembers whether this kill crossed the threshold, so the XP message can come after the death message and the log reads in order: first the enemy dies, then you feel your experience grow.
 
 `die()` only adds the XP. The level-up screen appears later, after the enemy turns; we add that check in the LevelUpState section.
 
@@ -695,7 +717,7 @@ The player now grows stronger on the way down. Key additions:
 
 - **`base_strength` / `base_defense`**: stored stats behind the `attack` and `defense` properties
 - **`Level` component**: XP tracking, level-up threshold, stat-increase methods
-- **XP on kill**: `take_damage()` receives the attacker, and `Fighter.die()` awards XP to it
+- **XP on kill**: `take_damage()` receives the source of the damage, and `Fighter.die()` awards XP to it when it is an actor
 - **`LevelUpState`**: centered modal with dimmed background and colored stat rows
 - **XP bar**: a second bar in the HUD, under the HP bar
 
