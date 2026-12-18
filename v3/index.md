@@ -23,13 +23,16 @@ A complete, playable roguelike with:
 - Turn-based combat
 - Items and inventory
 - Spells and targeting
+- Save and load
 - Multiple dungeon levels with XP
 - A final boss and a way to win
 - A summary of every run, on screen and in a morgue file
+- A camera for maps bigger than the screen, in a window of any size
 - Equipment
 - Animated spells
 - Ranged combat: a bow, dexterity, and archers
-- Save and load
+- Keys the player can change
+- A version you can share with friends who do not have Python
 
 By the end you will have a working game and, more importantly, an understanding of the architecture behind it.
 
@@ -69,7 +72,7 @@ Lines starting with `-` are removed. Lines starting with `+` are added.
 
 ---
 
-## Table of contents (reviewing)
+## Table of contents
 
 - [Part 0: Introduction and Setup](part-00.md): Install the tools, create the project, and verify everything runs.
 
@@ -133,17 +136,11 @@ Lines starting with `-` are removed. Lines starting with `+` are added.
 
 ---
 
-## Appendices (WIP)
+## Appendices
 
 - [Appendix 1: Damage Formulas](append-1.md)
 - [Appendix 2: Combat Effects](append-2.md)
-- [Appendix 3: Consumable Scaling (WIP)](append-3.md)
-- [Appendix 4: Advanced Dungeon Generation Ideas (WIP)](append-4.md)
-- [Appendix 5: Designing Enemies with Personality (WIP)](append-5.md)
-- [Appendix 6: Designing Equipment with Personality (WIP)](append-6.md)
-- [Appendix 7: Using Graphics Instead of Characters](append-7.md)
-- [Appendix 8: Animations and Visual Effects (WIP)](append-8.md)
-- [Appendix 10: Localization](append-10.md)
+- [Appendix 3: Using Graphics Instead of Characters](append-3.md)
 
 ---
 
