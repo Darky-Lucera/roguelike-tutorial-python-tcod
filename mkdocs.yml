@@ -113,14 +113,8 @@ nav:
   - "Part 26: Hits You Can See": part-26.md
   - "Part 27: Ranged Combat": part-27.md
   - "Part 28: Custom Keys": part-28.md
-  - "Part 29: Packaging (not written yet)": part-29.md
+  - "Part 29: Packaging": part-29.md
   - Appendices:
     - "Appendix 1: Damage Formulas": append-1.md
     - "Appendix 2: Combat Effects": append-2.md
-    - "Appendix 3: Consumable Scaling (WIP)": append-3.md
-    - "Appendix 4: Advanced Dungeon Generation Ideas (WIP)": append-4.md
-    - "Appendix 5: Designing Enemies with Personality (WIP)": append-5.md
-    - "Appendix 6: Designing Equipment with Personality (WIP)": append-6.md
-    - "Appendix 7: Using Graphics Instead of Characters": append-7.md
-    - "Appendix 8: Animations and Visual Effects (WIP)": append-8.md
-    - "Appendix 10: Localization": append-10.md
+    - "Appendix 3: Using Graphics Instead of Characters": append-3.md

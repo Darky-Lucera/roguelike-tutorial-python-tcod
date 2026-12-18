@@ -240,8 +240,6 @@ game/
     └── config.py               ← modified
 ```
 
-This is the last part of the tutorial. You started with an `@` on a black screen, and you now have a game with a dungeon, monsters, items, equipment, an ending, and a version you can give to friends. The appendices have ideas for where to go next: more monsters and equipment with personality (Appendices 5 and 6), better dungeons (Appendix 4), and graphics instead of characters (Appendix 7). It is your game now: change what you like.
-
 ---
 
 ## Exercises
@@ -375,3 +373,9 @@ Try each one on your own first. If one is too hard for now, do not let it stop y
         The `finally` block releases the C string even if the decoding fails. Python's garbage collector does not know about memory that a C library returns, so we must release it ourselves.
 
         To answer the question: `keys.toml` now goes in that folder, which most players never open. A real game would tell the player where it is, for example on the help screen.
+
+---
+
+## The end
+
+This is the last part of the tutorial. You started with an `@` on a black screen, and you now have a game with a dungeon, monsters, items, equipment, an ending, and a version you can give to friends. The appendices go further: other damage formulas and combat effects (Appendices 1 and 2), and graphics instead of characters (Appendix 3). It is your game now: change what you like.

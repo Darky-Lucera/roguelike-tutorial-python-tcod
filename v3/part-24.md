@@ -568,7 +568,7 @@ Armor gets a personality only by becoming partly active (spikes that hurt attack
 !!! tip "Design takeaway"
     For the player's gear, as for the monsters, "stronger" is the boring direction. The question that creates depth is *what new decision does this item create?* Good stats are the minimum for good item design, not the goal.
 
-The weapons with behavior above are not in Parts 23 and 24, and the reason is the rule the `Equippable` design set at the start: a subclass is worth it when an item needs different *code*, not different *numbers*. A cleave needs targeting, a stun needs a status effect, a bow needs a ranged attack path; none of that fits in a template. The bow arrives in Part 27, which builds its ranged attack. The axe and the hammer wait for a future appendix, *Weapons with behavior*.
+The weapons with behavior above are not in Parts 23 and 24, and the reason is the rule the `Equippable` design set at the start: a subclass is worth it when an item needs different *code*, not different *numbers*. A cleave needs targeting, a stun needs a status effect, a bow needs a ranged attack path; none of that fits in a template. The bow arrives in Part 27, which builds its ranged attack. The axe and the hammer are left for you, if you want to try them.
 
 ---
 

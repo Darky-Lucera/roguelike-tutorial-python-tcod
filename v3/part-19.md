@@ -121,7 +121,7 @@ Grakh has no entry in `monster_chances`, so the random spawns of Part 18 never p
     In every row, Grakh needs fewer hits than the player does. A player who only uses melee loses. The way to win is the one the Background talks about: keep a few lightning, fireball or confusion scrolls for this fight.
 
 !!! question "Isn't this the boring kind of enemy?"
-    Yes. Part 18 ended by warning about enemies that are only bigger numbers, and Grakh is exactly that: an orc with more of everything. For now that is fine, because this part is about the ending, not about the boss. Later parts make him bigger than one tile and give him an attack the player can see coming.
+    Yes. Part 18 ended by warning about enemies that are only bigger numbers, and Grakh is exactly that: an orc with more of everything. For now that is fine, because this part is about the ending, not about the boss. Giving him a personality is up to you: try the question that ends [Part 18](part-18.md#a-cast-not-a-difficulty-curve), "this enemy makes the player...", on him.
 
 ---
 

@@ -513,7 +513,7 @@ These starting numbers are simple on purpose, so we can check that the combat sy
 
 ## MeleeAction does real damage
 
-The combat formula belongs in `Fighter`, not in `MeleeAction`. The action resolves *who* is fighting; the component resolves *how much damage and what happens*. This also helps if you add other kinds of attack later, such as the `ranged_attack` that [Appendix 5](append-5.md) suggests: every damage path goes through `Fighter` without touching the action layer.
+The combat formula belongs in `Fighter`, not in `MeleeAction`. The action resolves *who* is fighting; the component resolves *how much damage and what happens*. This also helps if you add other kinds of attack later, such as the bow's `ranged_attack` in [Part 27](part-27.md): every damage path goes through `Fighter` without touching the action layer.
 
 Add a TYPE_CHECKING import for `Actor` to `game/entities/components/fighter.py` and add the `melee_attack` method:
 

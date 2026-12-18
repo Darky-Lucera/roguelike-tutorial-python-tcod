@@ -457,7 +457,7 @@ Notice that the map is 44 rows tall while the screen is 50: we reserve the botto
 
     If you want to keep the sprite, keep three things from your Part 1 `main.py`: the `PUA` constant, the extended sheet with 24 rows, and the `tileset.remap` line. Then create the player with `char = chr(PUA)` and `color = (255, 255, 255)`. White matters here: `fg` multiplies the tile colors, and white leaves the art unchanged.
 
-    [Appendix 7](append-7.md) shows the full setup for sprites.
+    [Appendix 3](append-3.md) shows the full setup for sprites.
 
 !!! tip "Run it now"
     This is a good moment to run the game. You should see a white `@` (the

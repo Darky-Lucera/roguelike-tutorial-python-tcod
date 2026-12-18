@@ -540,7 +540,7 @@ The only rule is that everything stays on the grid: one tile per cell, all the s
 
 ![extended tileset](images/curses_12x12_ex.png)
 
-That is the same Curses sheet with eight rows of art added below the original sixteen: a few sprites (hero, orc, dagger, and so on), plus directional art. This part only uses the hero tile; the rest waits for the [graphics appendix](append-7.md).
+That is the same Curses sheet with eight rows of art added below the original sixteen: a few sprites (hero, orc, dagger, and so on), plus directional art. This part only uses the hero tile; the rest waits for the [graphics appendix](append-3.md).
 
 [Download curses_12x12_ex.png](images/curses_12x12_ex.png){ download }
 
@@ -561,7 +561,7 @@ With just those few tiles, the same game looks like this:
 ![hero sprite in the room](images/part1_sprites.png)
 
 !!! tip "Mixing characters and sprites"
-    It is not all or nothing. The floor, the walls, and the HUD can stay as plain characters while only the entities use sprites. Drawing one *sprite on top of another* (a floor tile under a creature, for example) is the part that gets tricky in tcod, and it has its own appendix.
+    It is not all or nothing. The floor, the walls, and the HUD can stay as plain characters while only the entities use sprites. Drawing one *sprite on top of another* (a floor tile under a creature, for example) is the part that gets tricky in tcod, and this tutorial does not cover it.
 
 ### Swapping the @ for a sprite
 
@@ -609,14 +609,14 @@ Then draw that codepoint instead of `"@"`:
     Run the game and move around. The hero walks as a sprite instead of an `@`, in every direction, same as before. That is the whole trick.
 
 !!! note "Why exactly `0xE000`?"
-    `0xE000` is simply the first slot of the Private Use Area: easy to remember, easy to type. That is enough for one sprite. Once a sheet grows to dozens of tiles, picking a codepoint by hand for each one gets tedious and easy to get wrong. A neater trick is to encode a tile's row and column *into* the codepoint itself, so it can be computed instead of memorized. This chapter only needs one sprite, so we are not there yet, but remember the idea: the [graphics appendix](append-7.md) returns to it once the sheet is big enough to actually need it.
+    `0xE000` is simply the first slot of the Private Use Area: easy to remember, easy to type. That is enough for one sprite. Once a sheet grows to dozens of tiles, picking a codepoint by hand for each one gets tedious and easy to get wrong. The fix is to give each sprite a name, keep all the names in one module, and number them up from `0xE000`. This chapter only needs one sprite, so we are not there yet: the [graphics appendix](append-3.md) builds that module.
 
 !!! note "About the sheet layout"
     CP437 uses all 256 cells of the original sheet, so there is no free cell for art: the sprites go in new rows below. The `16` and `24` we pass to `load_tilesheet` are how many tiles the image holds across and down, and they must match the image or tcod cannot cut it into tiles. The original sheet is `16 × 16 = 256` cells; the extended one adds eight rows of art below, for `16 × 24`.
 
     Growing *downward* is the safe direction. Tiles are numbered left to right, top to bottom, and `CHARMAP_CP437` assigns its 256 codepoints in that same order, exactly the sixteen original rows. Tiles numbered past the end of the list get no character, so new rows at the bottom leave the whole font intact, and the new tiles just wait for `remap`. Widening the sheet instead would shift the numbering, and every character past the first row would land on the wrong cell.
 
-    This part only uses the hero tile from the extra art; the [graphics appendix](append-7.md) shows the tidy setup that wires up the rest.
+    This part only uses the hero tile from the extra art; the [graphics appendix](append-3.md) shows the tidy setup that wires up the rest.
 
 !!! info "Doing it properly, later"
     This recipe is enough to *see* a sprite. Once the game grows, two more tiny changes make sprites behave well:
@@ -624,7 +624,7 @@ Then draw that codepoint instead of `"@"`:
     - **Do not tint sprites.** `console.print(..., fg=color)` multiplies the tile by `fg`. That is what paints a green `o` for an orc, but it also changes the colors of a full-color sprite. When you add the `Entity` class (Part 2), force `fg` to white for sprite entities so the art keeps its own colors.
     - **Tell a codepoint from a character.** Once entities render through the map (Part 4), an entity's glyph may be a real character like `"#"` or a sprite codepoint like `0xE000`. Convert the integer with `chr()` before printing it.
 
-    The full, switchable setup (a `USE_SPRITES` flag, a small `sprites` module with named tiles, and separate left/right tiles for facing) lives in the [graphics appendix](append-7.md).
+    The full, switchable setup (a `USE_SPRITES` flag, a small `sprites` module with named tiles, and separate left/right tiles for facing) lives in the [graphics appendix](append-3.md).
 
 !!! info "Why you cannot just flip a sprite"
     tcod copies each tile to the screen exactly as it sits in the sheet; it never rotates or mirrors them. So a hero facing left and the same hero facing right are *two different tiles*: you draw whichever one matches the current facing. In ASCII this never came up, because a letter does not face anywhere. Honestly, most 2D games do the same even when they *can* mirror, because light hits a character from one side and the highlights should not jump across just because it turned around.
