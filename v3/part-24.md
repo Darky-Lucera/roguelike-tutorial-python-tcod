@@ -15,9 +15,6 @@ In this part we will:
 - Select gear with number keys and everything else with letters
 - Add a character screen by reusing the popup of the help screen
 
-!!! info "Where you stand"
-    The inventory code in this part builds on the Part 10 inventory exercises (item stacking and persistent keys), like the rest of the tutorial. If you skipped them, the inventory section ends with a box that has the version for a plain inventory, with letters given by position.
-
 ---
 
 ## Background
@@ -38,6 +35,9 @@ A separate *Equipped* header also makes a per-item marker like `(E)` unnecessary
 ---
 
 ## Group the inventory: numbers for gear, letters for the rest
+
+!!! info "Where you stand"
+    The inventory code in this part builds on the Part 10 inventory exercises (item stacking and persistent keys), like the rest of the tutorial. If you skipped them, the inventory section ends with a box that has the version for a plain inventory, with letters given by position.
 
 `InventoryState` in `game/game_states.py` draws both overlays, so all the changes in this part go there: a helper that sorts the stacks into groups, a second one that turns the groups into rows, a new drawing loop, and a wider check for invalid keys.
 
@@ -180,7 +180,7 @@ The glyph and the name are drawn as before: the name still comes from `self.stac
 The two key ranges never overlap, so a number always means "equip or unequip" and a letter always means "use". An equipped item still shows its number in the *Equipped* section, and pressing it again toggles the gear back off through `use_item()`, which learned to equip in Part 23. The base class drives both the use and drop overlays, so the grouping and the new keys appear in both with no extra code.
 
 ??? note "If you skipped the Part 10 inventory exercises"
-    Without stacking and persistent keys, your inventory is one flat list with letters given by position. The grouped overlay then has to number the gear itself, in one sequence across *both* gear sections, so an equipped dagger and a spare sword read as `1` and `2`, not `1` and `1`. Consumables keep their positional letters. If you did only the stacking exercise, use this version too, but select `gear[index][0]` and `other[index][0]` in `event_keydown`, because your groups hold stacks.
+    Without stacking and persistent keys, your inventory is one flat list with letters given by position. The grouped overlay then has to number the gear itself, in one sequence across *both* gear sections, so an equipped dagger and a spare sword read as `1` and `2`, not `1` and `1`. Consumables keep their positional letters. If you did the stacking exercise (Exercise 1) but not the persistent keys (Exercise 3), do Exercise 3 first and follow the main text instead: this version does not handle stacks.
 
     First, a helper that sorts the inventory into the three groups, in the order they appear on screen:
 
@@ -440,7 +440,7 @@ Like the help, it returns a state and not an action, so looking at your stats co
 
 ---
 
-## Testing Part 24
+## Testing your work
 
 Run the game with `uv run main.py` (or `python main.py`):
 

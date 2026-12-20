@@ -127,8 +127,10 @@ powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | ie
 ```bash
 mkdir roguelike-tutorial
 cd roguelike-tutorial
-uv init --no-package --no-readme .
+uv init --python ">=3.12" --no-package --no-readme .
 ```
+
+`--python ">=3.12"` asks uv for Python 3.12 or newer. If your system has no suitable version, uv downloads one.
 
 `--no-package` keeps `main.py` at the top of the project folder. Without it, uv 0.12 and newer create an installable package inside a `src/` folder, which this tutorial does not use.
 
@@ -163,7 +165,7 @@ dependencies = [
 ]
 ```
 
-The `requires-python` line shows the Python version that uv found on your system. Any version from 3.12 up works.
+The `requires-python` line comes from the `--python` option: any version from 3.12 up works. The version that uv chose for you is in `.python-version`.
 
 !!! tip "Why pin version ranges?"
     We write `>=21.2,<22` instead of just `tcod` because the tcod API changes between major versions. The upper bound stops a future major release from breaking your code.

@@ -178,21 +178,23 @@ Update the paths in `game/data/config.py`:
     `GRAVEYARD_PATH` and `ZOOM_PATH` are built from `SAVE_DIR`, so they move next to the executable too. There is nothing to change.
 
 !!! tip "Run it now"
-    If you build again with the same command and open `dist/roguelike/roguelike.exe`, you can check the new paths: save with `Esc`, and a `savegames/` folder appears next to `roguelike.exe`. Copy the `keys.toml` example from Part 28 next to it too, and open the game again: `W`, `A`, `S`, `D` move the player.
+    Each build replaces the whole `dist/roguelike/` folder, with any saved game and `keys.toml` inside it. That is fine while you test.
 
-    Each build replaces the whole `dist/roguelike/` folder, with any saved game and `keys.toml` inside it. That is fine while you test. Players never run the build, so their files are safe.
+    If you build again with the same command and open `dist/roguelike/roguelike.exe`, you can check the new paths: save with `Esc`, and a `savegames/` folder appears next to `roguelike.exe`. Copy the `keys.toml` you tested in Part 28 next to it too, and open the game again: `W`, `A`, `S`, `D` move the player.
 
 !!! note "No terminal, no warnings"
     With `--windowed`, the game has no terminal. The warnings that Part 28 prints for a bad `keys.toml`, and the error if a save fails, go nowhere. If you did Part 28 Exercise 1, the key file problems appear on screen. [Exercise 3](#exercises) of this part writes the warnings to a file.
 
 ## Share the game
 
-To share the game, compress the `dist/roguelike/` folder into a zip file. On Windows, right-click it and compress it to a ZIP file; on Linux, run `zip -r roguelike.zip roguelike` inside `dist/`. The player unzips it anywhere they can write to, such as their desktop, and opens `roguelike.exe`.
+Before you share the game, build it once more and do not open it: your tests left a save and a `keys.toml` in `dist/roguelike/`, and the new build removes them. Then compress the folder into a zip file. On Windows, right-click it and compress it to a ZIP file; on Linux, run `zip -r roguelike.zip roguelike` inside `dist/`. The player unzips it anywhere they can write to, such as their desktop, and opens `roguelike.exe` (`roguelike` on Linux).
 
 Two things can surprise the player the first time:
 
-- **Windows SmartScreen**: Windows shows *Windows protected your PC* for programs downloaded from the internet that are not *signed* with a certificate. The player clicks *More info* and then *Run anyway*. Certificates cost money, so most small games are not signed.
+- **Windows SmartScreen**: Windows can show *Windows protected your PC* for a program downloaded from the internet that it does not know yet. The player clicks *More info* and then *Run anyway*; on some computers that button is missing, and only an administrator can allow the program. Signing the executable with a certificate helps, but it costs money and does not remove the warning at once, so most small games are not signed.
 - **Antivirus programs**: some of them flag PyInstaller executables by mistake, because malware is sometimes built with the same tool. `--onedir` builds are flagged less often than `--onefile` ones.
+
+When you share a new version, players unzip it into a new folder. Tell them to copy `savegames/` and `keys.toml` from the old folder before they delete it. A save from an older version may not load if the new code changed what a save holds, as the *Old saves break* boxes showed. The morgue files are plain text and always work.
 
 If you want to share the game with more people, sites like [itch.io](https://itch.io/) host small games for free, and many roguelikes are shared there.
 
@@ -201,7 +203,7 @@ If you want to share the game with more people, sites like [itch.io](https://itc
 ## Testing Part 29
 
 - [ ] `uv run main.py` still saves to `savegames/` in the project folder
-- [ ] The build finishes, and `dist/roguelike/roguelike.exe` opens with a double click, without a terminal window
+- [ ] The build finishes, and the game opens: on Windows, `roguelike.exe` with a double click and no terminal window; on Linux, `./roguelike` from a terminal inside `dist/roguelike/`
 - [ ] The menu background and the font load in the built game
 - [ ] `Esc` saves the game, and `savegames/` appears next to `roguelike.exe`; after reopening, *Continue* loads the game
 - [ ] When the player dies, the morgue file appears in `savegames/morgue/` next to the executable
@@ -282,7 +284,7 @@ Try each one on your own first. If one is too hard for now, do not let it stop y
 
 2. **An icon**:
 
-    On Windows, the executable shows the standard Python icon. Draw a square image for the game (256 x 256 pixels is a good size), save it as `icon.png` next to `main.py`, and give it to PyInstaller with `--icon icon.png`. Linux executables have no icon, so this only changes the Windows build.
+    On Windows, the executable shows the PyInstaller icon. Draw a square image for the game (256 x 256 pixels is a good size), save it as `icon.png` next to `main.py`, and give it to PyInstaller with `--icon icon.png`. Linux executables have no icon, so this only changes the Windows build.
 
     ??? note "Hints"
         Windows icons use the `.ico` format. PyInstaller converts a `.png` for you, but it needs the Pillow library for that: add it with `uv add --dev pillow`. Without Pillow, the build stops with an error that says so.

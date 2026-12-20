@@ -70,7 +70,7 @@ A complete, playable roguelike featuring:
 | 28 | [Custom Keys](https://darky-lucera.github.io/roguelike-tutorial-python-tcod/part-28.html) |
 | 29 | [Packaging](https://darky-lucera.github.io/roguelike-tutorial-python-tcod/part-29.html) |
 
-Plus six appendices on damage formulas, combat effects, consumable scaling, advanced dungeon generation, and designing enemies and equipment with personality.
+Plus three appendices on damage formulas, combat effects, and using graphics instead of characters.
 
 ## Tech stack
 

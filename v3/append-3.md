@@ -2,6 +2,8 @@
 
 Part 1 links here early, but the code below assumes pieces that do not exist yet at that point: the `Entity`/`GameMap` split (Part 2), the `game/data/` package (Part 5), and the centralized `RES_DIR` (Part 13). Read it then as a preview of where the Part 1 trick leads, and come back to implement it once those chapters are behind you.
 
+The complete listing near the end matches the game as it is after Part 27. If you come earlier, ignore the names your game does not have yet, such as the archer or Grakh.
+
 Part 1 ends with a quick trick: point a free codepoint at a tile in the sheet and draw `chr(0xE000)` instead of `"@"`. That is enough to see a sprite, but it does not scale to a full game with dozens of entities, monsters that face left and right, and a switch to flip the whole game back to ASCII.
 
 This appendix turns that trick into a small, switchable system.
@@ -111,7 +113,7 @@ ORC    = PUA + 1
 DAGGER = PUA + 3
 ```
 
-This is the simplest design. The game is always graphical, and `chr(0xE000)` is what reaches the screen instead of `"@", "o" or "/"`. Going back to characters means editing the constants by hand.
+This is the simplest design. The game is always graphical, and `chr(0xE000)` is what reaches the screen instead of `"@", "o" or "/"`. Going back to characters means editing the constants by hand. Add `USE_SPRITES = True` to the module too, because the code in the next sections reads it.
 
 **Option B: two sets, switchable.** When you want a single flag to flip the whole game, declare two classes with the same names: one with characters, one with sprites.
 
@@ -148,6 +150,9 @@ Three names are enough to show the idea. The [complete `sprites.py`](#the-comple
 
 Entity definitions always read `CurrentGlyphs.PLAYER`, never a bare value, so the same code works in both modes. With `USE_SPRITES = True` the player is codepoint `0xE000`; with `False`, the whole game drops back to characters. "Both modes" means two separate runs, not a switch mid-game: `CurrentGlyphs` is decided once, when `sprites.py` is imported, and every factory reads it at that same moment. Flipping `USE_SPRITES` means changing the constant and restarting, not toggling a setting while playing.
 
+!!! warning "Start a new game after changing the mode"
+    A save keeps the glyph each entity had when it was created. If you change `USE_SPRITES` and continue an old game, the entities keep the glyphs of the other mode, and in character mode the saved sprites are invisible.
+
 !!! tip "Why `CurrentGlyphs` and not `current_glyphs`"
     `CurrentGlyphs` holds a class, not a value, so it plays the role of a type alias. PEP 8 asks for CapWords there, the same convention as a class name, rather than the `snake_case` used for ordinary variables. A naming linter (ruff's pep8-naming rules, for instance) flags a lowercase name in this position.
 
@@ -169,7 +174,14 @@ Every other entity in `game/entities/factories.py` follows the same pattern: whe
 
 ## Wiring it into `main.py`
 
-Load the right sheet for the current mode, with its matching row count, and call `init_sprites` once, right after the tileset is created and before the context opens:
+First add `sprites` to the `game.data` import. If your line does not have `keys` yet, leave it out:
+
+```diff
+-from game.data import config, keys
++from game.data import config, keys, sprites
+```
+
+Then load the right sheet for the current mode, with its matching row count, and call `init_sprites` once, right after the tileset is created and before the context opens:
 
 ```diff
      tileset = tcod.tileset.load_tilesheet(
@@ -935,7 +947,7 @@ The orc, the troll, and the rest make the same call with their own blocks.
 ## Constraints and what comes next
 
 - **One tile per cell.** Every sprite must fit a single grid cell, same size as the font. Multi-tile creatures and large sprites need extra work and are out of scope here.
-- **Layering two graphics is the hard part.** Drawing a sprite *on top of another sprite* (a floor tile under a creature, an item glow behind an icon) is not straightforward in tcod, because a cell holds one tile. It is possible, and it gets its own appendix (advanced tcod techniques), with worked examples.
+- **Layering two graphics is the hard part.** Drawing a sprite *on top of another sprite* (a floor tile under a creature, an item glow behind an icon) is not straightforward in tcod, because a cell holds one tile. It is possible, but it is out of scope here.
 - **Animation timing and composition** go beyond this appendix. The `AnimatedGraphic` sketch above shows the shape, and the loop of [Part 25](part-25.md) already runs on a clock; advancing frames on a clock, composing animation with facing, plus **blending** and **partial transparency**, are the deeper work.
 
 ---
