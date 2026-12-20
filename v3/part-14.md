@@ -597,6 +597,8 @@ Deleting can still fail. On Windows, for example, `unlink()` raises a `Permissio
 
 `GameOverState` keeps its own `event_keydown` so Escape still quits from the game-over screen (or returns to the menu, if you did Part 13 Exercise 1). The save file is deleted when the state is entered, before the player has a chance to quit.
 
+There is only one save file, so only one run can exist at a time. Starting a new game means giving up the saved one: the new run overwrites the file when you quit, and deletes it when you die.
+
 ---
 
 ## The save and load code in engine.py

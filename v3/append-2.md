@@ -530,7 +530,7 @@ Players do not feel probability the way the math describes it. A 90% hit chance 
 
 Many games try to prevent this:
 
-- **Bad luck protection**: each failure raises the chance of the next attempt, and a success resets it. Dota 2 does this for critical hits and bashes and calls it *pseudo-random distribution*. The average stays the same, but long streaks become rare.
+- **Bad luck protection**: each failure raises the chance of the next attempt, and a success resets it. Dota 2 does this for critical hits and bashes and calls it *pseudo-random distribution*. Long streaks become rare, but the growing chance also raises the average, so start below the rate you want. For a real 25%, set both `base_chance` and `step` to about 0.085.
 
     ```python
     chance = base_chance + failures_in_a_row * step
