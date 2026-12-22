@@ -5,8 +5,8 @@ A step-by-step guide to building a classic roguelike game in Python, using the [
 This tutorial is designed around a different goal than most: instead of just showing you *what* to type, it explains *why* each decision was made and *what* each concept means. Every chapter opens with the theory before the code.
 
 !!! info "Coming from another tutorial?"
-    - **vs. RogueBasin's classic Python+libtcod tutorial**: we use modern `tcod` (the current Python version of `libtcod`, which replaces the old `libtcodpy` bindings), Python 3.12+, and a more layered architecture (events → actions → engine).
-    - **vs. Yet Another Roguelike Tutorial**: the structure is similar, but each chapter leads with the design rationale before the code, with more attention to *why* a pattern exists (components, separation of concerns, event flow) and not just *what* to type.
+    - **vs. RogueBasin's classic Python+libtcod tutorial**: we use modern `tcod` (the current Python version of `libtcod`, which replaces the old `libtcodpy` bindings), Python 3.12+, and a more layered architecture (events → actions → engine, and later a state machine for game screens).
+    - **vs. Yet Another Roguelike Tutorial**: the first chapters cover similar ground, but every chapter has a Background section on *why* a pattern exists (you can skip it and come back later) and exercises at the end. The tutorial also goes further: a camera, animations, ranged combat, a final boss, keys the player can change, and packaging.
 
 ---
 
