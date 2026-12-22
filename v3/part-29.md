@@ -265,18 +265,26 @@ Try each one on your own first. If one is too hard for now, do not let it stop y
 
         from game.data import config
 
-        PyInstaller.__main__.run([
-            "--noconfirm",
-            "--onedir",
-            "--windowed",
-            "--name", "roguelike",
-            "--add-data", "res:res",
-            "main.py",
-        ])
 
-        archive = shutil.make_archive(f"dist/roguelike-{config.VERSION}", "zip", "dist", "roguelike")
-        print(f"Created {archive}")
+        def main() -> None:
+            PyInstaller.__main__.run([
+                "--noconfirm",
+                "--onedir",
+                "--windowed",
+                "--name", "roguelike",
+                "--add-data", "res:res",
+                "main.py",
+            ])
+
+            archive = shutil.make_archive(f"dist/roguelike-{config.VERSION}", "zip", "dist", "roguelike")
+            print(f"Created {archive}")
+
+
+        if __name__ == "__main__":
+            main()
         ```
+
+        The `if __name__ == "__main__":` guard from Part 0 matters here: a tool that imports `build.py`, such as a type checker, must not start a build.
 
         The last two arguments of `make_archive()` say which folder to start from (`dist`) and what to put in the zip file (`roguelike`), so the zip file contains the `roguelike/` folder itself, not only its contents.
 
@@ -284,7 +292,11 @@ Try each one on your own first. If one is too hard for now, do not let it stop y
 
 2. **An icon**:
 
-    On Windows, the executable shows the PyInstaller icon. Draw a square image for the game (256 x 256 pixels is a good size), save it as `icon.png` next to `main.py`, and give it to PyInstaller with `--icon icon.png`. Linux executables have no icon, so this only changes the Windows build.
+    On Windows, the executable shows the PyInstaller icon. Give the game its own: use this one, or draw a square image of your own (256 x 256 pixels is a good size). Save it as `icon.png` next to `main.py`, and give it to PyInstaller with `--icon icon.png`. Linux executables have no icon, so this only changes the Windows build.
+
+    ![The game icon](images/icon.png)
+
+    [Download icon.png](images/icon.png){ download }
 
     ??? note "Hints"
         Windows icons use the `.ico` format. PyInstaller converts a `.png` for you, but it needs the Pillow library for that: add it with `uv add --dev pillow`. Without Pillow, the build stops with an error that says so.
