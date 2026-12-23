@@ -10,10 +10,8 @@
 [![Tutorial: CC BY 4.0](https://img.shields.io/badge/tutorial-CC%20BY%204.0-lightgrey)](https://creativecommons.org/licenses/by/4.0/)
 [![Code: MIT](https://img.shields.io/badge/code-MIT-green)](https://opensource.org/licenses/MIT)
 
-**👉 Read it here: <https://darky-lucera.github.io/roguelike-tutorial-python-tcod/>**
-
-> [!WARNING]
-> **Work in progress.** This tutorial is not finished. Chapters, code and numbering may change at any time without notice.
+> [!NOTE]
+> **Release candidate.** All chapters are written, but text, code and numbering may still change.
 
 ---
 
@@ -34,6 +32,11 @@ A complete, playable roguelike featuring:
 - 🪜 Multiple dungeon levels with XP and level-ups
 - 🛡️ Equipment (weapons and armor)
 - 💾 Save and load
+- 👹 A final boss and a summary of every run
+- 🎥 A camera for maps bigger than the screen
+- 🏹 Animated spells and ranged combat
+- ⌨️ Keys the player can change
+- 📦 A version you can share with friends who do not have Python
 
 ## Contents
 
@@ -84,7 +87,7 @@ Plus three appendices on damage formulas, combat effects, and using graphics ins
 
 ## Running the site locally
 
-This repository contains the tutorial site (Markdown + MkDocs), not the game itself, the game is built step by step inside the chapters.
+This repository contains the tutorial site (Markdown + MkDocs), not the game itself. The game is built step by step inside the chapters.
 
 ```bash
 # 1. Clone
@@ -129,9 +132,9 @@ roguelike-tutorial-python-tcod/
 
 This tutorial stands on the shoulders of the work that came before it. The text, code, and architecture here are original, but the chapter progression and many design decisions were informed by three earlier tutorials:
 
-- [RogueBasin's "Complete Roguelike Tutorial, using python3+tcod"](https://www.roguebasin.com/index.php/Complete_Roguelike_Tutorial,_using_python3+tcod), built on the classic `libtcod` API.
-- TStand90's original Roguelike Tutorial (2019), an early Python + `libtcod` rewrite.
-- TStand90's "[Yet Another Roguelike Tutorial](https://rogueliketutorials.com/)" (v2, 2020), the modern `tcod` rewrite.
+- [RogueBasin's Complete Roguelike Tutorial, using python3+libtcod](https://www.roguebasin.com/index.php/Complete_Roguelike_Tutorial,_using_python3+libtcod), for Python 3.6+ and the classic `libtcod` 1.6.0 API.
+- [TStand90's original Roguelike Tutorial (2019)](https://rogueliketutorials.com/tutorials/tcod/2019/), for Python 3.5+.
+- [TStand90's Yet Another Roguelike Tutorial](https://rogueliketutorials.com/tutorials/tcod/v2/) (v2, 2020), a rewrite for Python 3.7+ and `tcod` 11.13+.
 
 ## License
 

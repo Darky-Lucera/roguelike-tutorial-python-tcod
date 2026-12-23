@@ -143,9 +143,9 @@ Lines starting with `-` are removed. Lines starting with `+` are added.
 
 This tutorial would not exist without the work that came before it. The text, code, and architecture here are original, but the overall chapter progression and many design decisions were informed by three earlier tutorials I learned from:
 
-- **[RogueBasin's "Complete Roguelike Tutorial, using python3+tcod"](https://www.roguebasin.com/index.php/Complete_Roguelike_Tutorial,_using_python3+tcod)**: the long-running community tutorial built on the classic `libtcod` API.
-- **TStand90's original Roguelike Tutorial (2019)**: an early Python + `libtcod` rewrite that popularized this chapter structure.
-- **TStand90's "[Yet Another Roguelike Tutorial](https://rogueliketutorials.com/)" (v2, 2020)**: the modern `tcod` rewrite hosted at [rogueliketutorials.com](https://rogueliketutorials.com/).
+- **[RogueBasin's Complete Roguelike Tutorial, using python3+libtcod](https://www.roguebasin.com/index.php/Complete_Roguelike_Tutorial,_using_python3+libtcod)**: the long-running community tutorial, for Python 3.6+ and the classic `libtcod` 1.6.0 API.
+- **[TStand90's original Roguelike Tutorial (2019)](https://rogueliketutorials.com/tutorials/tcod/2019/)**: for Python 3.5+; it popularized this chapter structure.
+- **[TStand90's Yet Another Roguelike Tutorial](https://rogueliketutorials.com/tutorials/tcod/v2/)** (v2, 2020): a rewrite for Python 3.7+ and `tcod` 11.13+.
 
 This "v3" rewrite targets Python 3.12+ with `numpy`, leads each chapter with the design rationale before the code, unifies the codebase, and adds original appendices. Any mistakes here are mine, not theirs.
 
@@ -157,4 +157,4 @@ This site uses Google Analytics to collect anonymous usage statistics. No person
 
 The only thing tracked is which pages are visited and in what order. This helps answer questions like: do readers finish the tutorial? Which parts get the most traffic? Where do people stop?
 
-There are no ads, no user accounts, no cookies used for tracking individuals, and the data is never shared or sold. If you prefer not to be tracked, a browser extension like [uBlock Origin](https://ublockteam.github.io/uBlockOrigin/) will block Google Analytics automatically.
+There are no ads, no user accounts, no cookies used for tracking individuals, and the data is never shared or sold. If you prefer not to be tracked, a browser extension like [uBlock Origin](https://ublockorigin.com/) will block Google Analytics automatically.
