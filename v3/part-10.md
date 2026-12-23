@@ -287,7 +287,7 @@ Key differences from the old code:
 
     Compare that with what you just wrote: `raise Impossible(...)` exits directly to the single `except Impossible` in `take_turn()`, with no intermediate function touched.
 
-    The [2019 tutorial](https://www.rogueliketutorials.com/tutorials/tcod/2019/part-08/) used the result-object shape, but as a plain dict: `results.append({"consumed": False, "message": Message("You are already at full health", ...)})`. Every caller up the chain had to inspect `consumed` and decide whether to keep going.
+    The [2019 tutorial](https://rogueliketutorials.com/tutorials/tcod/2019/part-8/) used the result-object shape, but as a plain dict: `results.append({"consumed": False, "message": Message("You are already at full health", ...)})`. Every caller up the chain had to inspect `consumed` and decide whether to keep going.
 
 !!! note "If you kept the Part 1 turn counter"
     Since Part 6, `take_turn` adds 1 to `self.turn_count` as its first line. Now that an action can fail, move that line below the `except` block: an action that raises `Impossible` should not count, because the player did not actually act.
