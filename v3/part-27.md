@@ -6,7 +6,7 @@ In **Parts 25 and 26** the spells learned to fly: a bolt, a fireball, and a dot 
 
 ## What You Will Build
 
-By the end of Part 27, the dungeon holds a bow. Equip it and press **Space**: an arrow flies to the nearest enemy, flashes on impact, and does damage based on a new stat, **dexterity**. To pick another target, press **Tab** and aim; the arrow hits the first creature in its path. From floor 3, archers appear: they never move, but they shoot you every turn they can see you. When you level up, a fourth option raises your dexterity.
+By the end of Part 27, the dungeon holds a bow. Equip it and press **Space**: an arrow flies to the nearest enemy, flashes on impact, and does damage based on a new stat, **dexterity**. To pick another target, press **Tab** and aim; the arrow hits the first creature in its path. From floor 4, archers appear: they never move, but they shoot you every turn they can see you. When you level up, a fourth option raises your dexterity.
 
 ## Learning goals
 
@@ -34,7 +34,7 @@ The bow could use `strength`, like the sword. Then it would only be a sword with
 
 The formula does not change. Melee damage since Part 7 is `attack² / (attack + defense)`; ranged damage is the same with `dexterity` in place of `attack`. Everything you learned about that curve still holds, and the balance tables do not need a new column.
 
-The bow goes in the **weapon slot**. A bow takes both hands, so equipping it takes the sword out of your hand, and you cannot have both at full strength: you shoot with the bow, and in melee you fight with your bare strength. That is the decision this part adds to the game.
+The bow goes in the **weapon slot**. A bow takes both hands, so equipping it takes the sword out of your hand, and you cannot have both at full strength: you shoot with the bow, and in melee you fight with your bare strength. A bow is no use against an enemy next to you, so shooting at one becomes a punch. That is the decision this part adds to the game: when an enemy gets close, do you spend a turn to draw the sword?
 
 ### Who does the arrow hit?
 
@@ -227,7 +227,7 @@ bow = Item(
     name       = "Bow",
     equippable = Equippable(
         equipment_type  = EquipmentType.WEAPON,
-        dexterity_bonus = 2.0,
+        dexterity_bonus = 1.0,
         ranged          = True,
     ),
     # Part-10. Exercise 3: Persistent item keys
@@ -239,16 +239,16 @@ Give the player a little dexterity, so the bow is useful from the first floor wh
 
 ```diff
 -    fighter         = Fighter(hp=30.0, defense=2.0, strength=6.0),
-+    fighter         = Fighter(hp=30.0, defense=2.0, strength=6.0, dexterity=3.0),
++    fighter         = Fighter(hp=30.0, defense=2.0, strength=6.0, dexterity=2.0),
 ```
 
-And make it a guaranteed spawn, in the same band as the leather armor:
+And make it a guaranteed spawn, between the leather armor and the sword:
 
 ```diff
  equipment_spawns = {
      dagger:        (1, 1),
      leather_armor: (2, 3),
-+    bow:           (2, 3),
++    bow:           (3, 4),
      sword:         (4, 5),
      chain_mail:    (6, 7),
  }
@@ -259,10 +259,10 @@ The numbers explain the choice. Against an orc (defense 1), each weapon does thi
 | Weapon | Stat | Damage |
 |---|---|---|
 | Dagger | strength 6 + 2 | 7.1 |
-| Bow | dexterity 3 + 2 | 4.2 |
+| Bow | dexterity 2 + 1 | 2.2 |
 | Sword | strength 6 + 4 | 9.1 |
 
-The bow does less damage than the dagger, but it hits first: an orc that walks four tiles to you takes three or four arrows on the way. With a few levels in dexterity, the bow does as much damage as the sword.
+The bow does less damage than the dagger, but it hits first: an orc that starts four tiles away takes three arrows before it reaches you. Those hits are free, and the table does not show them. That is why the bow's bonus is small: a weapon that hits from far away needs lower numbers than one that must get close. Each level you put into dexterity makes the arrows stronger.
 
 !!! note "If you did Part 24 Exercise 1"
     `_item_display_name()` shows a weapon's attack bonus, so the bow would show up as "Bow (+0 attack)". Check the flag first:
@@ -281,11 +281,11 @@ The bow does less damage than the dagger, but it hits first: an orc that walks f
     `Fighter` has a new attribute, `base_dexterity`, and `Equippable` has two. A player from an old save has no `base_dexterity`, and the first time an arrow or the level-up menu reads it, the game stops with `AttributeError`. Delete your old save files and start a new game before you test, as in Part 23.
 
 !!! tip "Run it now"
-    If you run the game now, the bow exists, but it only appears on floor 2 or 3. To test it at once, cheat for a moment: in `equipment_spawns`, change the bow's band to `(1, 1)`. Floor 1 places its equipment in the starting room, so the bow (`}`) waits there next to the dagger.
+    If you run the game now, the bow exists, but it only appears on floor 3 or 4. To test it at once, cheat for a moment: in `equipment_spawns`, change the bow's band to `(1, 1)`. Floor 1 places its equipment in the starting room, so the bow (`}`) waits there next to the dagger.
 
     Pick up the bow and equip it. If you hold the dagger, the bow replaces it. Attack an orc: with no attack bonus, you fight with your bare strength. You cannot shoot yet; the next sections add that.
 
-    When you are done, put the band back to `(2, 3)`.
+    When you are done, put the band back to `(3, 4)`.
 
 ---
 
@@ -458,8 +458,15 @@ class FireAction(Action):
         if not game_map.has_line_of_sight(entity.x, entity.y, self.x, self.y):
             raise Impossible("You have no clear shot.")
 
-        if self.first_actor_on_line(engine, entity) is None:
+        target = self.first_actor_on_line(engine, entity)
+        if target is None:
             raise Impossible("There is nothing to shoot at.")
+
+        dx = target.x - entity.x
+        dy = target.y - entity.y
+        if max(abs(dx), abs(dy)) <= 1:
+            MeleeAction(dx, dy).perform(engine, entity)
+            return
 
         arrow = Projectile(
             start         = (entity.x, entity.y),
@@ -509,6 +516,8 @@ class FireAction(Action):
 This is the lightning scroll of Part 26 in a new place: **check now, apply on arrival**. `perform()` does every check, and each failure raises `Impossible` before anything changes, so a bad target costs no turn. Then the arrow flies, the target flashes, and `strike()` applies the damage. The flash uses the colors of a melee hit from Part 26: white when you shoot, red when an arrow hits you.
 
 The checks are in order of what the player can fix. No bow: equip one. Your own tile: move the cursor. A tile out of sight or behind a wall: pick another. `has_line_of_sight()` is the helper from Part 12; it only looks at walls. Actors in the way are the job of `first_actor_on_line()`, which walks the same line from the tile after the shooter and returns the first actor it finds. If there is none, there is nothing to shoot at.
+
+If that first actor is next to the shooter, there is no arrow: the action becomes a `MeleeAction`. The bow gives no attack bonus, so the punch uses only `strength`. The rule is the same for the player and the archers. You can still shoot a distant enemy while another one stands next to you, if the line is free.
 
 The arrow walks the same line again in `prepare()`, so it ends at the first actor on the line when it starts to fly, not at the tile the player picked. When it lands, `flash()` looks at the last tile of its path to find who it hit. For your own arrows, both walks find the same actor, because nothing moves between your shot and the flight. They can only differ in an enemy turn.
 
@@ -649,7 +658,7 @@ class AimState(SelectIndexState):
 Both check the bow first, so a player with a sword in hand gets the message at once, not after picking a target. `FireAction` checks it again, because the archer does not go through these keys. None of these messages costs a turn: the methods return `None`, and no action runs.
 
 !!! tip "Run it now"
-    If you run the game now, press Space with your starting dagger: the log says you have no bow. Then go down to floor 2 or 3 and find the bow (`}`). Equip it and press Space with a monster in sight: a white arrow flies to the nearest one, the tile flashes white, and the log shows the damage. Then press Tab, move the cursor onto a monster further away, and press Enter. If another monster stands on the line, that one takes the arrow.
+    If you run the game now, press Space with your starting dagger: the log says you have no bow. Then go down to floor 3 or 4 and find the bow (`}`). Equip it and press Space with a monster in sight: a white arrow flies to the nearest one, the tile flashes white, and the log shows the damage. Then press Tab, move the cursor onto a monster further away, and press Enter. If another monster stands on the line, that one takes the arrow.
 
 ---
 
@@ -711,7 +720,7 @@ archer = Actor(
 monster_chances = {
     troll:  [(1, 80), (6, 50), (9, 40)],
     orc:    [(1, 10), (3, 20), (5, 40), (7, 60), (9, 80)],
-    archer: [(3, 15), (6, 25)],
+    archer: [(4, 15), (7, 25)],
     ogre:   [(6, 15), (7, 30), (8, 45), (9, 60)],
     ghoul:  [(6,  5), (8, 15), (9, 30)],  # Part-18. Exercise 2: New monster: Ghoul
 }
@@ -721,10 +730,10 @@ If you skipped Part 10 Exercise 2, `Inventory` has no `max_capacity`. Do not del
 
 `Equipment(weapon=bow)` puts the template bow in the archer's hand. `spawn()` makes a deep copy of the archer, and the bow inside it is copied too, so every archer carries its own bow. This is the "equipment for monsters" idea from the Part 23 Exercise 2 challenge, in its smallest form.
 
-The stats make the archer fragile and annoying. With dexterity 2 and the bow's +2, it does 16 / (4 + defense) per arrow: 2.7 against your starting defense, 2.3 with leather armor. It has 10 HP and no defense, so one sword hit or two arrows kill it. It gives 60 XP, a little more than an orc, because reaching it costs hit points.
+The stats make the archer fragile and annoying. With dexterity 2 and the bow's +1, it does 9 / (3 + defense) per arrow: 1.8 against your starting defense, 1.5 with leather armor. Next to you it can only punch, for 1.0. It has 10 HP and no defense, so one sword hit or four arrows kill it. It gives 60 XP, a little more than an orc, because reaching it costs hit points.
 
 !!! tip "Run it now"
-    If you run the game now, go down to floor 3 and look for a yellow-brown `a`. When it sees you, an arrow flies at you every turn, and the log shows each hit. Step behind a wall: the archer stops. If an orc walks between you and the archer, watch the orc take an arrow in the back.
+    If you run the game now, go down to floor 4 and look for a yellow-brown `a`. When it sees you, an arrow flies at you every turn, and the log shows each hit. Step behind a wall: the archer stops. If an orc walks between you and the archer, watch the orc take an arrow in the back.
 
 ---
 
@@ -795,15 +804,16 @@ Run the game with `uv run main.py` (or `python main.py`):
 - [ ] Space or Tab without a bow shows "You have no bow equipped." and costs no turn
 - [ ] The help screen (F1) lists `[ Space ]  Shoot the nearest enemy` and `[ Tab ]  Aim and shoot`
 - [ ] With the bow, Space shoots the nearest visible enemy; with no enemy in sight it shows "No enemy in sight." and costs no turn
-- [ ] The bow appears on floor 2 or 3, and equipping it replaces your melee weapon
+- [ ] The bow appears on floor 3 or 4, and equipping it replaces your melee weapon
 - [ ] With the bow, Tab opens the target cursor; Esc cancels it with no turn spent
 - [ ] An arrow flies to the target, the tile flashes (white for your arrows, red for the archer's), and the damage message comes after the flash
 - [ ] Targeting your own tile, a tile out of sight, or an empty tile with no actor anywhere on the line shows a message and costs no turn
+- [ ] With the bow, Space next to an enemy hits it with your bare hands: the log says "attacks", not "shoots", and no arrow flies
 - [ ] With a wall between you and your target, the game says "You have no clear shot."; with a monster between you and your target, the first monster takes the arrow
-- [ ] Archers appear from floor 3, never move, and shoot you every turn they can see you
+- [ ] Archers appear from floor 4, never move, and shoot you every turn they can see you; next to you, they punch instead
 - [ ] An archer stops shooting once you are out of its sight. Behind a wall it stops at once, because the arrow needs a clear line. If you leave its sight by walking away in the open, it can still shoot once on that turn: enemies see with the field of view from the start of the turn (Part 6)
 - [ ] The level-up menu shows four options, and `d` raises your dexterity
-- [ ] The character screen (`S`) shows your dexterity, with 2 points from equipment while the bow is equipped
+- [ ] The character screen (`S`) shows your dexterity, with 1 point from equipment while the bow is equipped
 - [ ] A new game saves and loads with an archer on the map
 
 If all of this works, Part 27 is complete.
@@ -816,7 +826,7 @@ The player can now fight from a distance, and so can the monsters. Key additions
 
 - **`dexterity`**: a second attack stat in `Fighter`, with the melee formula, raised by the bow and by a new level-up option
 - **A ranged weapon**: `Equippable` has `dexterity_bonus` and a `ranged` flag; the bow takes the weapon slot, so it competes with the sword
-- **`FireAction`**: one action for the player and the monsters; it checks at once, hits the first actor on the line, and applies the damage when the arrow lands
+- **`FireAction`**: one action for the player and the monsters; it checks at once, hits the first actor on the line, and applies the damage when the arrow lands; against an adjacent actor it becomes a melee attack
 - **`prepare()`**: an animation hook that runs once before the first update; the arrow uses it to find its actor where the turn left everyone
 - **Two keys**: Space shoots the nearest visible enemy, Tab opens `AimState`, a targeting cursor like the one of the scrolls (Part 11)
 - **`ArcherEnemy`**: a turret AI that lets `FireAction` decide when it can shoot
@@ -885,7 +895,7 @@ Try each one on your own first. If one is too hard for now, do not let it stop y
 
 1. **Archers keep their distance**:
 
-    A turret archer is easy prey once you reach it: it keeps shooting at point-blank range, and you kill it. Make it step back instead. When the player is next to it, the archer moves to a free neighbor tile that is not next to the player, and spends its turn on that. If there is no such tile, it shoots as before.
+    A turret archer is easy prey once you reach it: it can only punch you, and you kill it. Make it step back instead. When the player is next to it, the archer moves to a free neighbor tile that is not next to the player, and spends its turn on that. If there is no such tile, it fights as before.
 
     ??? note "Reference implementation"
         In `ArcherEnemy.perform()`, try to step away before shooting:
